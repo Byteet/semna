@@ -90,6 +90,8 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Semna"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/"
+scripts/appintents-metadata.sh release "$APP" || fail "could not write the Shortcuts (App Intents) metadata"
 
 # Never ship vendor drivers, whatever is in Vendor/ on this Mac.
 if [[ -n $(find "$APP" -name "*.dylib" -o -name "*.so" -o -name "*.framework") ]]; then

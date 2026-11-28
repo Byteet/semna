@@ -18,6 +18,9 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Semna"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# Translations the system reads from the bundle (Shortcuts actions, Services menu), then the Shortcuts metadata.
+cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/"
+scripts/appintents-metadata.sh "$CONFIG" "$APP"
 IDENTITY=${SEMNA_SIGN_ID:-$(security find-identity -v -p codesigning | sed -n 's/.*) \([0-9A-F]\{40\}\) "Apple Development.*/\1/p' | head -1)}
 if [ -z "$IDENTITY" ]; then
   echo "No Apple Development identity found, signing ad-hoc"
