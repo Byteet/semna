@@ -24,6 +24,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$HELPER/Contents/MacOS
 cp "$BINDIR/Semna" "$APP/Contents/MacOS/Semna"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+scripts/compile-icon.sh "$APP"   # Liquid Glass icon (macOS 26+): Semna.icon -> Assets.car
 cp "$BINDIR/SemnaLauncher" "$HELPER/Contents/MacOS/SemnaLauncher"
 cp Sources/SemnaLauncher/Info.plist "$HELPER/Contents/Info.plist"
 for key in CFBundleShortVersionString CFBundleVersion; do

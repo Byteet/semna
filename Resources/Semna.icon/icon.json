@@ -1,0 +1,114 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "srgb:0.97255,0.95294,0.91765,1.00000",
+      "srgb:0.90196,0.86667,0.80000,1.00000"
+    ],
+    "orientation" : {
+      "start" : { "x" : 0.5, "y" : 0 },
+      "stop" : { "x" : 0.5, "y" : 1 }
+    }
+  },
+  "fill-specializations" : [
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "srgb:0.18039,0.16471,0.16471,1.00000",
+          "srgb:0.08627,0.07843,0.07843,1.00000"
+        ],
+        "orientation" : {
+          "start" : { "x" : 0.5, "y" : 0 },
+          "stop" : { "x" : 0.5, "y" : 1 }
+        }
+      }
+    }
+  ],
+  "groups" : [
+    {
+      "name" : "Needle",
+      "layers" : [
+        {
+          "name" : "needle",
+          "image-name" : "needle.svg",
+          "glass" : true,
+          "fill-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : { "solid" : "extended-gray:0.85000,1.00000" }
+            }
+          ]
+        }
+      ],
+      "lighting" : "individual",
+      "position" : { "scale" : 0.9, "translation-in-points" : [ 0, 0 ] },
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "specular" : true,
+      "translucency" : { "enabled" : false, "value" : 0.3 }
+    },
+    {
+      "name" : "Knot",
+      "layers" : [
+        {
+          "name" : "knot-gold",
+          "image-name" : "knot-gold.svg",
+          "glass" : true,
+          "fill-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : { "solid" : "extended-gray:0.70000,1.00000" }
+            }
+          ]
+        },
+        {
+          "name" : "knot-red",
+          "image-name" : "knot-red.svg",
+          "glass" : true,
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : { "solid" : "srgb:0.78824,0.27843,0.30196,1.00000" }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : { "solid" : "extended-gray:1.00000,1.00000" }
+            }
+          ]
+        }
+      ],
+      "lighting" : "individual",
+      "position" : { "scale" : 0.9, "translation-in-points" : [ 0, 0 ] },
+      "shadow" : { "kind" : "neutral", "opacity" : 0.4 },
+      "specular" : true,
+      "translucency" : { "enabled" : false, "value" : 0.3 }
+    },
+    {
+      "name" : "Thread",
+      "layers" : [
+        {
+          "name" : "thread",
+          "image-name" : "thread.svg",
+          "glass" : true,
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : { "solid" : "srgb:0.78824,0.27843,0.30196,1.00000" }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : { "solid" : "extended-gray:1.00000,1.00000" }
+            }
+          ]
+        }
+      ],
+      "lighting" : "individual",
+      "position" : { "scale" : 0.9, "translation-in-points" : [ 0, 0 ] },
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "specular" : true,
+      "translucency" : { "enabled" : false, "value" : 0.3 }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [ "macOS" ]
+  }
+}

@@ -97,8 +97,8 @@ One continuous thread, one needle, one knot, on a linen plate.
 - `BrandMark.draw(in:rect:style:)` picks the variant from the size (`detail` defaults to `side >= 40`).
   Styles: `.icon` (the .icns), `.tile` (flat plate for the app's toolbar and headers, light or dark),
   `.glyph` (thread and needle only, light grounds only: the red thread is too dark on charcoal).
-- No dark icon variant: a macOS .icns has no appearance slots (that needs an Icon Composer asset). The linen
-  tile sits well on dark sidebars and docks as it is.
+- The .icns has no dark variant (it has no appearance slots). Dark, Clear and Tinted come from the layered
+  Liquid Glass icon, below.
 
 ### Don't
 
@@ -117,6 +117,32 @@ One continuous thread, one needle, one knot, on a linen plate.
   in-app mark (`SemnaMark` in `Sources/Semna/Theme.swift`).
 - Exports: `docs/assets/icon.png` (256), `website/public/favicon.svg|ico`, `apple-touch-icon.png`,
   `icon-512.png`, `brand/app-icon-256|512.png`, `brand/mark.svg` (glyph), `brand/mark-tile.svg` (tile).
+
+### Liquid Glass icon
+
+From macOS 26 the system draws app icons as Liquid Glass and takes a layered Icon Composer document.
+`Resources/Semna.icon` is that document; macOS 15 keeps using `AppIcon.icns`.
+
+- **Layers** (front to back): needle, knot (gold heart over red stitches), thread. The linen plate is the
+  document fill (`#F8F3EA` to `#E6DDCC`), not a layer. Each layer has glass on, specular, a neutral shadow and no
+  translucency, so the thread and needle stand off the cloth. No weave or drawn highlights: the glass supplies
+  the light.
+- **Geometry:** the full variant only. The SVGs in `Semna.icon/Assets` come from
+  `.build/make-icon --layers Resources/Semna.icon/Assets`, from `BrandMark.swift`, with strokes outlined. The
+  plate rect (100 to 924) is the 1024 canvas, and the three groups are scaled to 90% so the needle's eye end clears
+  the system's rounder corner. Never edit the SVGs by hand; change `BrandMark.swift` and regenerate.
+- **Appearances:** Dark puts the plate on charcoal (`#2E2A2A` to `#161414`) and lifts the thread and the knot's red
+  to `#C9474D`, so the red holds on charcoal; the needle stays gold. Mono (used by the Clear and Tinted styles) makes
+  the thread and the red stitches white, the needle 85% and the gold heart 70% grey, so the signature is the
+  brightest stroke in every style.
+- **Build:** `scripts/compile-icon.sh <app>` (called by `build-app.sh` and `release.sh`) runs
+  `xcrun actool Resources/Semna.icon --compile <app>/Contents/Resources --app-icon Semna --platform macosx
+  --target-device mac --minimum-deployment-target 15.0 --output-partial-info-plist …` into `Assets.car`.
+  `Info.plist` names it with `CFBundleIconName` = `Semna`, next to `CFBundleIconFile` = `AppIcon`.
+- **Check** every style without touching system settings:
+  `ictool Resources/Semna.icon --export-image --output-file out.png --platform macOS --rendition <Default|Dark|ClearLight|ClearDark|TintedLight|TintedDark> --width 512 --height 512 --scale 1`
+  (`ictool` is in `Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables`). Icon Composer opens
+  the file too, but if it saves the document, compare its `icon.json` against the one in the repository before you keep it.
 
 ## Cross-stitch
 
