@@ -131,7 +131,7 @@ private struct ConnectionDot: View {
     let locked: Bool
     let animated: Bool
     @State private var pulse = false
-    private var color: Color { locked ? Brand.redOnCharcoal : Color(red: 0.36, green: 0.80, blue: 0.53) }
+    private var color: Color { locked ? Brand.dangerOnCharcoal : Brand.goodOnCharcoal }
     var body: some View {
         HStack(spacing: 6) {
             ZStack {

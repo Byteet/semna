@@ -11,20 +11,61 @@ extension Color {
         })
     }
     /// Charcoal thread: the brand ink, linen in dark mode (palette "Ie", see docs/brand.md).
-    static let ink = dynamic(light: 0x1D1B1B, dark: 0xEBE3D3)
+    static let ink = dynamic(light: 0x1D1B1B, dark: 0xF3EEE4)
+    /// Undyed wool: secondary text. 5.1:1 on linen and 7.6:1 on the dark canvas, where the system's translucent
+    /// secondary label falls just under AA on the warm grounds.
+    static let wool = dynamic(light: 0x6E6259, dark: 0xB0A69C)
     /// Embroidery red: tint, selection and primary buttons. White text on it clears 4.5:1 in both modes.
     static let inkFill = dynamic(light: 0xA3262A, dark: 0xB8343A)
+    /// Embroidery red as text or a thin mark: the deep crimson on linen, the lighter crimson on the dark canvas.
+    static let stitch = dynamic(light: 0xA3262A, dark: 0xE86E74)
     /// Gold thread: used sparingly, for emphasis and drop targets (3:1 or more against its ground).
     static let wax = dynamic(light: 0xA07416, dark: 0xD9AE4A)
     static let good = dynamic(light: 0x2A7044, dark: 0x4FC488)
     static let caution = dynamic(light: 0x9C4A08, dark: 0xF59E4B)
-    /// Plum, never the brand red, so an error never reads as decoration.
+    /// Plum, never the brand red, so an error never reads as decoration. Always shown with an icon and words.
     static let danger = dynamic(light: 0x9E1F63, dark: 0xF27DB5)
     static let hairline = dynamic(light: 0xDDD4C4, dark: 0x3A3434)
+    /// Linen: the window and the working canvas.
     static let canvas = dynamic(light: 0xF3EEE4, dark: 0x171515)
+    /// Linen light: paper, panels, sheets.
     static let panel = dynamic(light: 0xFAF7F1, dark: 0x221F1F)
-    static let sidebarFill = dynamic(light: 0xEAE3D6, dark: 0x1D1B1B)
-    static let sidebarText = dynamic(light: 0x1D1B1B, dark: 0xF3EEE4)
+    /// Linen deep: the inspector column, a shade apart from the canvas like a side table.
+    static let inspector = dynamic(light: 0xEAE3D6, dark: 0x1D1B1B)
+    static let sidebarFill = inspector
+    static let sidebarText = ink
+}
+
+/// The "Ie" palette for the token card, a dark physical object in both appearances, so most of its colours do not
+/// change with the system appearance. Values from docs/brand.md, the single reference for every colour here.
+enum Brand {
+    static let charcoal = hex(0x1D1B1B)
+    /// The card's top edge, a few percent lighter than charcoal.
+    static let charcoalLift = hex(0x2B2827)
+    static let linen = hex(0xF3EEE4)
+    /// Embroidery red as sewn on linen. Deep crimson, never orange.
+    static let red = hex(0xA3262A)
+    /// The brand's dark-mode red (#E86E74): crimson that stays readable on charcoal, for warnings on the card.
+    static let redOnCharcoal = hex(0xE86E74)
+    /// Gold thread on charcoal (6.6:1 as text).
+    static let gold = hex(0xC99A2E)
+    /// Gold sewn on linen: the app gold (`Color.wax` in light mode), so the thread reads against the light ground.
+    static let goldOnLinen = hex(0xA07416)
+    /// The dark success green, for "connected" on the charcoal card.
+    static let goodOnCharcoal = hex(0x4FC488)
+    /// The dark error plum, for "PIN locked" on the card. Errors are never the brand red.
+    static let dangerOnCharcoal = hex(0xF27DB5)
+    static let wool = hex(0x6E6259)
+    /// The card's shadow: charcoal in light mode, pure black in dark mode where charcoal would vanish.
+    static let cardShadow = Color.dynamic(light: 0x1D1B1B, dark: 0x000000)
+    /// A hairline around the card in dark mode, so it separates from the dark canvas.
+    static let cardEdge = Color(nsColor: NSColor(name: nil) { a in
+        a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(srgbRed: 0.95, green: 0.93, blue: 0.89, alpha: 0.10) : .clear
+    })
+
+    private static func hex(_ v: UInt32) -> Color {
+        Color(.sRGB, red: Double(v >> 16 & 0xFF) / 255, green: Double(v >> 8 & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
 }
 
 /// The Semna mark as drawn in the app icon (same BrandMark geometry): the cross-stitched token on its
