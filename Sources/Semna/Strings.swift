@@ -518,5 +518,12 @@ enum Strings {
         "driver.download": ["Where to download drivers", "De unde descărcați driverele", "Где скачать драйверы"],
         "menu.open": ["Open Semna", "Deschide Semna", "Открыть Semna"],
         "menu.quit": ["Quit", "Ieșire", "Выйти"],
+
+        // Batch 2: system integration
+        "settings.spotlight": ["Show signed documents in Spotlight", "Afișează documentele semnate în Spotlight", "Показывать подписанные документы в Spotlight"],
+        "settings.spotlight.hint": ["Only the file name, the signing date and the format are added. Turning this off removes them from Spotlight.", "Se adaugă doar numele fișierului, data semnării și formatul. Dacă dezactivați opțiunea, acestea sunt eliminate din Spotlight.", "Добавляются только имя файла, дата подписи и формат. Если выключить, они будут удалены из Spotlight."],
+        "spotlight.description": ["Signed with Semna on %@, %@", "Semnat cu Semna pe %@, %@", "Подписано в Semna %@, %@"],
+        "intent.verify.signedOn": ["%@, signed by %@ on %@", "%@, semnat de %@ pe %@", "%@, подписант: %@, дата: %@"],
+        "intent.verify.signed": ["%@, signed by %@", "%@, semnat de %@", "%@, подписант: %@"],
     ]
 }

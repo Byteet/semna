@@ -23,12 +23,13 @@ struct GeneralSettings: View {
                 ForEach(Lang.allCases) { Text($0.label).tag($0.rawValue) }
             }
             Toggle(tr("settings.keepHistory"), isOn: $keepHistory)
+            SpotlightSetting()
             LabeledContent("Semna \(AppInfo.version)") {
                 Text(tr("settings.about")).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
             }
         }
         .formStyle(.grouped)
-        .frame(height: 260)
+        .frame(height: 320)
     }
 }
 

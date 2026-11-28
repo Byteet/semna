@@ -1,0 +1,13 @@
+/* Shortcuts actions. The system reads these from the bundle. Keys are the English texts in Sources/Semna/Intents. */
+"Sign with Semna" = "Подписать в Semna";
+"Opens the files in Semna, ready to sign. You review each document and enter your PIN in Semna. This action never signs by itself." = "Открывает файлы в Semna, готовые к подписи. Вы просматриваете каждый документ и вводите PIN в Semna. Само это действие никогда не подписывает.";
+"Files" = "Файлы";
+"Sign ${files} with Semna" = "Подписать ${files} в Semna";
+"Verify signatures" = "Проверить подписи";
+"Checks the signatures in a PDF, XML, P7S or P7M file on this Mac, without going online, and returns a short result." = "Проверяет подписи в файле PDF, XML, P7S или P7M на этом Mac без выхода в интернет и возвращает краткий результат.";
+"File" = "Файл";
+"Show details in Semna" = "Показать подробности в Semna";
+"Verify signatures in ${file}" = "Проверить подписи в ${file}";
+"Open signing history" = "Открыть историю подписей";
+"Opens the list of documents signed with Semna on this Mac." = "Открывает список документов, подписанных в Semna на этом Mac.";
+"Signing history" = "История подписей";

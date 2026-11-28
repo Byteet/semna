@@ -1,0 +1,3 @@
+/* Finder Quick Actions and Services menu (NSServices in Resources/Info.plist). */
+"Sign with Semna" = "Semnează cu Semna";
+"Verify with Semna" = "Verifică cu Semna";

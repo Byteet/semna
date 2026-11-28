@@ -64,6 +64,7 @@ struct HistoryView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.canvas)
         .task(id: model.historyRevision) { await reload() }
+        .onChange(of: HistoryFocus.shared.entry) { applyFocus() }
         .confirmationDialog(tr("history.clear.title"), isPresented: $confirmingClear, titleVisibility: .visible) {
             Button(tr("history.clear"), role: .destructive) { change { try model.history.clear() } }
             Button(tr("common.cancel"), role: .cancel) {}
@@ -125,10 +126,19 @@ struct HistoryView: View {
     private func reload() async {
         let list = model.history.records
         records = list
+        applyFocus()
         let found = await Task.detached(priority: .utility) {
             Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0.currentStatus()) })
         }.value
         statuses = found
+    }
+
+    /// Shows the record a Spotlight result points to: filtered by its name, and selected.
+    private func applyFocus() {
+        guard let id = HistoryFocus.shared.entry, let r = records.first(where: { $0.id == id }) else { return }
+        HistoryFocus.shared.entry = nil
+        search = r.documentName
+        selection = [id]
     }
 
     private func change(_ body: () throws -> Void) {

@@ -49,7 +49,7 @@ final class AppModel {
     /// Share of a batch finished, shown in the PIN sheet while it runs.
     var signProgress: Double?
     /// Bumped whenever the history changes, so its screen refreshes.
-    var historyRevision = 0
+    var historyRevision = 0 { didSet { SpotlightIndex.shared.refresh(history) } }
     let history: SignatureHistory
 
     let manager: TokenManager

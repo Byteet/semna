@@ -13,7 +13,7 @@
   <key>CFBundleShortVersionString</key><string>1.0.0</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
-  <key>LSMinimumSystemVersion</key><string>26.0</string>
+  <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>LSArchitecturePriority</key><array><string>arm64</string></array>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>Independent app. Not affiliated with STISC.</string>
@@ -30,6 +30,64 @@
       <key>CFBundleTypeRole</key><string>Viewer</string>
       <key>LSHandlerRank</key><string>Alternate</string>
       <key>LSItemContentTypes</key><array><string>public.data</string></array>
+    </dict>
+  </array>
+  <!-- semna://sign?file=<path>, semna://verify?file=<path>, semna://history. A link only opens a screen with the
+       files on it. Signing still needs the in-app review and the PIN. See Sources/SemnaCore/AppLink.swift. -->
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>app.semna.mac.link</string>
+      <key>CFBundleURLSchemes</key><array><string>semna</string></array>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+    </dict>
+  </array>
+  <!-- Finder: right-click > Quick Actions or Services. Titles are translated in <lang>.lproj/ServicesMenu.strings. -->
+  <key>NSServices</key>
+  <array>
+    <dict>
+      <key>NSMenuItem</key><dict><key>default</key><string>Sign with Semna</string></dict>
+      <key>NSMessage</key><string>signFiles</string>
+      <key>NSPortName</key><string>Semna</string>
+      <key>NSRequiredContext</key><dict/>
+      <key>NSSendFileTypes</key><array><string>public.data</string></array>
+    </dict>
+    <dict>
+      <key>NSMenuItem</key><dict><key>default</key><string>Verify with Semna</string></dict>
+      <key>NSMessage</key><string>verifyFiles</string>
+      <key>NSPortName</key><string>Semna</string>
+      <key>NSRequiredContext</key><dict/>
+      <key>NSSendFileTypes</key>
+      <array>
+        <string>com.adobe.pdf</string>
+        <string>public.xml</string>
+        <string>app.semna.pkcs7-signature</string>
+        <string>app.semna.pkcs7-mime</string>
+      </array>
+    </dict>
+  </array>
+  <!-- macOS has no type for .p7s and .p7m files. Imported, so a type another app declares takes precedence. -->
+  <key>UTImportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key><string>app.semna.pkcs7-signature</string>
+      <key>UTTypeDescription</key><string>PKCS #7 signature</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key><array><string>p7s</string></array>
+        <key>public.mime-type</key><array><string>application/pkcs7-signature</string></array>
+      </dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>app.semna.pkcs7-mime</string>
+      <key>UTTypeDescription</key><string>PKCS #7 signed document</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key><array><string>p7m</string></array>
+        <key>public.mime-type</key><array><string>application/pkcs7-mime</string></array>
+      </dict>
     </dict>
   </array>
 </dict>
