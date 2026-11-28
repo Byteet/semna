@@ -3,75 +3,71 @@ import { MARK } from "./brand/geometry";
 
 type Props = {
   /**
-   * tile: the app icon flattened (charcoal plate, red token, gold plug), for the header and footer.
-   * glyph: the token alone in colour. mono: the token silhouette in currentColor, for faint watermarks.
+   * tile: the app icon flattened (linen plate with a hairline edge), for the header and footer.
+   * glyph: thread and needle alone, for light grounds. mono: the same in currentColor, for faint watermarks.
    */
   tone?: "tile" | "glyph" | "mono";
   className?: string;
-  /** Lets CSS move the token in and out of its plate (class "tok"). */
+  /** Lets CSS write the thread in (class "sig", stroke-dashoffset 1 to 0). */
   animated?: boolean;
   title?: string;
-  /** Full detail (contact holes, cross-stitch band) for large sizes. Small sizes use the simplified band. */
+  /** Full detail (stitched knot, slim thread, two loops) for large sizes. Small sizes use the simplified mark. */
   detail?: boolean;
 };
 
-/** The Semna mark from scripts/gen-brand.mjs: a USB signing token with an embroidered band, as on the sleeve of an ie. */
+const RED = "#A3262A";
+const GOLD = "#C99A2E";
+
+/** The Semna mark from scripts/gen-brand.mjs: a crimson thread signed from a stitched rhombus through a gold needle. */
 export function Mark({ tone = "tile", className, animated, title, detail = false }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const viewBox = tone === "tile" ? "100 100 824 824" : (detail ? MARK.glyph : MARK.small.glyph).join(" ");
+  const g = detail ? MARK.full : MARK.small;
+  const viewBox = tone === "tile" ? "100 100 824 824" : g.glyph.join(" ");
   const label = { role: title ? "img" : undefined, "aria-hidden": title ? undefined : true, "aria-label": title } as const;
-
-  if (tone === "mono") {
-    const g = detail ? MARK : MARK.small;
-    return (
-      <svg viewBox={viewBox} className={className} {...label}>
-        <g fill="currentColor"><path d={g.plug} /><path d={g.body} /></g>
-      </svg>
-    );
-  }
+  const mono = tone === "mono";
+  const red = mono ? "currentColor" : RED;
+  const gold = mono ? "currentColor" : `url(#n${id})`;
+  const knot = g.knot as { red?: string; gold?: string; redStitches?: string; goldStitches?: string; stitch?: number };
 
   return (
     <svg viewBox={viewBox} className={className} {...label}>
-      <defs>
-        <clipPath id={`b${id}`}><path d={detail ? MARK.body : MARK.small.body} /></clipPath>
-        {detail && (
-          <mask id={`h${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
-            <rect width="1024" height="1024" fill="#fff" />
-            {MARK.holes.map((h) => <path key={h} d={h} fill="#000" />)}
-          </mask>
-        )}
-      </defs>
-      {tone === "tile" && <path d={MARK.plate} fill="var(--mark-plate, #1D1B1B)" />}
-      <g className={animated ? "tok" : undefined}>
-        {detail ? (
-          <>
-            <path d={MARK.plug} fill="#C99A2E" mask={`url(#h${id})`} />
-            <path d={MARK.body} fill="#A3262A" />
-            <g clipPath={`url(#b${id})`}>
-              <path d={MARK.band.stripe} fill="#7E1C20" />
-              <g fill="none" strokeWidth={MARK.band.stitch} strokeLinecap="round">
-                <path d={MARK.band.G} stroke="#C99A2E" />
-                <path d={MARK.band.L} stroke="#F3EEE4" />
-                <path d={MARK.band.R} stroke="#BE3A40" />
-              </g>
-            </g>
-          </>
-        ) : (
-          <>
-            <path d={MARK.small.plug} fill="#C99A2E" />
-            <path d={MARK.small.body} fill="#A3262A" />
-            <g clipPath={`url(#b${id})`}>
-              <path d={MARK.small.band.gold} fill="#C99A2E" />
-              <path d={MARK.small.band.linen} fill="#F3EEE4" />
-            </g>
-          </>
-        )}
-      </g>
+      {!mono && (
+        <defs>
+          <linearGradient id={`n${id}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#EBCB72" />
+            <stop offset="1" stopColor="#A97D1C" />
+          </linearGradient>
+        </defs>
+      )}
+      {/* The hairline is thicker in the small variant so the linen plate keeps its edge on a linen page. */}
+      {tone === "tile" && <path d={MARK.plate} fill="#FAF7F1" stroke="#1D1B1B" strokeOpacity={detail ? 0.14 : 0.2} strokeWidth={detail ? 12 : 30} />}
+      <path
+        className={animated ? "sig" : undefined}
+        d={g.thread}
+        fill="none"
+        stroke={red}
+        strokeWidth={g.width}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        pathLength={animated ? 1 : undefined}
+      />
+      <path d={`${g.needle} ${g.eye}`} fill={gold} fillRule="evenodd" />
+      {knot.redStitches ? (
+        <g fill="none" strokeLinecap="round" strokeWidth={knot.stitch}>
+          <path d={knot.redStitches} stroke={red} />
+          <path d={knot.goldStitches} stroke={mono ? "currentColor" : GOLD} />
+        </g>
+      ) : (
+        <>
+          <path d={knot.red} fill={red} />
+          <path d={knot.gold} fill={mono ? "currentColor" : GOLD} />
+        </>
+      )}
     </svg>
   );
 }
 
-/** The token silhouette, used large and faint on charcoal grounds. */
+/** The mark as a faint silhouette on charcoal grounds. */
 export function Watermark({ className }: { className?: string }) {
   return <Mark tone="mono" detail className={className} />;
 }

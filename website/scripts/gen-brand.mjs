@@ -1,31 +1,32 @@
 /**
- * The Semna mark: a USB signing token in embroidery red with a gold plug, crossed by a stitched band like
- * the sleeve band (altiță) of the Moldovan ie. Charcoal plate. One geometry (1024 px icon grid) drives
- * every output:
+ * The Semna mark: a crimson thread that starts at a stitched rhombus, runs as a handwritten signature (a tall
+ * loop, then a small loop) and passes through the eye of a gold needle. Linen plate. Palette "Ie" (docs/brand.md).
  *
- *   ../docs/assets/icon.svg            full app icon source (1024, macOS grid, depth, cross-stitch band)
- *   ../docs/assets/icon-small.svg      simplified icon for 16 and 32 px (bigger token, solid band, one rhombus)
- *   src/components/brand/geometry.ts   paths for the React mark
- *   public/brand/mark.svg              token glyph in colour (light or dark grounds)
- *   public/brand/mark-tile.svg         flat tile (charcoal squircle + token)
+ * The geometry is plain numbers in a 1024 px grid (y down), mirrored exactly in Sources/SemnaCore/BrandMark.swift,
+ * which renders the app icon (scripts/make-icon.swift) and the in-app mark. Outputs:
+ *
+ *   ../docs/assets/icon.svg            full app icon (1024, macOS grid, depth, fine weave)
+ *   ../docs/assets/icon-small.svg      simplified icon for 16 and 32 px (thicker thread, one loop, solid rhombus)
+ *   src/components/brand/geometry.ts   paths for the React mark, the stitch motifs and the altiță
+ *   public/brand/mark.svg              thread and needle alone (for light grounds)
+ *   public/brand/mark-tile.svg         flat tile (linen squircle + mark)
  *   public/brand/stitch.svg            the stitched band as a repeating tile for dividers
- *   public/favicon.svg                 flat tile, small-size geometry
+ *   public/favicon.svg                 flat tile, small geometry
  *
- * Run: node scripts/gen-brand.mjs, then node scripts/build-icons.mjs for the rasters and AppIcon.icns.
+ * Run: node scripts/gen-brand.mjs, then node scripts/build-icons.mjs for the web rasters.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 
 export const C = {
-  charcoal: "#1D1B1B",
-  plateTop: "#353030",
-  plateBottom: "#121010",
-  red: "#A3262A",
-  redHi: "#BE3A40",
-  redLo: "#7E1C20",
-  gold: "#C99A2E",
-  goldHi: "#E8C566",
-  goldLo: "#A97D1C",
   linen: "#F3EEE4",
+  plateTop: "#F8F3EA",
+  plateBottom: "#E6DDCC",
+  red: "#A3262A",
+  redHi: "#C9474D",
+  gold: "#C99A2E",
+  goldHi: "#EBCB72",
+  goldLo: "#A97D1C",
+  charcoal: "#1D1B1B",
 };
 
 const r = (n) => Math.round(n * 10) / 10;
@@ -34,51 +35,151 @@ const r = (n) => Math.round(n * 10) / 10;
 function squircle(cx = 512, cy = 512, a = 412, n = 5, steps = 240) {
   const pts = [];
   for (let i = 0; i < steps; i++) {
-    const t = (i / steps) * 2 * Math.PI;
-    const c = Math.cos(t), s = Math.sin(t);
+    const t = (i / steps) * 2 * Math.PI, c = Math.cos(t), s = Math.sin(t);
     pts.push(`${r(cx + a * Math.sign(c) * Math.abs(c) ** (2 / n))} ${r(cy + a * Math.sign(s) * Math.abs(s) ** (2 / n))}`);
   }
   return `M${pts.join("L")}Z`;
 }
 
-const rrect = (x, y, w, h, rad) =>
-  `M${r(x + rad)} ${r(y)}H${r(x + w - rad)}A${r(rad)} ${r(rad)} 0 0 1 ${r(x + w)} ${r(y + rad)}V${r(y + h - rad)}A${r(rad)} ${r(rad)} 0 0 1 ${r(x + w - rad)} ${r(y + h)}` +
-  `H${r(x + rad)}A${r(rad)} ${r(rad)} 0 0 1 ${r(x)} ${r(y + h - rad)}V${r(y + rad)}A${r(rad)} ${r(rad)} 0 0 1 ${r(x + rad)} ${r(y)}Z`;
+// ---------------------------------------------------------------------------------------------------------
+// The mark. Keep these numbers identical to BrandMark.swift.
+// ---------------------------------------------------------------------------------------------------------
 
-/**
- * The band pattern, one character per stitch: G gold, L linen, R red, . empty. Rhombus (romb) motifs
- * with a red heart, small linen crosses between them, dotted borders above and below.
- */
-const BAND = [
-  "G.G.G.G.G.G.G",
-  ".............",
-  "......G......",
-  ".L...G.G...L.",
-  "LLL.G.R.G.LLL",
-  ".L...G.G...L.",
-  "......G......",
-  ".............",
-  "G.G.G.G.G.G.G",
-];
+/** Thread centre lines (absolute M and C only), stroke widths, start knot and needle, per variant. */
+export const SPEC = {
+  full: {
+    thread:
+      "M262 642C330 642 420 590 470 500C505 435 530 370 512 342C494 316 458 334 444 382" +
+      "C420 462 370 590 362 670C356 730 400 754 460 738C520 722 580 680 620 642" +
+      "C650 614 676 586 688 558C700 526 662 512 640 538C618 564 628 616 680 620" +
+      "C750 624 830 570 858 470C876 410 882 330 873 262C870 238 866 222 860 206",
+    width: 20,
+    knot: { cx: 214, cy: 642, cell: 19 },
+    needle: { ex: 902, ey: 228, px: 668, py: 462, half: 17, eyeAt: 44, eyeLen: 64, eyeHalf: 9.5 },
+  },
+  small: {
+    thread: "M262 672C350 670 440 614 486 524C520 454 542 374 512 342C482 312 446 354 440 428C430 548 446 674 530 688C630 706 770 624 820 454C842 384 846 324 838 262C836 248 833 238 830 230",
+    width: 60,
+    knot: { cx: 214, cy: 672, cell: 30 },
+    needle: { ex: 886, ey: 200, px: 660, py: 426, half: 32, eyeAt: 66, eyeLen: 74, eyeHalf: 13 },
+  },
+};
 
-/**
- * The shared motifs (docs/brand.md, "Cross-stitch"). One character per stitch on a square grid:
- * R red, G gold, L linen, . bare cloth. The app's token card and the site draw from these same grids.
- */
+/** The start knot on the motif grid: red around a gold heart (MOTIFS.knot). */
+const KNOT = ["..R..", ".RGR.", "RGGGR", ".RGR.", "..R.."];
+
+const K = 0.5523; // cubic quarter circle
+
+/** Needle body and eye: straight shoulder, tapered point, round eye end; the eye is a capsule slot. */
+function needlePaths({ ex, ey, px, py, half: h, eyeAt, eyeLen, eyeHalf: eh }) {
+  const L = Math.hypot(px - ex, py - ey);
+  const d = [(px - ex) / L, (py - ey) / L], n = [-d[1], d[0]];
+  const at = (t, o) => [ex + d[0] * t + n[0] * o, ey + d[1] * t + n[1] * o];
+  const P = (p) => `${r(p[0])} ${r(p[1])}`;
+  const sh = L * 0.22;
+  const a = at(0, h), b = at(sh, h), tip = at(L, 0), e = at(sh, -h), f = at(0, -h), back = at(-h, 0);
+  const body =
+    `M${P(a)}L${P(b)}Q${P(at(L * 0.62, h * 0.55))} ${P(tip)}Q${P(at(L * 0.62, -h * 0.55))} ${P(e)}L${P(f)}` +
+    `C${P(at(-K * h, -h))} ${P(at(-h, -K * h))} ${P(back)}C${P(at(-h, K * h))} ${P(at(-K * h, h))} ${P(a)}Z`;
+  const t0 = eyeAt - eyeLen / 2 + eh, t1 = eyeAt + eyeLen / 2 - eh;
+  const eye =
+    `M${P(at(t0, eh))}L${P(at(t1, eh))}C${P(at(t1 + K * eh, eh))} ${P(at(t1 + eh, K * eh))} ${P(at(t1 + eh, 0))}` +
+    `C${P(at(t1 + eh, -K * eh))} ${P(at(t1 + K * eh, -eh))} ${P(at(t1, -eh))}L${P(at(t0, -eh))}` +
+    `C${P(at(t0 - K * eh, -eh))} ${P(at(t0 - eh, -K * eh))} ${P(at(t0 - eh, 0))}C${P(at(t0 - eh, K * eh))} ${P(at(t0 - K * eh, eh))} ${P(at(t0, eh))}Z`;
+  return { body, eye };
+}
+
+/** Full: X stitches per cell. Small: a solid rhombus with a gold heart. */
+function knotPaths({ cx, cy, cell: s }, detail) {
+  if (!detail) {
+    const dia = (q) => `M${r(cx)} ${r(cy - q)}L${r(cx + q)} ${r(cy)}L${r(cx)} ${r(cy + q)}L${r(cx - q)} ${r(cy)}Z`;
+    return { red: dia(s * 2.6), gold: dia(s * 1.1) };
+  }
+  const out = { R: "", G: "" }, pad = s * 0.14;
+  KNOT.forEach((row, j) =>
+    [...row].forEach((ch, i) => {
+      if (ch === ".") return;
+      const x = cx + (i - 2.5) * s, y = cy + (j - 2.5) * s;
+      out[ch] += `M${r(x + pad)} ${r(y + pad)}L${r(x + s - pad)} ${r(y + s - pad)}M${r(x + s - pad)} ${r(y + pad)}L${r(x + pad)} ${r(y + s - pad)}`;
+    }),
+  );
+  return { redStitches: out.R, goldStitches: out.G, stitch: r(s * 0.36) };
+}
+
+function variant(name) {
+  const v = SPEC[name], detail = name === "full";
+  return { thread: v.thread, width: v.width, ...needlePaths(v.needle), knot: knotPaths(v.knot, detail), detail };
+}
+
+function markMarkup(m, { highlight = m.detail, ids = "" } = {}) {
+  const knot = m.detail
+    ? `<g fill="none" stroke-linecap="round" stroke-width="${m.knot.stitch}"><path d="${m.knot.redStitches}" stroke="${C.red}"/><path d="${m.knot.goldStitches}" stroke="${C.gold}"/></g>`
+    : `<path d="${m.knot.red}" fill="${C.red}"/><path d="${m.knot.gold}" fill="${C.gold}"/>`;
+  return (
+    `<path d="${m.thread}" fill="none" stroke="${C.red}" stroke-width="${m.width}" stroke-linecap="round" stroke-linejoin="round"/>` +
+    (highlight ? `<path d="${m.thread}" fill="none" stroke="${C.redHi}" stroke-opacity=".5" stroke-width="${r(m.width * 0.3)}" stroke-linecap="round" transform="translate(-2 -3)"/>` : "") +
+    `<path d="${m.body} ${m.eye}" fill="url(#gold${ids})" fill-rule="evenodd"/>` +
+    knot
+  );
+}
+
+const goldGradient = (id) =>
+  `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.goldHi}"/><stop offset="1" stop-color="${C.goldLo}"/></linearGradient>`;
+
+function iconSvg(name) {
+  const m = variant(name), plate = squircle(), small = name === "small";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Semna</title>
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.plateTop}"/><stop offset="1" stop-color="${C.plateBottom}"/></linearGradient>
+    ${goldGradient("gold")}
+    <pattern id="weave" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 2H8M0 6H8" stroke="#8C7A5E" stroke-opacity=".07" stroke-width="1.6"/><path d="M2 0V8M6 0V8" stroke="#FFFFFF" stroke-opacity=".22" stroke-width="1.2"/></pattern>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity=".22"/></filter>
+    <filter id="lift" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="${small ? 5 : 6}" stdDeviation="${small ? 4 : 5}" flood-color="#3A1A0A" flood-opacity=".26"/></filter>
+    <clipPath id="pc"><path d="${plate}"/></clipPath>
+  </defs>
+  <g filter="url(#drop)"><path d="${plate}" fill="url(#plate)"/></g>
+  <g clip-path="url(#pc)">
+    ${small ? "" : `<rect x="100" y="100" width="824" height="824" fill="url(#weave)"/>`}
+    <g filter="url(#lift)">${markMarkup(m)}</g>
+    <path d="${plate}" fill="none" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="4"/>
+  </g>
+</svg>
+`;
+}
+
+/** Flat tile for favicons: no filters; a hairline keeps the linen plate visible on light tabs. */
+function tileSvg(name) {
+  const m = variant(name);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824"><defs>${goldGradient("gold")}</defs>` +
+    `<path d="${squircle()}" fill="#FAF7F1" stroke="${C.charcoal}" stroke-opacity="${m.detail ? ".14" : ".2"}" stroke-width="${m.detail ? 12 : 30}"/>${markMarkup(m, { highlight: false })}</svg>\n`;
+}
+
+/** Thread and needle alone, cropped to the drawing. */
+const GLYPH_BOX = { full: [150, 160, 790, 640], small: [120, 160, 800, 620] };
+function glyphSvg(name) {
+  const m = variant(name);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${GLYPH_BOX[name].join(" ")}"><defs>${goldGradient("gold")}</defs>${markMarkup(m, { highlight: false })}</svg>\n`;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Cross-stitch: the shared motifs (docs/brand.md). R red, G gold, L linen, . bare cloth.
+// ---------------------------------------------------------------------------------------------------------
 export const MOTIFS = {
   romb: ["...G...", "..G.G..", ".G.R.G.", "G.RRR.G", ".G.R.G.", "..G.G..", "...G..."],
   star: ["R...R...R", ".R..R..R.", "..R.R.R..", "...RRR...", "RRRRGRRRR", "...RRR...", "..R.R.R..", ".R..R..R.", "R...R...R"],
   cross: [".G.", "GGG", ".G."],
+  knot: KNOT,
 };
 
 /** An altiță: motifs side by side on a common centre line, a dotted gold border above and below. */
 function altita(sequence, gap = 2) {
   const h = Math.max(...sequence.map((m) => MOTIFS[m].length));
   const cols = [];
-  sequence.forEach((m, n) => {
+  sequence.forEach((m, k) => {
     const g = MOTIFS[m], off = (h - g.length) / 2;
     for (let i = 0; i < g[0].length; i++) cols.push(Array.from({ length: h }, (_, j) => (j >= off && j < off + g.length ? g[j - off][i] : ".")));
-    if (n < sequence.length - 1) for (let k = 0; k < gap; k++) cols.push(Array(h).fill("."));
+    if (k < sequence.length - 1) for (let q = 0; q < gap; q++) cols.push(Array(h).fill("."));
   });
   const w = cols.length;
   const rows = Array.from({ length: h }, (_, j) => cols.map((c) => c[j]).join(""));
@@ -88,7 +189,6 @@ function altita(sequence, gap = 2) {
 }
 export const ALTITA = altita(["romb", "cross", "star", "cross", "romb", "cross", "star", "cross", "romb", "cross", "star", "cross", "romb"]);
 
-/** One X stitch per cell, as two strokes. Returns path data grouped by colour key. */
 function stitches(grid, x0, y0, cell) {
   const out = {};
   const pad = cell * 0.18;
@@ -102,120 +202,9 @@ function stitches(grid, x0, y0, cell) {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join("")]));
 }
 
-/** Token geometry in the 1024 grid. `small` is the simplified version for 16 and 32 px. */
-function token(small = false) {
-  const k = small ? 1.18 : 1;
-  const cx = 512;
-  const bw = 320 * k, bh = 440 * k;
-  const bx = cx - bw / 2, by = 512 - bh / 2 + 66 * k;
-  const pw = 168 * k, ph = 168 * k;
-  const px = cx - pw / 2, py = by - ph + 30 * k;
-  const body = rrect(bx, by, bw, bh, 78 * k);
-  const plug = rrect(px, py, pw, ph, 20 * k);
-  const hole = 38 * k, gap = 24 * k;
-  const holes = small ? [] : [rrect(cx - gap / 2 - hole, py + 44 * k, hole, hole, 6), rrect(cx + gap / 2, py + 44 * k, hole, hole, 6)];
-  const bandMid = by + bh * 0.54;
-  let band;
-  if (small) {
-    // A solid gold band with one linen rhombus: survives 16 px.
-    const h = 112 * k, d = 46 * k;
-    band = {
-      gold: rrect(bx, bandMid - h / 2, bw, h, 0),
-      linen: `M${r(cx)} ${r(bandMid - d)}L${r(cx + d)} ${r(bandMid)}L${r(cx)} ${r(bandMid + d)}L${r(cx - d)} ${r(bandMid)}Z`,
-    };
-  } else {
-    const cell = bw / BAND[0].length;
-    const top = bandMid - (cell * BAND.length) / 2;
-    const s = stitches(BAND, bx, top, cell);
-    band = { G: s.G, L: s.L, R: s.R, stitch: r(cell * 0.3), stripe: rrect(bx, top - cell * 0.35, bw, cell * (BAND.length + 0.7), 0) };
-  }
-  return { body, plug, holes, band, box: { bx, by, bw, bh, px, py, pw, ph } };
-}
-
-function bandMarkup(t, small) {
-  if (small) return `<path d="${t.band.gold}" fill="${C.gold}"/><path d="${t.band.linen}" fill="${C.linen}"/>`;
-  const st = (d, c) => (d ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${t.band.stitch}" stroke-linecap="round"/>` : "");
-  return `<path d="${t.band.stripe}" fill="${C.redLo}"/>` + st(t.band.G, C.gold) + st(t.band.L, C.linen) + st(t.band.R, C.redHi);
-}
-
-const holeMask = (t, id) =>
-  `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/>${t.holes.map((h) => `<path d="${h}" fill="#000"/>`).join("")}</mask>`;
-
-function iconSvg(small = false) {
-  const t = token(small);
-  const plate = squircle();
-  const { by, bh, py } = t.box;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <title>Semna</title>
-  <defs>
-    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="${C.plateTop}"/>
-      <stop offset="1" stop-color="${C.plateBottom}"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.3" cy="0.1" r="0.8">
-      <stop offset="0" stop-color="#FFF6E8" stop-opacity="0.09"/>
-      <stop offset="1" stop-color="#FFF6E8" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.2"/>
-      <stop offset="0.35" stop-color="#FFFFFF" stop-opacity="0.03"/>
-      <stop offset="1" stop-color="#000000" stop-opacity="0.25"/>
-    </linearGradient>
-    <linearGradient id="body" x1="0" y1="${r(by)}" x2="0" y2="${r(by + bh)}" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="${C.redHi}"/>
-      <stop offset="0.5" stop-color="${C.red}"/>
-      <stop offset="1" stop-color="${C.redLo}"/>
-    </linearGradient>
-    <linearGradient id="plug" x1="0" y1="${r(py)}" x2="0" y2="${r(by)}" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="${C.goldHi}"/>
-      <stop offset="1" stop-color="${C.goldLo}"/>
-    </linearGradient>
-    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
-      <stop offset="0.16" stop-color="#FFFFFF" stop-opacity="0"/>
-      <stop offset="0.84" stop-color="#000000" stop-opacity="0"/>
-      <stop offset="1" stop-color="#2A0003" stop-opacity="0.3"/>
-    </linearGradient>
-    ${holeMask(t, "holes")}
-    <clipPath id="bodyClip"><path d="${t.body}"/></clipPath>
-    <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.3"/>
-    </filter>
-    <filter id="lift" x="-40%" y="-30%" width="180%" height="170%"><feGaussianBlur stdDeviation="${small ? 10 : 16}"/></filter>
-    <clipPath id="plateClip"><path d="${plate}"/></clipPath>
-  </defs>
-  <g filter="url(#drop)"><path d="${plate}" fill="url(#plate)"/></g>
-  <g clip-path="url(#plateClip)">
-    <rect x="100" y="100" width="824" height="824" fill="url(#glow)"/>
-    <g transform="translate(0 ${small ? 14 : 22})" opacity="0.6" filter="url(#lift)"><path d="${t.plug}"/><path d="${t.body}"/></g>
-    <path d="${t.plug}" fill="url(#plug)" mask="url(#holes)"/>
-    <path d="${t.body}" fill="url(#body)"/>
-    <g clip-path="url(#bodyClip)">${bandMarkup(t, small)}</g>
-    ${small ? "" : `<path d="${t.body}" fill="url(#sheen)"/>`}
-    <path d="${plate}" fill="none" stroke="url(#rim)" stroke-width="6"/>
-  </g>
-</svg>
-`;
-}
-
-/** Flat tile for favicons: no filters, crisp at small sizes. */
-function tileSvg(small = true) {
-  const t = token(small);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824"><defs><clipPath id="b"><path d="${t.body}"/></clipPath>${holeMask(t, "h")}</defs>` +
-    `<path d="${squircle()}" fill="${C.charcoal}"/><path d="${t.plug}" fill="${C.gold}" mask="url(#h)"/><path d="${t.body}" fill="${C.red}"/><g clip-path="url(#b)">${bandMarkup(t, small)}</g></svg>\n`;
-}
-
-/** The token glyph alone, cropped to its bounds. */
-function glyphSvg(small = false) {
-  const t = token(small);
-  const { bx, py, bw, by, bh } = t.box;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r(bx)} ${r(py)} ${r(bw)} ${r(by + bh - py)}"><defs><clipPath id="b"><path d="${t.body}"/></clipPath>${holeMask(t, "h")}</defs>` +
-    `<path d="${t.plug}" fill="${C.gold}" mask="url(#h)"/><path d="${t.body}" fill="${C.red}"/><g clip-path="url(#b)">${bandMarkup(t, small)}</g></svg>\n`;
-}
-
 /** The stitched divider: one repeat of a romb and a cross between dotted borders, tiled horizontally. */
 function stitchTile() {
-  const motif = altita(["romb", "cross"], 2).map((row) => row + "..".slice(0, 2));
+  const motif = altita(["romb", "cross"], 2).map((row) => row + "..");
   const cell = 6;
   const s = stitches(motif, 0, 0, cell);
   const w = motif[0].length * cell, h = motif.length * cell;
@@ -223,27 +212,24 @@ function stitchTile() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${st(s.G, C.gold)}${st(s.R, C.red)}</svg>\n`;
 }
 
-const full = token(false), small = token(true);
+// ---------------------------------------------------------------------------------------------------------
 mkdirSync("../docs/assets", { recursive: true });
-writeFileSync("../docs/assets/icon.svg", iconSvg(false));
-writeFileSync("../docs/assets/icon-small.svg", iconSvg(true));
+writeFileSync("../docs/assets/icon.svg", iconSvg("full"));
+writeFileSync("../docs/assets/icon-small.svg", iconSvg("small"));
 mkdirSync("public/brand", { recursive: true });
-writeFileSync("public/brand/mark.svg", glyphSvg(false));
-writeFileSync("public/brand/mark-tile.svg", tileSvg(false));
+writeFileSync("public/brand/mark.svg", glyphSvg("full"));
+writeFileSync("public/brand/mark-tile.svg", tileSvg("full"));
 writeFileSync("public/brand/stitch.svg", stitchTile());
-writeFileSync("public/favicon.svg", tileSvg(true));
+writeFileSync("public/favicon.svg", tileSvg("small"));
 mkdirSync("src/components/brand", { recursive: true });
-const g = (t, isSmall) => ({
-  body: t.body,
-  plug: t.plug,
-  holes: t.holes,
-  band: isSmall ? { gold: t.band.gold, linen: t.band.linen } : { G: t.band.G, L: t.band.L, R: t.band.R, stitch: t.band.stitch, stripe: t.band.stripe },
-  glyph: [r(t.box.bx), r(t.box.py), r(t.box.bw), r(t.box.by + t.box.bh - t.box.py)],
-});
+const pick = (name) => {
+  const m = variant(name);
+  return { thread: m.thread, width: m.width, needle: m.body, eye: m.eye, knot: m.knot, glyph: GLYPH_BOX[name] };
+};
 writeFileSync(
   "src/components/brand/geometry.ts",
-  `/* Generated by scripts/gen-brand.mjs. Do not edit by hand. 1024 px icon grid; the plate spans 100 to 924. */\n` +
-    `export const MARK = ${JSON.stringify({ plate: squircle(), ...g(full, false), small: g(small, true) }, null, 2)} as const;\n\n` +
+  `/* Generated by scripts/gen-brand.mjs. Do not edit by hand. 1024 px grid, y down; the plate spans 100 to 924. */\n` +
+    `export const MARK = ${JSON.stringify({ plate: squircle(), full: pick("full"), small: pick("small") }, null, 2)} as const;\n\n` +
     `/** Cross-stitch grids (R red, G gold, L linen, . bare). See docs/brand.md. */\n` +
     `export const MOTIFS = ${JSON.stringify(MOTIFS, null, 2)} as const;\n\n` +
     `export const ALTITA = ${JSON.stringify(ALTITA, null, 2)} as const;\n`,

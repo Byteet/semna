@@ -41,16 +41,16 @@ const entries = pngs.map((png, i) => {
 });
 writeFileSync("public/favicon.ico", Buffer.concat([header, ...entries, ...pngs]));
 
-// ---------- Touch icons: full bleed charcoal square, the platform rounds the corners ----------
+// ---------- Touch icons: full bleed linen square, the platform rounds the corners ----------
 const glyph = readFileSync("public/brand/mark.svg");
 async function touch(px) {
-  const h = Math.round(px * 0.62);
-  const g = await sharp(glyph, { density: 600 }).resize({ height: h }).png().toBuffer();
-  const { width } = await sharp(g).metadata();
+  const w = Math.round(px * 0.8);
+  const g = await sharp(glyph, { density: 600 }).resize({ width: w }).png().toBuffer();
+  const { height } = await sharp(g).metadata();
   const bg = Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#353030"/><stop offset="1" stop-color="#121010"/></linearGradient></defs><rect width="${px}" height="${px}" fill="url(#g)"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8F3EA"/><stop offset="1" stop-color="#E6DDCC"/></linearGradient></defs><rect width="${px}" height="${px}" fill="url(#g)"/></svg>`,
   );
-  return sharp(bg).composite([{ input: g, left: Math.round((px - width) / 2), top: Math.round((px - h) / 2) }]).png({ compressionLevel: 9 }).toBuffer();
+  return sharp(bg).composite([{ input: g, left: Math.round((px - w) / 2), top: Math.round((px - height) / 2) }]).png({ compressionLevel: 9 }).toBuffer();
 }
 writeFileSync("public/apple-touch-icon.png", await touch(180));
 writeFileSync("public/icon-512.png", await touch(512));

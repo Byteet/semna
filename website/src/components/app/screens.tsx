@@ -1,8 +1,7 @@
 import type { Dict } from "@/i18n";
-import { Mark } from "../Mark";
 import { ALTITA } from "../brand/geometry";
 import { Stitches } from "../brand/Stitches";
-import { Check, CircleCheck, FileText, Info, MousePointer2, Search } from "lucide-react";
+import { Check, CircleCheck, FileText, Info, MousePointer2, Search, Usb } from "lucide-react";
 import { Window } from "./Window";
 
 type UI = Dict["ui"];
@@ -186,7 +185,7 @@ export function TokenScreen({ ui, id }: { ui: UI; id?: string }) {
     <Window ui={ui} active="token" title={ui.tokenTitle} id={id}>
       <div className="w-tcard">
         <div className="w-tcard-head">
-          <span className="w-tcard-glyph"><Mark tone="glyph" detail /></span>
+          <span className="w-tcard-glyph"><Usb strokeWidth={1.8} /></span>
           <div>
             <h4>{ui.sampleName}</h4>
             <p>{ui.sampleCert}</p>

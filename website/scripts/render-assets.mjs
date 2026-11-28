@@ -139,7 +139,7 @@ for (const [locale, path] of [["ro", "/"], ["ru", "/ru"], ["en", "/en"]]) {
     w: 1200, h: 630, cloneSelector: `[data-shot="hero"]`, cloneWidth: 760,
     html: `<div style="position:absolute;inset:0;background:#F3EEE4"></div>${SLAB("62%")}
       <div style="position:absolute;left:72px;top:64px;width:530px;font-family:var(--font-sans);color:#1D1B1B">
-        <div style="display:flex;align-items:center;gap:14px"><img src="/brand/mark-tile.svg" width="52" height="52"><span style="font-family:var(--font-display);font-size:40px;font-weight:500">Semna</span></div>
+        <div style="display:flex;align-items:center;gap:14px"><img src="/favicon.svg" width="52" height="52"><span style="font-family:var(--font-display);font-size:40px;font-weight:500">Semna</span></div>
         <div style="font-family:var(--font-display);font-size:56px;line-height:1.05;font-weight:450;letter-spacing:-.02em;margin-top:48px">${title}${ROMB(10)}</div>
         <div style="font-size:24px;color:#A3262A;margin-top:28px;font-weight:600">semna.md</div>
       </div>

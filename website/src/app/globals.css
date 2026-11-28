@@ -236,11 +236,11 @@ code, kbd { font-family: var(--font-mono); font-size: 0.88em; }
 .brand-mark { width: 34px; height: 34px; overflow: visible; }
 .brand-name { font-family: var(--font-display); font-size: 1.5rem; font-weight: 520; letter-spacing: -0.015em; color: var(--text); }
 /* Hover: the token is pulled out of its plate and pushed back in. */
-.brand-mark .tok { transform-box: view-box; }
+/* Hover: the thread signs itself again, from the knot to the needle. */
 @media (prefers-reduced-motion: no-preference) {
-  .brand:hover .brand-mark .tok { animation: reinsert 0.7s var(--ease) both; }
+  .brand:hover .brand-mark .sig { stroke-dasharray: 1; animation: write 1.1s var(--ease) both; }
 }
-@keyframes reinsert { 0% { transform: none; } 35% { transform: translateY(-9%); } 100% { transform: none; } }
+@keyframes write { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .primary-nav { display: none; margin-left: 12px; }
 .primary-nav ul { list-style: none; display: flex; gap: 26px; }
 .nav-link {
@@ -608,7 +608,8 @@ a.platform:hover .name { text-decoration: underline; text-decoration-color: #a32
   box-shadow: 0 1.2em 2.4em -1.4em rgba(12, 10, 10, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 .w-tcard-head { display: grid; grid-template-columns: 3.2em 1fr; gap: 1.2em; align-items: center; }
-.w-tcard-glyph svg { height: 4.4em; width: auto; }
+.w-tcard-glyph { display: grid; place-items: center; width: 3.2em; height: 3.2em; border-radius: 0.8em; background: rgba(217, 174, 74, 0.14); color: #d9ae4a; }
+.w-tcard-glyph svg { width: 1.8em; height: 1.8em; }
 .w-tcard h4 { font-family: var(--font-display); font-size: 1.9em; font-weight: 500; color: #f3eee4; }
 .w-tcard p { font-size: 1.2em; color: #c4b9ad; }
 .w-tcard-band { display: block; width: calc(100% + 3.8em); height: auto; margin: 1.4em -1.9em 1.3em; }
@@ -775,9 +776,8 @@ a.platform:hover .name { text-decoration: underline; text-decoration-color: #a32
 .nf .seal { width: 112px; height: 112px; margin: 0 auto 32px; }
 .nf .stitch-band { width: min(420px, 80vw); margin: 0 auto 36px; }
 @media (prefers-reduced-motion: no-preference) {
-  .nf .seal .tok { animation: insert 0.9s var(--ease) 0.2s both; }
+  .nf .seal .sig { stroke-dasharray: 1; animation: write 1.4s var(--ease) 0.2s both; }
 }
-@keyframes insert { from { transform: translateY(-14%); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* Route change: content settles in, header stays. */
 @media (prefers-reduced-motion: no-preference) {
@@ -790,20 +790,23 @@ a.platform:hover .name { text-decoration: underline; text-decoration-color: #a32
   position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; pointer-events: none;
   background: radial-gradient(70% 70% at 50% 40%, #363030, #141212); transform: translateY(101%); visibility: hidden;
 }
-.curtain svg { width: auto; height: 132px; }
-.curtain .tok { transform-box: view-box; }
+.curtain svg { width: 132px; height: 132px; }
+.curtain svg .sig { stroke-dasharray: 1; }
 html[data-leave] .curtain { visibility: visible; animation: cover-in 0.55s var(--ease) both; }
-html[data-leave] .curtain .tok { animation: insert 0.7s var(--ease) 0.2s both; }
+html[data-leave] .curtain .sig { animation: write 0.9s var(--ease) 0.15s both; }
 html[data-arrive] .curtain { visibility: visible; animation: cover-out 0.85s var(--ease) 0.3s both; }
 html[data-arrive] main { animation-delay: 0.55s; }
 @keyframes cover-in { from { transform: translateY(101%); } to { transform: none; } }
 @keyframes cover-out { from { transform: none; } to { transform: translateY(-101%); visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .curtain { display: none; } }
 
-/* Inner page heads carry the token on the right on wide screens, the same mark as the app icon. */
+/* Inner page heads carry the mark on the right on wide screens, the same thread and needle as the app icon. */
 @media (min-width: 1100px) {
   .page-head::after {
-    content: ""; position: absolute; right: calc(var(--gutter) + 40px); bottom: 60px; width: 92px; height: 150px;
-    background: url(/brand/mark.svg) no-repeat center / contain; transform: rotate(-12deg);
+    content: ""; position: absolute; right: calc(var(--gutter) + 24px); bottom: 64px; width: 200px; height: 162px;
+    background: url(/brand/mark.svg) no-repeat center / contain;
   }
+}
+@media (min-width: 1100px) and (prefers-color-scheme: dark) {
+  .page-head::after { width: 140px; height: 140px; background-image: url(/brand/mark-tile.svg); }
 }
