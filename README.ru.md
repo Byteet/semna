@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/Byteet/semna/releases/latest"><img src="https://img.shields.io/github/v/release/Byteet/semna?style=flat&label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&color=23287A" alt="Последняя версия" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-23287A?style=flat" alt="Лицензия: MIT" /></a>
-  <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Apple%20Silicon-23287A?style=flat&logo=apple&logoColor=white" alt="Платформа: macOS на Apple Silicon" />
+  <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Apple%20Silicon-23287A?style=flat" alt="Платформа: macOS на Apple Silicon" />
   <img src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-%D1%81%D0%BA%D0%BE%D1%80%D0%BE-D84329?style=flat" alt="Windows и Linux: скоро" />
   <img src="https://img.shields.io/badge/%D1%8F%D0%B7%D1%8B%D0%BA%D0%B8-RO%20%C2%B7%20RU%20%C2%B7%20EN-23287A?style=flat" alt="Языки: румынский, русский, английский" />
   <img src="https://img.shields.io/badge/%D1%82%D0%B5%D0%BB%D0%B5%D0%BC%D0%B5%D1%82%D1%80%D0%B8%D1%8F-%D0%BD%D0%B5%D1%82-D84329?style=flat" alt="Без телеметрии" />

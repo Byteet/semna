@@ -3,9 +3,9 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/Byteet/semna/releases/latest"><img src="https://img.shields.io/github/v/release/Byteet/semna?style=flat&label=release&color=23287A" alt="Latest release" /></a>
+  <a href="https://github.com/Byteet/semna/releases/latest"><img src="https://img.shields.io/badge/release-coming%20soon-23287A?style=flat" alt="Latest release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-23287A?style=flat" alt="License: MIT" /></a>
-  <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Apple%20Silicon-23287A?style=flat&logo=apple&logoColor=white" alt="Platform: macOS on Apple Silicon" />
+  <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Apple%20Silicon-23287A?style=flat" alt="Platform: macOS on Apple Silicon" />
   <img src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-soon-D84329?style=flat" alt="Windows and Linux: not available yet" />
   <img src="https://img.shields.io/badge/languages-RO%20%C2%B7%20RU%20%C2%B7%20EN-23287A?style=flat" alt="Languages: Romanian, Russian, English" />
   <img src="https://img.shields.io/badge/telemetry-none-D84329?style=flat" alt="No telemetry" />
