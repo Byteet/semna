@@ -185,7 +185,7 @@ Semna и MoldSign Server не могут отвечать сайтам одно�
 
 ## Подпись на сайтах
 
-По умолчанию выключена. Включается в разделе «Сайты» на боковой панели. Тогда Semna отвечает на `https://localhost.cts.md:18443`, где сайты ждут MoldSign Server, и на `http://localhost.cts.md:18480`, который используют некоторые сайты, например business.maib.md. Меры защиты описаны в [`BrowserBridge.swift`](Sources/SemnaCore/BrowserBridge.swift) и [`LocalIdentity.swift`](Sources/SemnaCore/LocalIdentity.swift):
+По умолчанию выключена. Включается в разделе «Сайты» на панели инструментов. Тогда Semna отвечает на `https://localhost.cts.md:18443`, где сайты ждут MoldSign Server, и на `http://localhost.cts.md:18480`, который используют некоторые сайты, например business.maib.md. Меры защиты описаны в [`BrowserBridge.swift`](Sources/SemnaCore/BrowserBridge.swift) и [`LocalIdentity.swift`](Sources/SemnaCore/LocalIdentity.swift):
 
 - Собственный самоподписанный сертификат, действующий только для `localhost.cts.md` и не являющийся центром сертификации. Ключ создаётся неизвлекаемым. Ключ STISC никогда не используется.
 - Слушает только 127.0.0.1, на защищённом порту TLS 1.2 или новее.

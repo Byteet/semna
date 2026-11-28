@@ -185,7 +185,7 @@ Semna și MoldSign Server nu pot răspunde site-urilor în același timp, pentru
 
 ## Semnare pe site-uri
 
-Dezactivată implicit. O porniți din Site-uri, în bara laterală. Semna răspunde atunci pe `https://localhost.cts.md:18443`, unde site-urile așteaptă MoldSign Server, și pe `http://localhost.cts.md:18480`, folosit de unele site-uri precum business.maib.md. Măsuri de protecție, în [`BrowserBridge.swift`](Sources/SemnaCore/BrowserBridge.swift) și [`LocalIdentity.swift`](Sources/SemnaCore/LocalIdentity.swift):
+Dezactivată implicit. O porniți din Site-uri, în bara de instrumente. Semna răspunde atunci pe `https://localhost.cts.md:18443`, unde site-urile așteaptă MoldSign Server, și pe `http://localhost.cts.md:18480`, folosit de unele site-uri precum business.maib.md. Măsuri de protecție, în [`BrowserBridge.swift`](Sources/SemnaCore/BrowserBridge.swift) și [`LocalIdentity.swift`](Sources/SemnaCore/LocalIdentity.swift):
 
 - Un certificat propriu, autosemnat, valabil doar pentru `localhost.cts.md` și care nu este autoritate de certificare. Cheia este creată neexportabilă. Cheia STISC nu este folosită niciodată.
 - Ascultă doar pe 127.0.0.1, cu TLS 1.2 sau mai nou pe portul securizat.

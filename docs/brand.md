@@ -21,7 +21,7 @@ embroidery are the same gesture here: a line drawn by hand that stays. No circle
 | Charcoal thread (ink, text) | `#1D1B1B` | `#F3EEE4` (text) | Text, icon plate, dark bands, footer |
 | Linen (canvas) | `#F3EEE4` | `#171515` | Page ground |
 | Linen light (panel, paper) | `#FAF7F1` | `#221F1F` | Panels, cards, alternate bands |
-| Linen deep (sidebar, code) | `#EAE3D6` | `#1D1B1B` | Sidebars, code blocks |
+| Linen deep (inspector, code) | `#EAE3D6` | `#1D1B1B` | The app's inspector column, code blocks |
 | Hairline | `#DDD4C4` | `#3A3434` | Rules, borders |
 | Undyed wool (muted text) | `#6E6259` | `#B0A69C` | Secondary text |
 | Embroidery red (accent) | `#A3262A` | text `#E86E74`, fill `#B8343A` | Primary buttons, selection, links on hover, the rhombus full stop |
