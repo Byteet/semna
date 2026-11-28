@@ -87,18 +87,6 @@ extension CGAffineTransform {
     static func flip(height: CGFloat) -> CGAffineTransform { CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: height) }
 }
 
-struct Card<Content: View>: View {
-    var padding: CGFloat = 20
-    @ViewBuilder var content: Content
-    var body: some View {
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.hairline))
-    }
-}
-
 struct SectionLabel: View {
     let text: String
     var body: some View {
