@@ -834,6 +834,18 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual(mode, 0o600)
     }
 
+    func testUnreadableLogIsNeverOverwritten() throws {
+        let url = temp(); defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        try SignatureHistory(url: url).add(record("old.pdf", output: URL(fileURLWithPath: "/tmp/old.pdf")))
+        // Like a protected file on a locked Mac: it exists but can't be read.
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: url.path)
+        let h = SignatureHistory(url: url)
+        XCTAssertThrowsError(try h.add(record("new.pdf", output: URL(fileURLWithPath: "/tmp/new.pdf"))))
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        XCTAssertEqual(h.records.map(\.documentName).sorted(), ["new.pdf", "old.pdf"])
+        XCTAssertEqual(SignatureHistory(url: url).records.map(\.documentName).sorted(), ["new.pdf", "old.pdf"])
+    }
+
     func testHoldsNoSecretsOrDocumentContents() throws {
         let url = temp(); defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         let h = SignatureHistory(url: url)

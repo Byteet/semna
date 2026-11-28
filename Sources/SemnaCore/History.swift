@@ -47,6 +47,10 @@ public final class SignatureHistory: @unchecked Sendable {
     public let url: URL
     private let lock = NSLock()
     private var items: [SignatureRecord] = []
+    /// False while the log exists but couldn't be read (see `Unavailable`).
+    private var loaded = false
+    /// Records signed while the log couldn't be read, saved as soon as it can be.
+    private var pending: [SignatureRecord] = []
 
     public static var defaultURL: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -65,8 +69,20 @@ public final class SignatureHistory: @unchecked Sendable {
         return e
     }
 
+    /// The log could not be read yet, for example because Semna was opened while the Mac was locked
+    /// (the file is protected until the user unlocks). Until it can be read, nothing is written over it.
+    public struct Unavailable: Error {}
+
     private func load() {
-        guard let data = try? Data(contentsOf: url) else { return }
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            let missing = (error as NSError).domain == NSCocoaErrorDomain && (error as NSError).code == NSFileReadNoSuchFileError
+            loaded = missing
+            return
+        }
+        loaded = true
         let d = JSONDecoder()
         d.dateDecodingStrategy = .iso8601
         if let decoded = try? d.decode([SignatureRecord].self, from: data) {
@@ -75,6 +91,19 @@ public final class SignatureHistory: @unchecked Sendable {
             // Never overwrite a log we cannot read: set it aside so the records can still be recovered.
             let aside = url.deletingPathExtension().appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).json")
             try? FileManager.default.moveItem(at: url, to: aside)
+        }
+    }
+
+    /// Reads the log if an earlier read failed, then saves any records kept in memory meanwhile.
+    /// Call with the lock held. Throws `Unavailable` while the file still can't be read.
+    private func ensureLoaded() throws {
+        guard !loaded else { return }
+        load()
+        guard loaded else { throw Unavailable() }
+        if !pending.isEmpty {
+            items.append(contentsOf: pending.filter { p in !items.contains { $0.id == p.id } })
+            pending = []
+            try persist()
         }
     }
 
@@ -88,23 +117,34 @@ public final class SignatureHistory: @unchecked Sendable {
 
     public var records: [SignatureRecord] {
         lock.lock(); defer { lock.unlock() }
-        return items.sorted { $0.date > $1.date }
+        try? ensureLoaded()
+        return (items + pending).sorted { $0.date > $1.date }
     }
 
     public func add(_ record: SignatureRecord) throws {
         lock.lock(); defer { lock.unlock() }
+        do {
+            try ensureLoaded()
+        } catch is Unavailable {
+            pending.append(record)
+            throw Unavailable()
+        }
         items.append(record)
         try persist()
     }
 
     public func remove(_ ids: Set<UUID>) throws {
         lock.lock(); defer { lock.unlock() }
+        pending.removeAll { ids.contains($0.id) }
+        try ensureLoaded()
         items.removeAll { ids.contains($0.id) }
         try persist()
     }
 
     public func clear() throws {
         lock.lock(); defer { lock.unlock() }
+        pending = []
+        try ensureLoaded()
         items = []
         try persist()
     }
