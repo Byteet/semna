@@ -97,6 +97,12 @@ public final class TokenManager: @unchecked Sendable {
         located = DriverLocator.locate(folder: folder, extra: extra)
     }
 
+    /// The same search with the bundled driver folder given explicitly. The command-line tool passes nil:
+    /// it is not an app bundle, and a Frameworks folder beside its binary may be writable by the user.
+    public init(folder: String?, extra: [String] = [], bundled: String?) {
+        located = DriverLocator.locate(folder: folder, bundled: bundled, extra: extra)
+    }
+
     public func configure(folder: String?, extra: [String] = []) {
         let found = DriverLocator.locate(folder: folder, extra: extra)
         queue.sync {
