@@ -111,7 +111,10 @@ public final class SignatureHistory: @unchecked Sendable {
         let fm = FileManager.default
         let dir = url.deletingLastPathComponent()
         try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        try Self.encoder().encode(items).write(to: url, options: [.atomic, .completeFileProtectionUnlessOpen])
+        // Readable from the first unlock after startup, also while the screen is locked. The stricter
+        // "complete" classes made the log unreadable whenever the Mac locked (e.g. Semna opened by the
+        // token helper on a locked Mac). The log holds names and fingerprints, no secrets, and is 0600.
+        try Self.encoder().encode(items).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 

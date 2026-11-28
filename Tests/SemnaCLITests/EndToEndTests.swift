@@ -225,6 +225,11 @@ final class MCPPipeTests: XCTestCase {
 
     /// The real keychain path, end to end. Skipped where no login keychain can be written without a prompt.
     func testUnattendedSigningReadsThePINFromTheKeychain() throws {
+        // Writes a temporary item to the developer's real login keychain, which can raise a password
+        // prompt, so it only runs when asked for.
+        guard ProcessInfo.processInfo.environment["SEMNA_KEYCHAIN_TESTS"] == "1" else {
+            throw XCTSkip("Set SEMNA_KEYCHAIN_TESTS=1 to run the login-keychain test.")
+        }
         let docs = CLIFixture.folder(), out = CLIFixture.folder()
         chmod(out.path, 0o700)
         try CLIFixture.pdf().write(to: docs.appendingPathComponent("a.pdf"))
