@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Semna",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v15)],
     products: [
         .executable(name: "Semna", targets: ["Semna"]),
         .library(name: "MockToken", type: .dynamic, targets: ["MockToken"]),
