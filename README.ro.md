@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/Byteet/semna/releases/latest"><img src="https://img.shields.io/github/v/release/Byteet/semna?style=flat&label=versiune&color=23287A" alt="Ultima versiune" /></a>
+  <a href="https://github.com/Byteet/semna/releases/latest"><img src="https://img.shields.io/badge/versiune-%C3%AEn%20cur%C3%A2nd-23287A?style=flat" alt="Ultima versiune" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C8%9B%C4%83-MIT-23287A?style=flat" alt="Licență: MIT" /></a>
   <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Apple%20Silicon-23287A?style=flat" alt="Platformă: macOS pe Apple Silicon" />
   <img src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-%C3%AEn%20cur%C3%A2nd-D84329?style=flat" alt="Windows și Linux: în curând" />
