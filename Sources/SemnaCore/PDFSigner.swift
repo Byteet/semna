@@ -15,6 +15,8 @@ public struct PDFSignOptions {
     public var longTerm: RevocationCollector?
     /// The authorities accepted when a timestamp arrives.
     public var timestampTrust: TrustStore = .moldova
+    /// Told as each stage starts. See `SigningStep`.
+    public var progress: SigningProgress?
 
     public init(reason: String, location: String, rect: CGRect? = nil, stamp: StampContent? = nil, pageIndex: Int = 0, timestampServer: String? = nil) {
         self.reason = reason; self.location = location; self.rect = rect; self.stamp = stamp; self.pageIndex = pageIndex
@@ -179,11 +181,14 @@ public enum PDFSigner {
                 try Timestamp.fetch(digest: HashAlgorithm.sha256.hash(signature), server: server, trust: trust)
             }
         }
-        let cms = try CMS.signDetached(digest: digest, signer: signer, chain: chain, algorithm: options.algorithm, timestamp: stamper)
+        let cms = try CMS.signDetached(digest: digest, signer: signer, chain: chain, algorithm: options.algorithm, timestamp: stamper, progress: options.progress)
         guard cms.count <= cmsCapacity else { throw SemnaError.pdfMalformed("signature larger than reserved space") }
         let hex = Data(cms.hex.utf8)
         out.replaceSubrange((contentsStart + 1)..<(contentsStart + 1 + hex.count), with: hex)
-        if let collector = options.longTerm { return try PDFLongTerm.add(to: out, collector: collector).data }
+        if let collector = options.longTerm {
+            options.progress?(.longTerm)
+            return try PDFLongTerm.add(to: out, collector: collector).data
+        }
         return out
     }
 

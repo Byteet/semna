@@ -48,6 +48,10 @@ final class AppModel {
     var pendingFiles: [URL] = []
     /// Share of a batch finished, shown in the PIN sheet while it runs.
     var signProgress: Double?
+    /// What the signing in the PIN sheet is doing right now, reported by SemnaCore as each stage starts.
+    var signStep: SigningStep?
+    /// The file a batch is on, counted from 1, and how many there are.
+    var signFile: (index: Int, total: Int)?
     /// Bumped whenever the history changes, so its screen refreshes.
     var historyRevision = 0
     let history: SignatureHistory
@@ -213,4 +217,6 @@ extension UserDefaults {
     /// The optional folder chosen in Settings. Empty or unset means only the automatic search.
     var driverFolder: String? { string(forKey: "driverFolder").flatMap { $0.isEmpty ? nil : $0 } }
     var keepHistory: Bool { object(forKey: "keepHistory") as? Bool ?? true }
+    /// The folder that receives a copy of every signed file. nil when the setting is off.
+    var signedCopiesFolder: String? { string(forKey: "signedCopiesFolder").flatMap { $0.isEmpty ? nil : $0 } }
 }

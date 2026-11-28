@@ -7,6 +7,8 @@ struct TokenView: View {
     @State private var detail: Certificate?
     @State private var pinMode: PINChangeSheet.Mode?
     @State private var pinDone: String?
+    /// The certificate on the card, when the token holds several that can sign. nil means the first.
+    @State private var shown: Data?
 
     var body: some View {
         Page(title: tr("token.title"), subtitle: tr("token.subtitle")) {
@@ -30,23 +32,31 @@ struct TokenView: View {
     }
 
     private var empty: some View {
-        Card(padding: 44) {
+        TokenCardPlaceholder {
             VStack(spacing: 16) {
-                Image(systemName: "key.card")
-                    .font(.system(size: 44, weight: .light))
-                    .foregroundStyle(Color.ink)
+                TokenGlyph()
+                    .stroke(Color.ink, style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
+                    .frame(width: 52, height: 52)
+                    .accessibilityHidden(true)
                 Text(tr("token.empty.title")).font(.system(size: 22, weight: .medium, design: .serif))
                 Text(tr("token.empty.body")).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 380)
                 Button(tr("token.empty.check")) { openSettings() }.buttonStyle(.bordered)
             }
-            .frame(maxWidth: .infinity)
         }
     }
 
     @ViewBuilder
     private func connected(_ token: TokenSnapshot) -> some View {
-        let primary = token.certificates.first(where: { !$0.certificate.keyUsage.contains(.keyCertSign) })?.certificate
-        HeroCard(token: token, certificate: primary)
+        let personal = token.certificates.map(\.certificate).filter { !$0.keyUsage.contains(.keyCertSign) }
+        let primary = personal.first { $0.der == shown } ?? personal.first
+        TokenCard(token: token, certificate: primary)
+        #if DEBUG
+        let _ = { if let i = ProcessInfo.processInfo.environment["SEMNA_CARD_INDEX"].flatMap(Int.init), shown == nil, i < personal.count {
+            DispatchQueue.main.async { shown = personal[i].der } } }()
+        #endif
+        if personal.count > 1 {
+            CertificateChooser(certificates: personal, selection: Binding(get: { primary?.der }, set: { shown = $0 }))
+        }
         if token.pukLocked {
             Notice(tone: .danger, text: tr("token.pukLocked"))
         } else if token.pinLocked {
@@ -80,7 +90,7 @@ struct TokenView: View {
                 VStack(spacing: 0) {
                     ForEach(Array(token.certificates.enumerated()), id: \.element.id) { i, c in
                         if i > 0 { Divider().padding(.leading, 56) }
-                        CertificateRow(certificate: c.certificate) { detail = c.certificate }
+                        CertificateRow(certificate: c.certificate, onCard: personal.count > 1 && c.certificate == primary) { detail = c.certificate }
                     }
                 }
             }
@@ -135,74 +145,9 @@ struct TokenDetails: View {
     }
 }
 
-/// The token rendered as a physical credential. The one expressive surface in the app.
-struct HeroCard: View {
-    let token: TokenSnapshot
-    let certificate: Certificate?
-
-    private var progress: Double {
-        guard let c = certificate else { return 0 }
-        let total = c.notAfter.timeIntervalSince(c.notBefore)
-        return total > 0 ? min(max(Date().timeIntervalSince(c.notBefore) / total, 0), 1) : 1
-    }
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(LinearGradient(colors: [Color(red: 0.20, green: 0.23, blue: 0.62), Color(red: 0.075, green: 0.086, blue: 0.27)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-            Canvas { ctx, s in
-                let side = s.height * 1.15
-                let r = CGRect(x: s.width - side * 0.72, y: -side * 0.08, width: side, height: side)
-                ctx.fill(Path(BrandMark.ring(in: r)), with: .color(.white.opacity(0.05)))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Image(systemName: "cpu").font(.system(size: 26, weight: .light)).foregroundStyle(Color(red: 0.95, green: 0.80, blue: 0.55))
-                    Spacer()
-                    Text(token.label).font(.callout.weight(.medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
-                }
-                Spacer(minLength: 22)
-                Text(certificate?.displayName ?? token.label)
-                    .font(.system(size: 30, weight: .medium, design: .serif))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if let org = certificate?.subject.organization {
-                    Text(org).foregroundStyle(.white.opacity(0.72)).lineLimit(1).padding(.top, 2)
-                }
-                Spacer(minLength: 22)
-                if let c = certificate {
-                    HStack(alignment: .lastTextBaseline) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(tr("token.validUntil")).font(.caption).foregroundStyle(.white.opacity(0.6))
-                            Text(Formatters.date(c.notAfter)).foregroundStyle(.white)
-                        }
-                        Spacer()
-                        Text(c.isExpired ? tr("token.expired") : tr("token.daysLeft", c.daysUntilExpiry()))
-                            .font(.callout.weight(.medium))
-                            .foregroundStyle(c.isExpired || c.daysUntilExpiry() <= 60 ? Color(red: 1, green: 0.62, blue: 0.5) : .white.opacity(0.85))
-                    }
-                    GeometryReader { g in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(.white.opacity(0.16))
-                            Capsule().fill(.white.opacity(0.85)).frame(width: g.size.width * progress)
-                        }
-                    }
-                    .frame(height: 4)
-                    .padding(.top, 10)
-                }
-            }
-            .padding(26)
-        }
-        .frame(maxWidth: 560, minHeight: 250)
-        .shadow(color: Color(red: 0.08, green: 0.09, blue: 0.3).opacity(0.28), radius: 18, y: 10)
-    }
-}
-
 struct CertificateRow: View {
     let certificate: Certificate
+    var onCard = false
     let onOpen: () -> Void
     var body: some View {
         Button(action: onOpen) {
@@ -214,6 +159,11 @@ struct CertificateRow: View {
                     Text(certificate.issuer.commonName ?? certificate.issuer.rfc2253).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
+                if onCard {
+                    Text(tr("card.shown")).font(.caption.weight(.medium)).foregroundStyle(.primary)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Color.inkFill.opacity(0.10), in: Capsule())
+                }
                 Text(usage).font(.callout).foregroundStyle(.secondary)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }

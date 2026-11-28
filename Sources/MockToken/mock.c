@@ -19,11 +19,15 @@
 #define ALREADY_LOGGED_IN 0x100UL
 #define CERT_HANDLE 1UL
 #define KEY_HANDLE 2UL
+#define EXTRA_CERT_HANDLE 3UL
 
 static CK_FUNCTION_LIST fl;
 static SecKeyRef key;
 static unsigned char cert[8192];
 static CK_ULONG certLen;
+// Optional second certificate with no key, from MOCK_TOKEN_EXTRA_CERT, for screens that list several certificates.
+static unsigned char extraCert[8192];
+static CK_ULONG extraCertLen;
 static char userPin[64] = "1234", soPin[64] = "87654321";
 static int userTries = 3, soTries = 3, loggedIn, ctxAuthed, findPos;
 static CK_ATTRIBUTE_TYPE findClass;
@@ -38,6 +42,10 @@ static CK_RV init(void *a) {
     char p[1024]; snprintf(p, sizeof p, "%s/cert.der", dir);
     FILE *f = fopen(p, "rb"); if (!f) { present = 0; return OK; }
     certLen = fread(cert, 1, sizeof cert, f); fclose(f);
+    const char *extra = getenv("MOCK_TOKEN_EXTRA_CERT");
+    FILE *ef = extra ? fopen(extra, "rb") : NULL;
+    extraCertLen = ef ? fread(extraCert, 1, sizeof extraCert, ef) : 0;
+    if (ef) fclose(ef);
     snprintf(p, sizeof p, "%s/key.der", dir);
     f = fopen(p, "rb"); if (!f) { present = 0; return OK; }
     unsigned char kb[8192]; size_t kl = fread(kb, 1, sizeof kb, f); fclose(f);
@@ -124,8 +132,8 @@ static CK_RV getAttr(CK_SESSION_HANDLE h, CK_OBJECT_HANDLE o, CK_ATTRIBUTE *a, C
     for (CK_ULONG i = 0; i < n; i++) {
         const void *v = NULL; CK_ULONG l = 0; CK_BBOOL b;
         switch (a[i].type) {
-            case 0x11: if (o == CERT_HANDLE) { v = cert; l = certLen; } break; // CKA_VALUE
-            case 0x102: v = id; l = 2; break; // CKA_ID
+            case 0x11: if (o == CERT_HANDLE) { v = cert; l = certLen; } else if (o == EXTRA_CERT_HANDLE) { v = extraCert; l = extraCertLen; } break; // CKA_VALUE
+            case 0x102: if (o == EXTRA_CERT_HANDLE) { v = id; l = 1; } else { v = id; l = 2; } break; // CKA_ID
             case 0x3: v = "Mock Certificate"; l = 16; break; // CKA_LABEL
             case 0x202: b = alwaysAuth() ? 1 : 0; v = &b; l = 1; break; // CKA_ALWAYS_AUTHENTICATE
             default: break;
@@ -144,7 +152,10 @@ static CK_RV findInit(CK_SESSION_HANDLE h, CK_ATTRIBUTE *a, CK_ULONG n) {
 static CK_RV find(CK_SESSION_HANDLE h, CK_OBJECT_HANDLE *o, CK_ULONG m, CK_ULONG *c) {
     (void)h; *c = 0;
     if (findPos || m == 0) return OK;
-    if (findClass == 1) { o[0] = CERT_HANDLE; *c = 1; }
+    if (findClass == 1) {
+        o[0] = CERT_HANDLE; *c = 1;
+        if (extraCertLen && m > 1) { o[1] = EXTRA_CERT_HANDLE; *c = 2; }
+    }
     else if (findClass == 3 && loggedIn == 1) { o[0] = KEY_HANDLE; *c = 1; }
     findPos = 1;
     return OK;

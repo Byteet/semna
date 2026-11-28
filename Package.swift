@@ -3,9 +3,10 @@ import PackageDescription
 
 let package = Package(
     name: "Semna",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v15)],
     products: [
         .executable(name: "Semna", targets: ["Semna"]),
+        .executable(name: "SemnaLauncher", targets: ["SemnaLauncher"]),
         .library(name: "MockToken", type: .dynamic, targets: ["MockToken"]),
     ],
     targets: [
@@ -20,6 +21,14 @@ let package = Package(
             name: "Semna",
             dependencies: ["SemnaCore"],
             swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        // Login item embedded in Semna.app (Contents/Library/LoginItems/SemnaLauncher.app): opens Semna when a
+        // token or card reader is plugged in. Only runs while that setting is on. See scripts/build-app.sh.
+        .executableTarget(
+            name: "SemnaLauncher",
+            exclude: ["Info.plist"],
+            swiftSettings: [.swiftLanguageMode(.v5)],
+            linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("AppKit")]
         ),
         // Test-only PKCS#11 module with a software key. Never bundled into the app.
         .target(

@@ -6,6 +6,7 @@ struct SettingsView: View {
         TabView {
             GeneralSettings().tabItem { Label(tr("settings.general"), systemImage: "gearshape") }
             SigningSettings().tabItem { Label(tr("settings.signing"), systemImage: "signature") }
+            SavedPINSettings().tabItem { Label(tr("savedPins.tab"), systemImage: "touchid") }
             DriverSettings().tabItem { Label(tr("settings.drivers"), systemImage: "cpu") }
         }
         .frame(width: 620)
@@ -19,16 +20,20 @@ struct GeneralSettings: View {
     var body: some View {
         @Bindable var model = model
         Form {
-            Picker(tr("settings.language"), selection: $model.language) {
-                ForEach(Lang.allCases) { Text($0.label).tag($0.rawValue) }
+            Section {
+                Picker(tr("settings.language"), selection: $model.language) {
+                    ForEach(Lang.allCases) { Text($0.label).tag($0.rawValue) }
+                }
+                Toggle(tr("settings.keepHistory"), isOn: $keepHistory)
+                LabeledContent("Semna \(AppInfo.version)") {
+                    Text(tr("settings.about")).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                }
             }
-            Toggle(tr("settings.keepHistory"), isOn: $keepHistory)
-            LabeledContent("Semna \(AppInfo.version)") {
-                Text(tr("settings.about")).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
-            }
+            StartupSettingsSection()
+            UpdateSettingsSection()
         }
         .formStyle(.grouped)
-        .frame(height: 260)
+        .frame(height: 600)
     }
 }
 
@@ -60,6 +65,7 @@ struct SigningSettings: View {
                 }
             }
             Toggle(tr("settings.revocation"), isOn: $revocation)
+            Section { SignedCopiesSetting() }
             Section(tr("settings.proxy")) {
                 Toggle(tr("settings.proxy.use"), isOn: $proxyEnabled)
                 if proxyEnabled {
@@ -70,7 +76,7 @@ struct SigningSettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 500)
+        .frame(height: 580)
     }
 }
 
@@ -89,7 +95,7 @@ struct DriverSettings: View {
                     #if arch(arm64)
                     Text(tr("status.native"))
                     #else
-                    Text("x86_64")
+                    Text(TokenManager.isTranslated ? tr("status.rosetta") : tr("status.intel"))
                     #endif
                 }
                 LabeledContent(tr("settings.folder")) {
@@ -140,7 +146,8 @@ struct DriverSettings: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if case .noNativeSlice(let a) = d.state {
-                            Text(tr("driver.noArm", a)).font(.caption).foregroundStyle(.secondary)
+                            Text(TokenManager.processArchitecture == "arm64" ? tr("driver.noSlice.arm", a) : tr("driver.noSlice.intel", a))
+                                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
                         if case .failed(let why) = d.state { Text(why).font(.caption).foregroundStyle(.secondary) }
                         if let issue = d.lastIssue { Text(issue).font(.caption).foregroundStyle(.secondary) }
@@ -195,7 +202,7 @@ struct DriverSettings: View {
         switch d.state {
         case .ready: "\(tr("driver.ready")), PKCS#11 \(d.cryptoki ?? "?"), \(tr("driver.slots", d.slotCount))"
         case .missing: tr("driver.missing")
-        case .noNativeSlice: "x86_64"
+        case .noNativeSlice(let archs): archs
         case .failed: tr("driver.failed")
         }
     }
@@ -208,7 +215,7 @@ struct DriverSettings: View {
         }
     }
     private var report: String {
-        var lines = ["Semna \(AppInfo.version) on macOS \(ProcessInfo.processInfo.operatingSystemVersionString)", "Tokens: \(model.tokens.count)"]
+        var lines = ["Semna \(AppInfo.version) on macOS \(ProcessInfo.processInfo.operatingSystemVersionString), \(TokenManager.processArchitecture)\(TokenManager.isTranslated ? " (Rosetta)" : "")", "Tokens: \(model.tokens.count)"]
         for d in model.drivers {
             lines.append("\(d.file): \(d.state) source=\(d.source?.rawValue ?? "-") cryptoki=\(d.cryptoki ?? "-") slots=\(d.slotCount) issue=\(d.lastIssue ?? "-") refused=\(d.refused.count)")
         }

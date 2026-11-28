@@ -3,6 +3,7 @@ import Foundation
 
 public struct DriverStatus: Identifiable, Hashable, Sendable {
     public enum State: Hashable, Sendable {
+        /// `noNativeSlice`: the driver has no slice for the architecture Semna runs as (see `processArchitecture`).
         case ready, missing, noNativeSlice(archs: String), failed(String)
     }
     public let file: String
@@ -106,6 +107,22 @@ public final class TokenManager: @unchecked Sendable {
         }
     }
 
+    /// The architecture this process runs as, in the names `nativeArchitectures` uses.
+    public static var processArchitecture: String {
+        #if arch(arm64)
+        "arm64"
+        #else
+        "x86_64"
+        #endif
+    }
+
+    /// True when this x86_64 copy of Semna runs on Apple Silicon through Rosetta.
+    public static var isTranslated: Bool {
+        var value: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        return sysctlbyname("sysctl.proc_translated", &value, &size, nil, 0) == 0 && value == 1
+    }
+
     private func nativeArchitectures(_ path: String) -> [String] {
         guard let f = FileHandle(forReadingAtPath: path), let d = try? f.read(upToCount: 4096), d.count >= 8 else { return [] }
         try? f.close()
@@ -154,7 +171,9 @@ public final class TokenManager: @unchecked Sendable {
                     continue
                 }
                 let archs = nativeArchitectures(path)
-                if !archs.isEmpty, !archs.contains("arm64") {
+                // A driver loads into Semna's own process, so it needs a slice for the architecture Semna runs as:
+                // arm64 on Apple Silicon, x86_64 on an Intel Mac (or under Rosetta).
+                if !archs.isEmpty, !archs.contains(Self.processArchitecture) {
                     statuses.append(status(.noNativeSlice(archs: archs.joined(separator: ", "))))
                     continue
                 }
@@ -283,13 +302,15 @@ public final class TokenManager: @unchecked Sendable {
     }
 
     /// Runs `body` with a logged in session and private key handle, always logging out afterwards.
-    private func withKey<T>(_ ref: TokenRef, pin: Data, _ body: (P11Session, CK_OBJECT_HANDLE) throws -> T) throws -> T {
+    private func withKey<T>(_ ref: TokenRef, pin: Data, progress: SigningProgress? = nil, _ body: (P11Session, CK_OBJECT_HANDLE) throws -> T) throws -> T {
         try queue.sync {
+            progress?(.connecting)
             let m = try module(for: (ref.driver, ref.slot))
             let session: P11Session
             do { session = try m.open(ref.slot) } catch { throw mapLoginError(error, module: m, slot: ref.slot) }
             defer { session.close() }
             do {
+                progress?(.checkingPIN)
                 try session.login(pin: pin)
                 var keys = try session.find(cls: PKCS11.ckoPrivateKey, id: ref.objectID)
                 if keys.isEmpty, ref.objectID != nil { keys = try session.find(cls: PKCS11.ckoPrivateKey) }
@@ -308,8 +329,8 @@ public final class TokenManager: @unchecked Sendable {
     }
 
     /// Checks the PIN before any document work starts. A wrong PIN fails here with nothing written.
-    public func verifyPIN(_ ref: TokenRef, pin: Data) throws {
-        try withKey(ref, pin: pin) { _, _ in }
+    public func verifyPIN(_ ref: TokenRef, pin: Data, progress: SigningProgress? = nil) throws {
+        try withKey(ref, pin: pin, progress: progress) { _, _ in }
     }
 
     public func changePIN(driver: String, slot: UInt, old: Data, new: Data) throws {

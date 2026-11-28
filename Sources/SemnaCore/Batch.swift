@@ -61,6 +61,7 @@ public enum PDFBatch {
                 }
                 let signed = try PDFSigner.sign(data, signer: signer, chain: chain, options: o, timestamp: timestamp)
                 let output = uniqueOutput(for: input, in: folder)
+                options.progress?(.saving)
                 try signed.write(to: output, options: .atomic)
                 results.append(Result(input: input, output: output, outputData: signed, error: nil))
             } catch {

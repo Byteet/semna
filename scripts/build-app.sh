@@ -1,5 +1,7 @@
 #!/bin/zsh
-# Builds build/Semna.app for local development: arm64 only, release or debug.
+# Builds build/Semna.app for local development: universal (arm64 + x86_64), release or debug.
+# SEMNA_ARCHS="arm64" builds one architecture only, which is quicker while iterating.
+# The login item Contents/Library/LoginItems/SemnaLauncher.app is built and signed first (inside-out signing).
 # Signed with the first Apple Development identity found, or SEMNA_SIGN_ID, so keychain access survives rebuilds.
 # SEMNA_SIGN_ID=- signs ad-hoc. Hardened runtime stays off here. Public releases are built by scripts/release.sh.
 #
@@ -10,14 +12,23 @@
 set -e
 cd "$(dirname "$0")/.."
 CONFIG=${1:-release}
-swift build -c "$CONFIG" --arch arm64 --product Semna
-BIN=$(swift build -c "$CONFIG" --arch arm64 --show-bin-path)/Semna
+ARCH_FLAGS=()
+for a in ${=SEMNA_ARCHS:-arm64 x86_64}; do ARCH_FLAGS+=(--arch "$a"); done
+swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --product Semna
+swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --product SemnaLauncher
+BINDIR=$(swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --show-bin-path)
 APP=build/Semna.app
+HELPER=$APP/Contents/Library/LoginItems/SemnaLauncher.app
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/Semna"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$HELPER/Contents/MacOS"
+cp "$BINDIR/Semna" "$APP/Contents/MacOS/Semna"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp "$BINDIR/SemnaLauncher" "$HELPER/Contents/MacOS/SemnaLauncher"
+cp Sources/SemnaLauncher/Info.plist "$HELPER/Contents/Info.plist"
+for key in CFBundleShortVersionString CFBundleVersion; do
+  /usr/libexec/PlistBuddy -c "Set :$key $(/usr/libexec/PlistBuddy -c "Print :$key" Resources/Info.plist)" "$HELPER/Contents/Info.plist"
+done
 IDENTITY=${SEMNA_SIGN_ID:-$(security find-identity -v -p codesigning | sed -n 's/.*) \([0-9A-F]\{40\}\) "Apple Development.*/\1/p' | head -1)}
 if [ -z "$IDENTITY" ]; then
   echo "No Apple Development identity found, signing ad-hoc"
@@ -34,6 +45,8 @@ if (( ${#DRIVERS} )); then
 else
   echo "No Vendor/drivers folder: building without bundled drivers, Semna will use the installed ones"
 fi
+# Inside out: the helper first, then the app around it.
+codesign --force --sign "$IDENTITY" --timestamp=none "$HELPER"
 codesign --force --sign "$IDENTITY" --timestamp=none "$APP"
-codesign --verify --strict "$APP"
-echo "Built $APP ($(lipo -archs "$APP/Contents/MacOS/Semna"), $CONFIG)"
+codesign --verify --strict --deep "$APP"
+echo "Built $APP ($(lipo -archs "$APP/Contents/MacOS/Semna"), helper $(lipo -archs "$HELPER/Contents/MacOS/SemnaLauncher"), $CONFIG)"

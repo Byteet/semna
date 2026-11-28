@@ -10,11 +10,11 @@ public enum CAdES {
 
     public static func sign(
         _ content: Data, packaging: Packaging, signer: TokenSigner, chain: [Certificate], algorithm: SignatureAlgorithm = .standard,
-        signingDate: Date = Date(), timestamp: ((Data) throws -> Data)? = nil
+        signingDate: Date = Date(), timestamp: ((Data) throws -> Data)? = nil, progress: SigningProgress? = nil
     ) throws -> Data {
         try CMS.signDetached(
             digest: algorithm.hash.hash(content), signer: signer, chain: chain, algorithm: algorithm, signingTime: signingDate,
-            encapsulate: packaging == .attached ? content : nil, timestamp: timestamp)
+            encapsulate: packaging == .attached ? content : nil, timestamp: timestamp, progress: progress)
     }
 
     public static func looksLikeSignature(_ data: Data) -> Bool {

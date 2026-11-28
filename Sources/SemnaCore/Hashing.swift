@@ -153,17 +153,42 @@ public struct SignatureAlgorithm: Hashable, Codable, Sendable, Identifiable {
 }
 
 public enum AES {
+    public static let blockSize = kCCBlockSizeAES128
+
     /// AES-CBC with PKCS#7 padding. Returns nil on bad padding or length.
+    ///
+    /// Decryption runs without CommonCrypto's padding option and checks the padding here, strictly: the last byte
+    /// is 1 to 16 and every padding byte equals it. CommonCrypto was seen accepting malformed padding, which made a
+    /// wrong password "succeed" with garbage. With no authentication tag in these formats, a wrong key still passes
+    /// this check about once in 256 tries (a final byte of 0x01), so callers must not treat success as proof.
     public static func cbc(encrypt: Bool, key: Data, iv: Data, input: Data) -> Data? {
-        var output = Data(count: input.count + kCCBlockSizeAES128)
+        if encrypt { return crypt(kCCEncrypt, options: CCOptions(kCCOptionPKCS7Padding), key: key, iv: iv, input: input) }
+        guard !input.isEmpty, input.count % blockSize == 0,
+              var plain = crypt(kCCDecrypt, options: 0, key: key, iv: iv, input: input) else { return nil }
+        guard let unpadded = removePKCS7(plain) else {
+            plain.wipe()
+            return nil
+        }
+        return unpadded
+    }
+
+    /// The data without its PKCS#7 padding, or nil when the padding is not exactly right.
+    public static func removePKCS7(_ data: Data) -> Data? {
+        guard !data.isEmpty, data.count % blockSize == 0, let last = data.last else { return nil }
+        let n = Int(last)
+        guard (1...blockSize).contains(n), data.suffix(n).allSatisfy({ $0 == last }) else { return nil }
+        return Data(data.dropLast(n))
+    }
+
+    private static func crypt(_ op: Int, options: CCOptions, key: Data, iv: Data, input: Data) -> Data? {
+        var output = Data(count: input.count + blockSize)
         let capacity = output.count
         var moved = 0
         let status = output.withUnsafeMutableBytes { o in
             input.withUnsafeBytes { i in
                 key.withUnsafeBytes { k in
                     iv.withUnsafeBytes { v in
-                        CCCrypt(CCOperation(encrypt ? kCCEncrypt : kCCDecrypt), CCAlgorithm(kCCAlgorithmAES),
-                                CCOptions(kCCOptionPKCS7Padding), k.baseAddress, key.count, v.baseAddress,
+                        CCCrypt(CCOperation(op), CCAlgorithm(kCCAlgorithmAES), options, k.baseAddress, key.count, v.baseAddress,
                                 i.baseAddress, input.count, o.baseAddress, capacity, &moved)
                     }
                 }

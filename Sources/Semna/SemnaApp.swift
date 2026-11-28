@@ -14,12 +14,17 @@ struct SemnaApp: App {
         return AppModel.shared
     }()
     @State private var link = BrowserLinkController.shared
+    @State private var updates = UpdateController.shared
+    @State private var launcher = TokenLauncherController.shared
+    @State private var siteIcons = SiteIconStore.shared
 
     var body: some Scene {
         Window("Semna", id: "main") {
             RootView()
                 .environment(model)
                 .environment(link)
+                .environment(updates)
+                .environment(siteIcons)
                 .frame(minWidth: 940, minHeight: 620)
                 .task {
                     #if DEBUG
@@ -40,8 +45,18 @@ struct SemnaApp: App {
                         if let data = try? Data(contentsOf: URL(fileURLWithPath: path)), let der = model.signingCertificates.first?.certificate.certificate.der {
                             let front = NSWorkspace.shared.frontmostApplication?.localizedName ?? "?"
                             Task { @MainActor in
-                                _ = try? await BrowserApprovalPresenter.shared.present(BrowserSignRequest(origin: "https://business-sso.maib.md", data: data, contentType: "", signFormat: ProcessInfo.processInfo.environment["SEMNA_APPROVE_FORMAT"] ?? "XAdES-T", signatureType: "Embedded", certificateDER: der, requestedAlgorithm: ProcessInfo.processInfo.environment["SEMNA_APPROVE_ALG"] ?? ""))
+                                let result: Result<Data, Error>
+                                do { result = .success(try await BrowserApprovalPresenter.shared.present(BrowserSignRequest(origin: "https://business-sso.maib.md", data: data, contentType: "", signFormat: ProcessInfo.processInfo.environment["SEMNA_APPROVE_FORMAT"] ?? "XAdES-T", signatureType: "Embedded", certificateDER: der, requestedAlgorithm: ProcessInfo.processInfo.environment["SEMNA_APPROVE_ALG"] ?? ""))) } catch { result = .failure(error) }
+                                // With SEMNA_AUTOPIN: keeps what the website would receive.
+                                if let out = ProcessInfo.processInfo.environment["SEMNA_APPROVE_OUT"] {
+                                    switch result {
+                                    case .success(let signed): try? signed.write(to: URL(fileURLWithPath: out)); print("signed \(signed.count) bytes")
+                                    case .failure(let e): print("failed \(e)")
+                                    }
+                                    exit(0)
+                                }
                             }
+                            if ProcessInfo.processInfo.environment["SEMNA_APPROVE_OUT"] != nil { return }
                             try? await Task.sleep(for: .seconds(2))
                             if let path = ProcessInfo.processInfo.environment["SEMNA_SNAPSHOT"], let view = BrowserApprovalPresenter.shared.debugPanel?.contentView {
                                 DebugSnapshot.capture(view, to: path)
@@ -68,11 +83,11 @@ struct SemnaApp: App {
         .commands { CommandGroup(replacing: .newItem) {} }
 
         Settings {
-            SettingsView().environment(model).environment(link)
+            SettingsView().environment(model).environment(link).environment(updates).environment(launcher).environment(siteIcons)
         }
 
         MenuBarExtra {
-            MenuBarContent().environment(model).environment(link)
+            MenuBarContent().environment(model).environment(link).environment(updates)
         } label: {
             Image(systemName: model.token == nil ? "key.slash" : "key.card.fill")
         }
@@ -123,6 +138,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         connect { model.open($0) }
         model.startPolling()
         link.connect(model)
+        UpdateController.shared.start()
+        TokenLauncherController.shared.sync()
         Task { @MainActor in
             while !Task.isCancelled {
                 link.refreshEvents()
@@ -163,8 +180,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct MenuBarContent: View {
     @Environment(AppModel.self) private var model
     @Environment(BrowserLinkController.self) private var link
+    @Environment(UpdateController.self) private var updates
     @Environment(\.openWindow) private var openWindow
     var body: some View {
+        if let title = updates.title {
+            Button(title + "…") { updates.openDownload() }
+            Divider()
+        }
         if let t = model.token {
             Text(t.certificates.first?.certificate.displayName ?? t.label)
             Text(t.pinLocked ? tr("status.locked") : tr("status.connected"))
@@ -193,6 +215,12 @@ struct RootView: View {
                 #if DEBUG
                 if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "drivers" {
                     DriverSettings()
+                } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "general" {
+                    GeneralSettings().environment(TokenLauncherController.shared)
+                } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "signing" {
+                    SigningSettings()
+                } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "pins" {
+                    SavedPINSettings()
                 } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "browser" {
                     BrowserSettings().onAppear {
                         switch ProcessInfo.processInfo.environment["SEMNA_LINK_STATE"] {
@@ -260,6 +288,7 @@ struct Sidebar: View {
             }
             .padding(.horizontal, 10)
             Spacer()
+            UpdateBanner().padding(.horizontal, 12).padding(.bottom, -4)
             TokenStatusPill().padding(12)
         }
         .background(Color.sidebarFill)

@@ -86,6 +86,7 @@ final class BrowserLinkController {
     func addSite(_ origin: String) {
         if !allowedSites.contains(origin) { allowedSites.append(origin) }
         removeBlocked(origin)
+        SiteIconStore.shared.refreshIfNeeded(origin)
     }
 
     func removeBlocked(_ origin: String) {
@@ -97,6 +98,8 @@ final class BrowserLinkController {
     func removeSite(_ origin: String) {
         allowedSites.removeAll { $0 == origin }
         stopSharing(origin)
+        WebsiteStampPlacement.forget(origin: origin)
+        SiteIconStore.shared.forget(origin)
     }
 
     // MoldSign's login item. Moved aside, never deleted, so it can be put back exactly.
@@ -408,6 +411,7 @@ struct BrowserSettings: View {
                     Button(tr("link.restore.button")) { link.restoreMoldSignServer() }
                 }
             }
+            Section { WebsiteStampSetting() }
             AllowedSitesSection()
             BlockedSitesSection()
             ActivitySection()
@@ -467,14 +471,17 @@ struct AllowedSitesSection: View {
     var body: some View {
         Section(tr("link.sites")) {
             Text(tr("sites.explain")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(tr("sites.icons")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if link.allowedSites.isEmpty {
                 Text(tr("sites.empty")).foregroundStyle(.secondary)
             }
             ForEach(link.allowedSites, id: \.self) { site in
-                HStack {
-                    Image(systemName: "lock.fill").font(.caption).foregroundStyle(Color.good)
+                HStack(spacing: 10) {
+                    SiteIconView(origin: site, size: 22)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(site).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+                        Label { Text(site).font(.system(.callout, design: .monospaced)).textSelection(.enabled) } icon: {
+                            Image(systemName: "lock.fill").font(.caption2).foregroundStyle(Color.good)
+                        }
                         Text(link.sharedSites.contains(site) ? tr("sites.consent.yes") : tr("sites.consent.no")).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -505,6 +512,8 @@ struct AllowedSitesSection: View {
             }
             if let problem { Notice(tone: .caution, text: problem) }
         }
+        // Allowed sites without an icon yet (or with one older than 30 days) get one, only while this screen is open.
+        .onAppear { link.allowedSites.forEach { SiteIconStore.shared.refreshIfNeeded($0) } }
         .confirmationDialog(tr("sites.confirm.title", (pendingAdd.flatMap { URL(string: $0)?.host }) ?? ""), isPresented: Binding(get: { pendingAdd != nil }, set: { if !$0 { pendingAdd = nil } }), titleVisibility: .visible) {
             Button(tr("activity.add.save")) {
                 if let site = pendingAdd { link.addSite(site) }
@@ -662,9 +671,11 @@ private struct ActivityRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: symbol).foregroundStyle(color).frame(width: 20)
+            SiteIconView(origin: event.origin, size: 22)
             VStack(alignment: .leading, spacing: 2) {
-                Text(tr("activity.outcome.\(event.outcome.rawValue)")).font(.body.weight(.medium))
+                Label { Text(tr("activity.outcome.\(event.outcome.rawValue)")).font(.body.weight(.medium)) } icon: {
+                    Image(systemName: symbol).foregroundStyle(color)
+                }
                 if let m = event.message, !m.isEmpty { Text(m).fixedSize(horizontal: false, vertical: true) }
                 if let r = event.reason { Text(tr("activity.reason.\(r.rawValue)")).font(.callout).foregroundStyle(.secondary) }
                 if event.alreadySignedByYou { Text(tr("activity.flag.alreadySigned")).font(.callout).foregroundStyle(Color.caution) }
@@ -816,7 +827,7 @@ final class BrowserApprovalPresenter {
                 continuation.resume(with: result)
             }
             let deadline = Date().addingTimeInterval(Self.timeoutSeconds)
-            let view = BrowserApprovalView(request: request, deadline: deadline, onFinish: finish).environment(model)
+            let view = BrowserApprovalView(request: request, deadline: deadline, onFinish: finish).environment(model).environment(SiteIconStore.shared)
             // A PDF window has a page to show and can be resized. Otherwise the window fits exactly what it says.
             self.panel = Self.showPanel(view, size: NSSize(width: 960, height: 760), fitsContent: !request.isPDF) { finish(.failure(SemnaError.refused("The request was cancelled."))) }
             Task {
@@ -885,16 +896,38 @@ struct BrowserApprovalView: View {
     @State private var hint: AttemptsHint = .unknown
     @State private var timestampProblem = false
     @State private var warnings = BrowserSignWarnings()
+    @State private var step: SigningStep?
+    /// Parsed once, so the page and the stamp on it stay put while the view redraws.
+    @State private var document: PDFDocument?
+    /// Only when the user turned on stamps for website PDFs, and only for a PDF the site sent whole.
+    @State private var stampOn = false
+    @State private var stampPage = 0
+    @State private var stampRect: CGRect = .zero
+    @State private var remember = false
+    @State private var hasSaved = false
+    @State private var offeredSaved = false
     @FocusState private var focused: Bool
 
     private var choice: (token: TokenSnapshot, certificate: TokenCertificate)? {
         model.signingCertificates.first { $0.certificate.certificate.der == request.certificateDER }
     }
+    private var stampAllowed: Bool { request.isPDF && document != nil && WebsiteStampPlacement.isEnabled }
+    private var stampContent: StampContent {
+        StampContent.make(certificate: choice?.certificate.certificate, reason: tr("stamp.reason.default"), location: "")
+    }
+    private var canSubmit: Bool { !working && choice != nil && (!pin.isEmpty || hasSaved) }
 
     var body: some View {
         HStack(spacing: 0) {
-            if request.isPDF, let document = PDFDocument(data: request.data) {
-                ApprovalPDFView(document: document).frame(minWidth: 380)
+            if request.isPDF, let document {
+                Group {
+                    if stampAllowed {
+                        StampPlacementView(document: document, content: stampContent, showStamp: stampOn, page: $stampPage, rect: $stampRect)
+                    } else {
+                        ApprovalPDFView(document: document)
+                    }
+                }
+                .frame(minWidth: 380)
                 Divider()
             }
             details.frame(width: request.isPDF ? 420 : 500)
@@ -902,11 +935,41 @@ struct BrowserApprovalView: View {
         .fixedSize(horizontal: false, vertical: !request.isPDF)
         .background(Color.panel)
         .tint(.inkFill)
-        .onAppear { focused = true }
+        .onAppear(perform: prepare)
         .task {
             let r = request
             let log = BrowserLinkController.shared.activity
             warnings = await Task.detached { BrowserSigning.warnings(for: r, activity: log) }.value
+        }
+    }
+
+    private func prepare() {
+        focused = true
+        if request.isPDF, document == nil, let d = PDFDocument(data: request.data) {
+            document = d
+            if WebsiteStampPlacement.isEnabled {
+                stampOn = true
+                (stampPage, stampRect) = WebsiteStampPlacement.initial(for: request.origin, in: d)
+            }
+        }
+        #if DEBUG
+        // Development: signs with this PIN at once, to exercise the whole flow without a keyboard.
+        if let auto = ProcessInfo.processInfo.environment["SEMNA_AUTOPIN"], choice != nil {
+            remember = ProcessInfo.processInfo.environment["SEMNA_AUTOREMEMBER"] != nil
+            if let p = ProcessInfo.processInfo.environment["SEMNA_STAMP_AT"]?.split(separator: ",").compactMap({ Double($0) }), p.count == 3 {
+                stampPage = Int(p[0]); stampRect.origin = CGPoint(x: p[1], y: p[2])
+            }
+            pin = auto
+            DispatchQueue.main.async { sign() }
+            return
+        }
+        #endif
+        if let choice {
+            hasSaved = SavedPIN.isSaved(choice.token, choice.certificate)
+            if hasSaved, !offeredSaved {
+                offeredSaved = true
+                signSaved()
+            }
         }
     }
 
@@ -927,7 +990,7 @@ struct BrowserApprovalView: View {
     private var facts: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 10) {
-                SemnaMark(size: 34)
+                SiteIconView(origin: request.origin, size: 34)
                 Text(tr("approve.title", request.host)).font(.system(size: 20, weight: .medium, design: .serif)).fixedSize(horizontal: false, vertical: true)
             }
             Notice(tone: .caution, text: tr("approve.warning"))
@@ -954,6 +1017,12 @@ struct BrowserApprovalView: View {
                 ApprovalRow(label: tr("approve.size"), value: ByteCountFormatter.string(fromByteCount: Int64(request.data.count), countStyle: .file))
                 if let c = choice { ApprovalRow(label: tr("common.certificate"), value: c.certificate.certificate.displayName) }
                 ApprovalRow(label: tr("approve.fingerprint"), value: HashAlgorithm.sha256.hash(request.data).hex.prefix(16) + "…", mono: true)
+            }
+            if stampAllowed {
+                VStack(alignment: .leading, spacing: 3) {
+                    Toggle(tr("webstamp.show"), isOn: $stampOn).disabled(working)
+                    if stampOn { Text(tr("webstamp.drag")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                }
             }
             if !request.isPDF {
                 if request.data.count < 4096 { Notice(tone: .info, text: tr("approve.short")) }
@@ -992,29 +1061,62 @@ struct BrowserApprovalView: View {
             else if hint == .low || choice?.token.pinCountLow == true { Notice(tone: .caution, text: tr("pin.low")) }
             if let error { Notice(tone: .danger, text: error) }
             if timestampProblem { Text(tr("sign.tsFailed")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+            if let choice {
+                if hasSaved {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(tr("pin.saved.ready")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 8)
+                        SavedPINButton { signSaved() }.disabled(working)
+                    }
+                } else if SavedPIN.canRemember(choice.token) {
+                    RememberPINToggle(isOn: $remember).disabled(working)
+                }
+            }
             HStack {
-                if working { ProgressView().controlSize(.small) }
+                if working { SigningStepLabel(step: step) }
                 Spacer()
                 Button(tr("common.cancel"), role: .cancel) { onFinish(.failure(SemnaError.refused("The request was cancelled."))) }
                     .keyboardShortcut(.cancelAction)
                     .disabled(working)
                 if timestampProblem {
-                    Button(tr("sign.noTimestamp")) { sign(skipTimestamp: true) }.disabled(pin.isEmpty || working)
+                    Button(tr("sign.noTimestamp")) { sign(skipTimestamp: true) }.disabled(!canSubmit)
                 }
                 Button(tr("approve.sign")) { sign() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                    .disabled(pin.isEmpty || working || choice == nil)
+                    .disabled(timestampProblem ? !canSubmit : (pin.isEmpty || working || choice == nil))
             }
         }
     }
 
+    /// Typed PIN when there is one, otherwise the saved PIN.
     private func sign(skipTimestamp: Bool = false) {
-        guard let choice, !pin.isEmpty, !working else { return }
+        guard choice != nil, !working else { return }
+        if pin.isEmpty {
+            if hasSaved { signSaved(skipTimestamp: skipTimestamp) }
+            return
+        }
+        let secret = Data(pin.utf8)
+        pin = ""
+        run(secret, saved: false, skipTimestamp: skipTimestamp)
+    }
+
+    private func signSaved(skipTimestamp: Bool = false) {
+        guard let choice, !working else { return }
+        working = true
+        Task {
+            let secret = await SavedPIN.load(choice.token, choice.certificate)
+            working = false
+            if let secret { run(secret, saved: true, skipTimestamp: skipTimestamp) } else { focused = true }
+        }
+    }
+
+    private func run(_ pinData: Data, saved: Bool, skipTimestamp: Bool) {
+        guard let choice else { return }
+        var secret = pinData
         working = true
         error = nil
-        var secret = Data(pin.utf8)
-        pin = ""
+        step = nil
         let manager = model.manager
         let ref = model.ref(choice.token, choice.certificate)
         let store = model.trustStore
@@ -1022,20 +1124,44 @@ struct BrowserApprovalView: View {
         let log = model.makeLogger()
         let server = request.wantsTimestamp && !skipTimestamp ? UserDefaults.standard.timestampServer : nil
         let reason = tr("stamp.reason.default")
+        let stamp = stampAllowed && stampOn ? WebsiteStamp(pageIndex: stampPage, rect: stampRect, content: stampContent) : nil
+        let keep = remember && !saved, token = choice.token, certificate = choice.certificate
+        let report: SigningProgress = { s in
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["SEMNA_PRINT_STEPS"] != nil { fputs("step \(s.rawValue)\n", stderr) }
+            #endif
+            Task { @MainActor in step = s }
+        }
         Task {
-            let outcome: Result<Data, Error> = await Task.detached(priority: .userInitiated) {
+            let outcome: (Result<Data, Error>, savedOK: Bool?) = await Task.detached(priority: .userInitiated) {
                 defer { secret.wipe() }
-                return Result {
-                    try manager.verifyPIN(ref, pin: secret)
+                var savedOK: Bool?
+                let result = Result {
+                    try manager.verifyPIN(ref, pin: secret, progress: report)
+                    if keep { savedOK = SavedPIN.save(secret, token: token, certificate: certificate) }
                     let signer = try manager.signer(for: ref, pin: secret)
-                    let output = try BrowserSigning.sign(request, signer: signer, chain: store.chain(for: signer.certificate), timestampServer: server, reason: reason)
+                    let output = try BrowserSigning.sign(request, signer: signer, chain: store.chain(for: signer.certificate), timestampServer: server, reason: reason,
+                                                         stamp: stamp, progress: report)
                     log(SignatureRecord(documentName: request.host, output: nil, outputData: output, format: request.signFormat.isEmpty ? (request.isPDF ? "PAdES" : "XAdES") : request.signFormat, algorithm: request.signingAlgorithm.name, timestamped: server != nil, certificate: signer.certificate, origin: request.origin))
                     return output
                 }
+                return (result, savedOK)
             }.value
             working = false
-            switch outcome {
-            case .success: onFinish(outcome)
+            step = nil
+            if outcome.savedOK == true { hasSaved = true; remember = false }
+            switch outcome.0 {
+            case .success:
+                if let stamp { WebsiteStampPlacement.remember(origin: request.origin, page: stamp.pageIndex, rect: stamp.rect) }
+                onFinish(outcome.0)
+            case .failure(let e) where saved && SavedPIN.refusesPIN(e):
+                // Never tried again: the token counts every wrong attempt.
+                SavedPIN.store.delete(SavedPIN.key(token, certificate))
+                hasSaved = false
+                if case SemnaError.pinLocked = e { onFinish(.failure(e)); return }
+                if case SemnaError.wrongPIN(let left) = e { hint = left }
+                error = tr("pin.savedWrong")
+                focused = true
             case .failure(SemnaError.wrongPIN(let left)):
                 hint = left
                 error = tr("pin.wrong")

@@ -26,12 +26,15 @@ public enum CMS {
     /// PAdES must leave `signingTime` nil, because the PDF dictionary holds the time.
     public static func signDetached(
         digest: Data, signer: TokenSigner, chain: [Certificate], algorithm: SignatureAlgorithm = .standard,
-        signingTime: Date? = nil, encapsulate: Data? = nil, timestamp: ((Data) throws -> Data)? = nil
+        signingTime: Date? = nil, encapsulate: Data? = nil, timestamp: ((Data) throws -> Data)? = nil,
+        progress: SigningProgress? = nil
     ) throws -> Data {
         let attrs = signingAttributes(digest: digest, certificate: signer.certificate, signingTime: signingTime)
+        progress?(.signing)
         let signature = try signer.sign(attrs, algorithm: algorithm)
         var unsigned = Data()
         if let timestamp {
+            progress?(.timestamp)
             let token = try timestamp(signature)
             unsigned = DER.context(1, DER.sequence(DER.oid(OID.signatureTimestamp), DER.set([token])))
         }

@@ -20,7 +20,12 @@ final class TokenTests: XCTestCase {
         let scan = TokenManager(folder: folder).scan()
         let byName = Dictionary(scan.drivers.map { ($0.file, $0.state) }, uniquingKeysWith: { a, _ in a })
         for d in ["libcastle.1.0.0.dylib", "libbit4xpki.dylib", "libeToken.dylib"] { XCTAssertEqual(byName[d], .ready, d) }
-        if case .noNativeSlice = byName["libacos5pkcs11.dylib"] ?? .ready {} else { XCTFail("ACOS5 should report no arm64 slice") }
+        // The only known ACOS5 driver is x86_64 and i386: it loads on Intel Macs and is refused, with a clear reason, on Apple Silicon.
+        if TokenManager.processArchitecture == "arm64" {
+            if case .noNativeSlice = byName["libacos5pkcs11.dylib"] ?? .ready {} else { XCTFail("ACOS5 should report no arm64 slice") }
+        } else if let state = byName["libacos5pkcs11.dylib"] {
+            if case .noNativeSlice = state { XCTFail("ACOS5 has an x86_64 slice and must not be refused on Intel") }
+        }
     }
 
     func testDriverSearchOrderAndDeduplication() throws {

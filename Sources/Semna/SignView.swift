@@ -11,6 +11,7 @@ struct SignView: View {
     @State private var document: PDFDocument?
     @State private var result: URL?
     @State private var batchResults: [PDFBatch.Result]?
+    @State private var batchNote: String?
     @State private var error: String?
 
     @State private var selectedCert: Data?
@@ -49,7 +50,7 @@ struct SignView: View {
     var body: some View {
         Group {
             if let batchResults {
-                BatchResultsPage(results: batchResults) { reset() }
+                BatchResultsPage(results: batchResults, note: batchNote) { reset() }
             } else if let result {
                 SuccessPage(title: tr("sign.done"), url: result, note: resultNote) { reset() }
             } else if files.isEmpty {
@@ -80,10 +81,19 @@ struct SignView: View {
     private func consumePending() {
         let urls = model.takePendingFiles()
         if !urls.isEmpty { reset(); load(urls) }
+        #if DEBUG
+        // Development: signs the opened files at once (with SEMNA_SAVE_TO standing in for the save panel).
+        if !urls.isEmpty, ProcessInfo.processInfo.environment["SEMNA_AUTOSIGN"] != nil {
+            Task { @MainActor in
+                while chosen == nil { try? await Task.sleep(for: .milliseconds(200)) }
+                sign()
+            }
+        }
+        #endif
     }
 
     private func reset() {
-        files = []; document = nil; result = nil; resultNote = nil; batchResults = nil; error = nil; existingSignature = nil; combineBatch = false; pdfFormat = .pades
+        files = []; document = nil; result = nil; resultNote = nil; batchResults = nil; batchNote = nil; error = nil; existingSignature = nil; combineBatch = false; pdfFormat = .pades
     }
 
     private func load(_ urls: [URL]) {
@@ -146,14 +156,7 @@ struct SignView: View {
     }
 
     private var stampContent: StampContent {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy.MM.dd HH:mm z"
-        return StampContent(
-            title: tr("stamp.title"),
-            signerName: chosen?.certificate.certificate.displayName ?? "…",
-            dateLine: f.string(from: Date()),
-            detailLine: [reason, location].filter { !$0.isEmpty }.joined(separator: ", "),
-            issuerLine: tr("stamp.issuer", chosen?.certificate.certificate.issuer.commonName ?? "…"))
+        StampContent.make(certificate: chosen?.certificate.certificate, reason: reason, location: location)
     }
 
     private var inspector: some View {
@@ -343,28 +346,38 @@ struct SignView: View {
         let log = model.makeLogger()
         let wantsLongTerm = longTerm
         let wantsComplete = completeReferences
+        let report = model.stepReporter()
 
         if mode == .batch {
-            guard let folder = Panels.open(directories: true, message: tr("sign.batch.folder"), directory: directory).first else { return }
+            guard let folder = debugSaveTarget.map({ URL(fileURLWithPath: $0, isDirectory: true) }) ?? Panels.open(directories: true, message: tr("sign.batch.folder"), directory: directory).first else { return }
             var options = pdfOptions(single: false)
             options.algorithm = algorithm
             let model = self.model
-            let showResults: ([PDFBatch.Result]) -> Void = { results in Task { @MainActor in batchResults = results } }
+            let showResults: ([PDFBatch.Result], String?) -> Void = { results, note in
+                Task { @MainActor in
+                    batchNote = note
+                    batchResults = results
+                }
+            }
             let work: (TokenSigner, String?) throws -> Void = { signer, tsa in
                 var o = options
                 o.timestampServer = tsa
                 o.timestampTrust = store
+                o.progress = report
                 if tsa != nil, wantsLongTerm { o.longTerm = RevocationCollector(store: store) }
                 Task { @MainActor in model.signProgress = 0 }
                 defer { Task { @MainActor in model.signProgress = nil } }
-                let results = try PDFBatch.sign(inputs: inputs, folder: folder, signer: signer, chain: store.chain(for: signer.certificate), options: o) { done, total in
-                    Task { @MainActor in model.signProgress = Double(done) / Double(max(total, 1)) }
-                }
+                let results = try PDFBatch.sign(inputs: inputs, folder: folder, signer: signer, chain: store.chain(for: signer.certificate), options: o, progress: { done, total in
+                    Task { @MainActor in
+                        model.signProgress = Double(done) / Double(max(total, 1))
+                        model.signFile = (min(done + 1, total), total)
+                    }
+                })
                 for r in results {
                     guard let output = r.output, let data = r.outputData else { continue }
                     log(SignatureRecord(documentName: r.input.lastPathComponent, output: output, outputData: data, format: tsa == nil ? "PAdES" : (PDFVerifier.hasValidationData(data) ? "PAdES-LT" : "PAdES-T"), algorithm: algorithm.name, timestamped: tsa != nil, certificate: signer.certificate))
                 }
-                showResults(results)
+                showResults(results, SignedCopyFolder.copy(results.compactMap(\.output)))
             }
             model.pinRequest = PINRequest(token: chosen.token, certificate: chosen.certificate, action: { try work($0, server) }, withoutTimestamp: server == nil ? nil : { try work($0, nil) })
             return
@@ -380,7 +393,7 @@ struct SignView: View {
         case (_, .cades): suggested = "\(inputs[0].lastPathComponent).\(cadesPack.fileExtension)"
         default: suggested = existingSignature?.lastPathComponent ?? "\(base)-signature.xml"
         }
-        guard let target = Panels.save(suggested: suggested, directory: directory) else { return }
+        guard let target = debugSaveTarget.map({ URL(fileURLWithPath: $0).appendingPathComponent(suggested) }) ?? Panels.save(suggested: suggested, directory: directory) else { return }
         if inputs.contains(target) {
             error = tr("sign.same")
             return
@@ -406,6 +419,7 @@ struct SignView: View {
                 o.algorithm = algorithm
                 o.timestampServer = tsa
                 o.timestampTrust = store
+                o.progress = report
                 if tsa != nil, wantsLongTerm { o.longTerm = RevocationCollector(store: store) }
                 output = try PDFSigner.sign(Data(contentsOf: inputs[0]), signer: signer, chain: store.chain(for: signer.certificate), options: o)
                 let hasData = PDFVerifier.hasValidationData(output)
@@ -413,22 +427,33 @@ struct SignView: View {
                 // The signature is good either way, but the person should know it holds less than they asked for.
                 if o.longTerm != nil, !hasData { note = tr("sign.longTerm.missing") }
             case (_, .cades):
-                output = try CAdES.sign(Data(contentsOf: inputs[0]), packaging: cadesPack, signer: signer, chain: store.chain(for: signer.certificate), algorithm: algorithm, timestamp: stamper)
+                output = try CAdES.sign(Data(contentsOf: inputs[0]), packaging: cadesPack, signer: signer, chain: store.chain(for: signer.certificate), algorithm: algorithm, timestamp: stamper, progress: report)
                 formatName = tsa == nil ? "CAdES-BES" : "CAdES-T"
             default:
                 let parts = try inputs.map { XAdESFile(name: $0.lastPathComponent, data: try Data(contentsOf: $0)) }
                 output = try XAdES.sign(files: parts, packaging: pack, signer: signer, existing: try existing.map { try Data(contentsOf: $0) }, algorithm: algorithm, timestamp: stamper,
-                                       validation: tsa != nil && wantsComplete ? RevocationCollector(store: store) : nil)
+                                       validation: tsa != nil && wantsComplete ? RevocationCollector(store: store) : nil, progress: report)
                 formatName = tsa == nil ? "XAdES-BES" : (wantsComplete ? "XAdES-C" : "XAdES-T")
             }
+            report(.saving)
             try output.write(to: target, options: .atomic)
             log(SignatureRecord(documentName: inputs.map(\.lastPathComponent).joined(separator: ", "), output: target, outputData: output, format: formatName, algorithm: algorithm.name, timestamped: tsa != nil, certificate: signer.certificate))
-            done(target, note)
+            let notes = [note, SignedCopyFolder.copy([target])].compactMap { $0 }
+            done(target, notes.isEmpty ? nil : notes.joined(separator: "\n"))
         }
         model.pinRequest = PINRequest(
             token: chosen.token, certificate: chosen.certificate,
             action: { try work($0, server) },
             withoutTimestamp: server == nil ? nil : { try work($0, nil) })
+    }
+
+    /// Development: a folder that stands in for the save panel. Always nil in release builds.
+    private var debugSaveTarget: String? {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["SEMNA_SAVE_TO"]
+        #else
+        nil
+        #endif
     }
 
     private func pdfOptions(single: Bool) -> PDFSignOptions {
@@ -438,10 +463,12 @@ struct SignView: View {
 
 struct BatchResultsPage: View {
     let results: [PDFBatch.Result]
+    var note: String? = nil
     let onAnother: () -> Void
     private var signed: Int { results.filter { $0.error == nil }.count }
     var body: some View {
         Page(title: tr("sign.batch.done.title"), subtitle: tr("sign.batch.done.subtitle", signed, results.count)) {
+            if let note { Notice(tone: .caution, text: note) }
             Card(padding: 0) {
                 VStack(spacing: 0) {
                     ForEach(results) { r in

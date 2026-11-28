@@ -128,7 +128,8 @@
     ],
     "officialDownloadUrl": null,
     "arm64": false,
-    "notes": "The PKCS#11 library MoldSign ships is x86_64 and i386 only, with no Apple Silicon slice, so it cannot load in a native arm64 app. Semna shows this clearly instead of a load error. Its install name is /usr/local/lib/libacos5pkcs11.dylib, but no public installer was found that puts it there: ACS sells the ACOS5-64 Client Kit, and STISC's only macOS download for CryptoMate64 (acsccid_installer) is the PC/SC reader driver, not a PKCS#11 module. STISC's current device page lists Windows only for both CryptoMate models.",
+    "x86_64": true,
+    "notes": "The PKCS#11 library MoldSign ships is x86_64 and i386 only, with no Apple Silicon slice. Semna is a universal app (arm64 + x86_64) since it supports macOS 15, so on an Intel Mac it loads this driver like any other. On Apple Silicon the native arm64 process cannot load it, and Semna says so clearly (\"works when Semna runs on an Intel Mac\") instead of showing a load error. Its install name is /usr/local/lib/libacos5pkcs11.dylib, but no public installer was found that puts it there: ACS sells the ACOS5-64 Client Kit, and STISC's only macOS download for CryptoMate64 (acsccid_installer) is the PC/SC reader driver, not a PKCS#11 module. STISC's current device page lists Windows only for both CryptoMate models.",
     "verified": false,
     "sourceUrls": [
       "https://semnatura.md/products",

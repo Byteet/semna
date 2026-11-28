@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Network
 
@@ -560,21 +561,42 @@ public final class BrowserLinkServer: @unchecked Sendable {
     }
 }
 
+/// A visible signature on a PDF a website sent whole. Websites send the complete document for PAdES, which is
+/// why a stamp is possible at all. Other requests (XAdES data, sign-in challenges) have no page to put one on.
+public struct WebsiteStamp: Sendable, Equatable {
+    public var pageIndex: Int
+    /// In PDF user space of that page.
+    public var rect: CGRect
+    public var content: StampContent
+    public init(pageIndex: Int, rect: CGRect, content: StampContent) {
+        self.pageIndex = pageIndex; self.rect = rect; self.content = content
+    }
+}
+
 /// Produces the signed bytes for a browser request.
 public enum BrowserSigning {
-    public static func sign(_ r: BrowserSignRequest, signer: TokenSigner, chain: [Certificate], timestampServer: String?, reason: String) throws -> Data {
+    /// `stamp` is only used for PDFs, and only when the user asked for one. Without it the signature is invisible,
+    /// as MoldSign's is.
+    public static func sign(_ r: BrowserSignRequest, signer: TokenSigner, chain: [Certificate], timestampServer: String?, reason: String,
+                            stamp: WebsiteStamp? = nil, progress: SigningProgress? = nil) throws -> Data {
         let stamper: ((Data) throws -> Data)? = timestampServer.map { server in
             { try Timestamp.fetch(digest: HashAlgorithm.sha256.hash($0), server: server) }
         }
         if r.isPDF {
             var options = PDFSignOptions(reason: reason, location: "")
             options.timestampServer = timestampServer
+            options.progress = progress
+            if let stamp {
+                options.pageIndex = stamp.pageIndex
+                options.rect = stamp.rect
+                options.stamp = stamp.content
+            }
             // MoldSign adds long-term data to every PAdES-T signature.
             if timestampServer != nil { options.longTerm = RevocationCollector() }
             return try PDFSigner.sign(r.data, signer: signer, chain: chain, options: options)
         }
         let packaging: XAdES.Packaging = r.signatureType.caseInsensitiveCompare("Detached") == .orderedSame ? .detached : .embedded
         return try XAdES.sign(files: [XAdESFile(name: "signData_1001_src.tmp", data: r.data)], packaging: packaging, signer: signer, algorithm: r.signingAlgorithm, timestamp: stamper,
-                              validation: r.wantsCompleteReferences ? RevocationCollector() : nil)
+                              validation: r.wantsCompleteReferences ? RevocationCollector() : nil, progress: progress)
     }
 }

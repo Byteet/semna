@@ -11,6 +11,10 @@ struct PINSheet: View {
     @State private var working = false
     @State private var hint: AttemptsHint = .unknown
     @State private var timestampProblem = false
+    /// Off unless the person ticks it, every time the sheet opens.
+    @State private var remember = false
+    @State private var hasSaved = false
+    @State private var offeredSaved = false
     @FocusState private var focused: Bool
 
     private var warning: String? {
@@ -18,6 +22,8 @@ struct PINSheet: View {
         if hint == .low || request.token.pinCountLow { return tr("pin.low") }
         return nil
     }
+    /// A retry (for example without a timestamp) can use the typed PIN or the saved one.
+    private var canSubmit: Bool { !working && (!pin.isEmpty || hasSaved) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -37,15 +43,20 @@ struct PINSheet: View {
             if let warning { Notice(tone: .caution, text: warning) }
             if let error { Notice(tone: .danger, text: error) }
             if timestampProblem { Text(tr("sign.tsFailed")).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-            Text(tr("pin.notStored")).font(.caption).foregroundStyle(.secondary)
+            if hasSaved {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(tr("pin.saved.ready")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    SavedPINButton { submitSaved() }.disabled(working)
+                }
+            } else if SavedPIN.canRemember(request.token) {
+                RememberPINToggle(isOn: $remember).disabled(working)
+            } else {
+                Text(tr("pin.notStored")).font(.caption).foregroundStyle(.secondary)
+            }
             HStack {
                 if working {
-                    if let p = model.signProgress {
-                        ProgressView(value: p).frame(width: 120)
-                    } else {
-                        ProgressView().controlSize(.small)
-                    }
-                    Text(tr("sign.working")).foregroundStyle(.secondary)
+                    SigningStepLabel(step: model.signStep, file: model.signFile, progress: model.signProgress)
                 }
                 Spacer()
                 Button(tr("common.cancel"), role: .cancel) { dismiss() }
@@ -53,41 +64,101 @@ struct PINSheet: View {
                     .disabled(working)
                 if timestampProblem {
                     Button(tr("sign.noTimestamp")) { submit(skipTimestamp: true) }
-                        .disabled(pin.isEmpty || working)
+                        .disabled(!canSubmit)
                 }
                 Button(timestampProblem ? tr("sign.tryAgain") : tr("common.continue")) { submit() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                    .disabled(pin.isEmpty || working)
+                    .disabled(timestampProblem ? !canSubmit : (pin.isEmpty || working))
             }
         }
         .padding(24)
-        .frame(width: timestampProblem ? 520 : 420)
-        .onAppear { focused = true }
+        .frame(width: timestampProblem ? 520 : 440)
+        .onAppear {
+            focused = true
+            #if DEBUG
+            if let auto = ProcessInfo.processInfo.environment["SEMNA_AUTOPIN"] {
+                pin = auto
+                DispatchQueue.main.async { submit() }
+                return
+            }
+            #endif
+            hasSaved = SavedPIN.isSaved(request.token, request.certificate)
+            // Offered once when the sheet opens. Cancelling Touch ID leaves the PIN field ready.
+            if hasSaved, !offeredSaved {
+                offeredSaved = true
+                submitSaved()
+            }
+        }
         .interactiveDismissDisabled(working)
     }
 
+    /// Typed PIN when there is one, otherwise the saved PIN.
     private func submit(skipTimestamp: Bool = false) {
-        guard !pin.isEmpty, !working else { return }
+        guard !working else { return }
+        if pin.isEmpty {
+            if hasSaved { submitSaved(skipTimestamp: skipTimestamp) }
+            return
+        }
+        let secret = Data(pin.utf8)
+        pin = ""
+        run(secret, saved: false, skipTimestamp: skipTimestamp)
+    }
+
+    private func submitSaved(skipTimestamp: Bool = false) {
+        guard !working else { return }
+        working = true
+        Task {
+            let secret = await SavedPIN.load(request.token, request.certificate)
+            working = false
+            if let secret { run(secret, saved: true, skipTimestamp: skipTimestamp) } else { focused = true }
+        }
+    }
+
+    private func run(_ pinData: Data, saved: Bool, skipTimestamp: Bool) {
+        var secret = pinData
         working = true
         error = nil
-        var secret = Data(pin.utf8)
-        pin = ""
+        model.clearSigningStatus()
         let manager = model.manager
         let ref = model.ref(request.token, request.certificate)
         let action = (skipTimestamp ? request.withoutTimestamp : nil) ?? request.action
+        let report = model.stepReporter()
+        let keep = remember && !saved, token = request.token, certificate = request.certificate
         Task {
-            let outcome: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
+            // savedOK: nil when nothing was to be saved or the PIN never got that far.
+            let outcome: (Result<Void, Error>, savedOK: Bool?) = await Task.detached(priority: .userInitiated) {
                 defer { secret.wipe() }
-                return Result {
-                    try manager.verifyPIN(ref, pin: secret)
+                var savedOK: Bool?
+                let result = Result {
+                    try manager.verifyPIN(ref, pin: secret, progress: report)
+                    // Saved only once the token has accepted it, so a mistyped PIN is never remembered.
+                    if keep { savedOK = SavedPIN.save(secret, token: token, certificate: certificate) }
                     try action(try manager.signer(for: ref, pin: secret))
                 }
+                return (result, savedOK)
             }.value
             working = false
-            switch outcome {
+            model.clearSigningStatus()
+            if outcome.savedOK == true { hasSaved = true; remember = false }
+            switch outcome.0 {
             case .success:
                 dismiss()
+                // The signature is done either way. The person asked for the PIN to be kept, so say it was not.
+                if outcome.savedOK == false {
+                    DispatchQueue.main.async {
+                        let alert = NSAlert()
+                        alert.messageText = tr("pin.saveFailed")
+                        alert.runModal()
+                    }
+                }
+            case .failure(let e) where saved && SavedPIN.refusesPIN(e):
+                // Never tried again: the token counts every wrong attempt.
+                SavedPIN.store.delete(SavedPIN.key(token, certificate))
+                hasSaved = false
+                if case SemnaError.wrongPIN(let left) = e { hint = left }
+                if case SemnaError.pinLocked = e { error = e.message } else { error = tr("pin.savedWrong") }
+                focused = true
             case .failure(SemnaError.wrongPIN(let left)):
                 hint = left
                 error = tr("pin.wrong")
@@ -176,6 +247,8 @@ struct PINChangeSheet: View {
             working = false
             switch outcome {
             case .success:
+                // A remembered PIN (or PUK change aftermath) no longer matches the token, so it goes.
+                if m != .changePUK { SavedPIN.store.delete(serial: t.serial) }
                 onSuccess()
                 dismiss()
             case .failure(SemnaError.wrongPIN(let left)): hint = left; error = tr("pin.wrong")

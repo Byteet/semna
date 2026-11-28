@@ -48,10 +48,12 @@ public enum XAdES {
         files: [XAdESFile], packaging: Packaging, signer: TokenSigner, existing: Data? = nil, signingDate: Date = Date(),
         algorithm: SignatureAlgorithm = .standard,
         timestamp: ((Data) throws -> Data)? = nil,
-        validation: RevocationCollector? = nil
+        validation: RevocationCollector? = nil,
+        progress: SigningProgress? = nil
     ) throws -> Data {
         guard !files.isEmpty else { throw SemnaError.refused("No files were selected.") }
         // Gathered first, so a revoked certificate stops before the token is ever asked to sign.
+        if validation != nil { progress?(.longTerm) }
         let references = try validation.map { try completeReferences(for: signer.certificate, collector: $0) }
         let uid = UUID().uuidString.lowercased()
         let sigID = "Signature-\(uid)", propsID = "SignedProperties-\(uid)", valueID = "SignatureValue-\(uid)"
@@ -123,6 +125,7 @@ public enum XAdES {
 
         parsed = try XMLDoc(Data(try document(signature).utf8))
         guard let infoNode = parsed.first("//ds:Signature[@Id='\(sigID)']/ds:SignedInfo") else { throw SemnaError.signatureMalformed("signed info") }
+        progress?(.signing)
         let value = try signer.sign(try parsed.canonicalize(infoNode, method: infoMethod), algorithm: algorithm)
         signature = signature.replacingOccurrences(of: valueToken, with: value.base64EncodedString())
 
@@ -130,6 +133,7 @@ public enum XAdES {
         if let timestamp {
             parsed = try XMLDoc(Data(try document(signature).utf8))
             guard let valueNode = parsed.first("//ds:SignatureValue[@Id='\(valueID)']") else { throw SemnaError.signatureMalformed("signature value") }
+            progress?(.timestamp)
             let token = try timestamp(try parsed.canonicalize(valueNode))
             unsignedProperties = timestampXML(token, id: uid) + unsignedProperties
         }
