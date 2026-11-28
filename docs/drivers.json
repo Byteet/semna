@@ -1,0 +1,168 @@
+[
+  {
+    "id": "safenet",
+    "vendor": "Thales (SafeNet Authentication Client, formerly Gemalto)",
+    "tokenNames": [
+      "SafeNet eToken",
+      "SafeNet eToken 5110",
+      "SafeNet eToken 5110 CC"
+    ],
+    "libraryFiles": [
+      "libeToken.dylib",
+      "libeTPkcs11.dylib"
+    ],
+    "macInstallPaths": [
+      "/usr/local/lib/libeTPkcs11.dylib",
+      "/usr/local/lib/pkcs11/libeTPkcs11.dylib",
+      "/Library/Frameworks/eToken.framework/Versions/Current/libeToken.dylib",
+      "/Library/Frameworks/eToken.framework/Versions/A/libeToken.dylib"
+    ],
+    "officialDownloadUrl": "https://support.globalsign.com/digital-certificates/manage-safeNet-eToken/safenet-drivers",
+    "arm64": true,
+    "notes": "Install SafeNet Authentication Client (SAC). Thales has no public download page, STISC's driver page links to GlobalSign's SAC downloads (SAC 10.9 R1 is offered for macOS 26 Tahoe). libeTPkcs11.dylib in /usr/local/lib is a symlink to libeToken.dylib inside /Library/Frameworks/eToken.framework. The arm64 value is for the copy MoldSign ships (universal x86_64 + arm64). Thales states Apple Silicon support for SAC.",
+    "verified": true,
+    "sourceUrls": [
+      "https://semnatura.md/products",
+      "https://support.globalsign.com/digital-certificates/manage-safeNet-eToken/safenet-drivers",
+      "https://knowledge.digicert.com/solution/safenet-hardware-token-not-detected-in-adobe-reader-on-mac-os",
+      "https://www2.swift.com/3skey/help/mac_support.html",
+      "https://developer.apple.com/forums/thread/110115",
+      "https://bugzilla.mozilla.org/show_bug.cgi?id=1670195",
+      "https://thalesdocs.com/idpv/client/install/mac/prereq_mac/index.html",
+      "https://cpl.thalesgroup.com/access-management/security-applications/authentication-client-token-management"
+    ]
+  },
+  {
+    "id": "thales-idprime",
+    "vendor": "Thales (IDPrime, through SafeNet Authentication Client)",
+    "tokenNames": [
+      "Thales IDPrime smart card",
+      "Gemalto IDPrime"
+    ],
+    "libraryFiles": [
+      "libeToken.dylib",
+      "libIDPrimePKCS11.dylib",
+      "libIDPrimeTokenEngine.dylib",
+      "libIDPrimePIVTokenEngine.dylib"
+    ],
+    "macInstallPaths": [
+      "/Library/Frameworks/eToken.framework/Versions/Current/libeToken.dylib",
+      "/Library/Frameworks/eToken.framework/Versions/Current/libIDPrimePKCS11.dylib",
+      "/usr/local/lib/pkcs11/libIDPrimePKCS11.dylib"
+    ],
+    "officialDownloadUrl": "https://support.globalsign.com/digital-certificates/manage-safeNet-eToken/safenet-drivers",
+    "arm64": true,
+    "notes": "On macOS, IDPrime support ships inside SafeNet Authentication Client: libeToken.dylib loads the IDPrime token engines from the same framework, which is how MoldSign uses it. Semna loads libeToken.dylib for these cards and does not load libIDPrimePKCS11.dylib automatically (it can be added by hand in Settings). No public source was found for a separate IDPrimePKCS11.framework or /usr/local/lib/libidprimepkcs11.dylib, so those are not searched. STISC's device list does not name IDPrime explicitly.",
+    "verified": true,
+    "sourceUrls": [
+      "https://bugzilla.mozilla.org/show_bug.cgi?id=1670195",
+      "https://thalesdocs.com/idpv/client/install/mac/prereq_mac/index.html"
+    ]
+  },
+  {
+    "id": "bit4id",
+    "vendor": "bit4id (Namirial)",
+    "tokenNames": [
+      "bit4id USB token"
+    ],
+    "libraryFiles": [
+      "libbit4xpki.dylib"
+    ],
+    "macInstallPaths": [
+      "/Library/bit4id/pkcs11/libbit4xpki.dylib",
+      "/Applications/PKIManager-bit4id.app/Contents/Resources/etc/libbit4xpki.dylib"
+    ],
+    "officialDownloadUrl": "https://semnatura.md/instalare/Drivers/bit4id-mac.dmg",
+    "arm64": true,
+    "notes": "STISC hosts the bit4id macOS middleware and states macOS 13 or later. Both paths come from third-party guides for bit4id's Universal Middleware and PKI Manager, not from a Moldovan source. The copy inside /Applications is used automatically only for standard (non-admin) macOS accounts, because admin accounts can change /Applications. The arm64 value is for the copy MoldSign ships (universal). Older bit4id builds used libbit4ipki.dylib, which Semna does not search. STISC's device list also shows an ID card with a bit4id chip: Semna does not support the electronic ID card (eID), only STISC USB tokens.",
+    "verified": true,
+    "sourceUrls": [
+      "https://semnatura.md/products",
+      "https://semnatura.md/productsdownloads",
+      "https://dcssrl.it/accedo/base/mac/inst_03c.php",
+      "https://suport.aoc.cat/en-US/article/?servei=tcat&id=KA-06988_manual-de-bit4id-per-a-mac-os",
+      "https://www.ecce.gov.pt/media/3995/bit4id_manual_utilizador_macosx_es.pdf"
+    ]
+  },
+  {
+    "id": "feitian-epass2003",
+    "vendor": "Feitian (EnterSafe Castle middleware)",
+    "tokenNames": [
+      "ePass2003",
+      "Feitian ePass2003"
+    ],
+    "libraryFiles": [
+      "libcastle.1.0.0.dylib",
+      "libcastle_v2.1.0.0.dylib",
+      "libcastle.dylib"
+    ],
+    "macInstallPaths": [
+      "/usr/local/lib/libcastle.1.0.0.dylib",
+      "/usr/local/lib/libcastle_v2.1.0.0.dylib",
+      "/usr/local/lib/libcastle.dylib"
+    ],
+    "officialDownloadUrl": "https://semnatura.md/instalare/Drivers/ePass2003-Castle-mac-20230424.dmg",
+    "arm64": true,
+    "notes": "libcastle is Feitian's ePass2003 PKCS#11 library: the binary MoldSign ships contains 'Castle_ePass2003' and 'www.ftsafe.com', and Feitian's installer is called 'EnterSafe Castle'. STISC hosts the macOS installer and states macOS 12 or later. Only /usr/local/lib/libcastle_v2.1.0.0.dylib was seen in a public guide (for a rebranded ePass2003), so /usr/local/lib/libcastle.1.0.0.dylib is likely but unconfirmed. The arm64 value is for the copy MoldSign ships (universal).",
+    "verified": false,
+    "sourceUrls": [
+      "https://semnatura.md/products",
+      "https://semnatura.md/productsdownloads",
+      "https://e-cert.hongkongpost.gov.hk/product/ecert/guide/img/etokenguide(FT)_mac_en.pdf",
+      "https://hypersecu.com/_files/ugd/5aae8d_00cfe438c71d428e8857b01c695ce1fa.pdf",
+      "https://en.ftsafe.com/Products/PKI/Standard/Specification"
+    ]
+  },
+  {
+    "id": "acs-acos5",
+    "vendor": "ACS (Advanced Card Systems), ACOS5",
+    "tokenNames": [
+      "CryptoMate64",
+      "CryptoMate Nano"
+    ],
+    "libraryFiles": [
+      "libacos5pkcs11.dylib"
+    ],
+    "macInstallPaths": [
+      "/usr/local/lib/libacos5pkcs11.dylib"
+    ],
+    "officialDownloadUrl": null,
+    "arm64": false,
+    "notes": "The PKCS#11 library MoldSign ships is x86_64 and i386 only, with no Apple Silicon slice, so it cannot load in a native arm64 app. Semna shows this clearly instead of a load error. Its install name is /usr/local/lib/libacos5pkcs11.dylib, but no public installer was found that puts it there: ACS sells the ACOS5-64 Client Kit, and STISC's only macOS download for CryptoMate64 (acsccid_installer) is the PC/SC reader driver, not a PKCS#11 module. STISC's current device page lists Windows only for both CryptoMate models.",
+    "verified": false,
+    "sourceUrls": [
+      "https://semnatura.md/products",
+      "https://semnatura.md/instalare/",
+      "https://store.acs.com.hk/products/273/acos5-64-client-kit/software-development-kit/",
+      "https://github.com/carblue/acos5"
+    ]
+  },
+  {
+    "id": "moldsign-native-lib",
+    "vendor": "STISC (drivers bundled with MoldSign Desktop Suite)",
+    "tokenNames": [
+      "Tokens issued for MoldSign"
+    ],
+    "libraryFiles": [
+      "libeToken.dylib",
+      "libbit4xpki.dylib",
+      "libcastle.1.0.0.dylib",
+      "libacos5pkcs11.dylib",
+      "libIDPrimeTokenEngine.dylib",
+      "libIDPrimePIVTokenEngine.dylib",
+      "libcrypto.3.dylib"
+    ],
+    "macInstallPaths": [
+      "/Applications/STISC/MoldSign/native_lib"
+    ],
+    "officialDownloadUrl": "https://semnatura.md/instalare/Dist/MoldSign_Install.dmg",
+    "arm64": "unknown",
+    "notes": "MoldSign installs into /Applications/STISC/MoldSign, with the token drivers in native_lib (seen in the Finder screenshot of STISC's user guide, MoldSign 2.2.0, marked Intel). Release notes for 2.2.0 say the needed drivers are built into the app. Semna looks there last. Because admin accounts can change /Applications, Semna only loads these automatically for standard accounts, and otherwise asks the user to choose that folder in Settings. The individual drivers in MoldSign's folder were universal except ACOS5 (x86_64 and i386 only).",
+    "verified": true,
+    "sourceUrls": [
+      "https://semnatura.md/instalare/Dist/MoldSign_Desktop_Ghid_Utilizator.pdf",
+      "https://semnatura.md/instalare/release-notes.html",
+      "https://semnatura.md/products"
+    ]
+  }
+]

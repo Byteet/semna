@@ -1,0 +1,23 @@
+.build/
+build/
+.DS_Store
+*.xcodeproj
+.swiftpm/
+interop/work/
+# Proprietary vendor token drivers: never committed or redistributed
+Vendor/
+# Website
+website/node_modules/
+website/.next/
+website/out/
+website/.vercel/
+.vercel/
+.env*
+*.p12
+*.p8
+*.key
+*.pem
+*.dmg
+
+# Private notes, never published
+.private/

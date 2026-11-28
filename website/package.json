@@ -1,0 +1,36 @@
+{
+  "name": "semna-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Public website for Semna, served at semna.md",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "node scripts/serve.mjs 4321",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit && node scripts/copy-check.mjs",
+    "assets": "node scripts/render-assets.mjs",
+    "shoot": "node scripts/shoot.mjs",
+    "prebuild": "node scripts/gen-content-index.mjs",
+    "predev": "node scripts/gen-content-index.mjs"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "lucide-react": "1.82.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/source-serif-4": "5.3.1",
+    "@types/node": "22.20.5",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "playwright": "1.63.0",
+    "sharp": "0.34.5",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
