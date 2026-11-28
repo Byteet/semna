@@ -105,6 +105,8 @@ cp Sources/SemnaLauncher/Info.plist "$HELPER/Contents/Info.plist"
 for key in CFBundleShortVersionString CFBundleVersion; do
   /usr/libexec/PlistBuddy -c "Set :$key $(/usr/libexec/PlistBuddy -c "Print :$key" Resources/Info.plist)" "$HELPER/Contents/Info.plist"
 done
+cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/"
+scripts/appintents-metadata.sh release "$APP" || fail "could not write the Shortcuts (App Intents) metadata"
 
 # Never ship vendor drivers, whatever is in Vendor/ on this Mac.
 if [[ -n $(find "$APP" -name "*.dylib" -o -name "*.so" -o -name "*.framework") ]]; then

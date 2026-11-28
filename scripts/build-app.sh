@@ -29,6 +29,9 @@ cp Sources/SemnaLauncher/Info.plist "$HELPER/Contents/Info.plist"
 for key in CFBundleShortVersionString CFBundleVersion; do
   /usr/libexec/PlistBuddy -c "Set :$key $(/usr/libexec/PlistBuddy -c "Print :$key" Resources/Info.plist)" "$HELPER/Contents/Info.plist"
 done
+# Translations the system reads from the bundle (Shortcuts actions, Services menu), then the Shortcuts metadata.
+cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/"
+scripts/appintents-metadata.sh "$CONFIG" "$APP"
 IDENTITY=${SEMNA_SIGN_ID:-$(security find-identity -v -p codesigning | sed -n 's/.*) \([0-9A-F]\{40\}\) "Apple Development.*/\1/p' | head -1)}
 if [ -z "$IDENTITY" ]; then
   echo "No Apple Development identity found, signing ad-hoc"

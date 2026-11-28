@@ -576,5 +576,12 @@ enum Strings {
         "card.qualified": ["Qualified signature", "Semnătură calificată", "Квалифицированная подпись"],
         "card.shown": ["Shown on the card", "Afișat pe card", "Показан на карточке"],
         "card.choose": ["Certificate to show", "Certificatul afișat", "Какой сертификат показать"],
+
+        // Batch 2: system integration
+        "settings.spotlight": ["Show signed documents in Spotlight", "Afișează documentele semnate în Spotlight", "Показывать подписанные документы в Spotlight"],
+        "settings.spotlight.hint": ["Only the file name, the signing date and the format are added. Turning this off removes them from Spotlight.", "Se adaugă doar numele fișierului, data semnării și formatul. Dacă dezactivați opțiunea, acestea sunt eliminate din Spotlight.", "Добавляются только имя файла, дата подписи и формат. Если выключить, они будут удалены из Spotlight."],
+        "spotlight.description": ["Signed with Semna on %@, %@", "Semnat cu Semna pe %@, %@", "Подписано в Semna %@, %@"],
+        "intent.verify.signedOn": ["%@, signed by %@ on %@", "%@, semnat de %@ pe %@", "%@, подписант: %@, дата: %@"],
+        "intent.verify.signed": ["%@, signed by %@", "%@, semnat de %@", "%@, подписант: %@"],
     ]
 }

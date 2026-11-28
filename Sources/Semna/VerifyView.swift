@@ -119,32 +119,14 @@ struct VerifyView: View {
         error = nil
         let store = model.trustStore
         let revocation = UserDefaults.standard.checkRevocation
-        var provided = extra
+        let provided = extra
         Task {
-            let outcome = await Task.detached(priority: .userInitiated) { () -> Result<(reports: [SignatureReport], carries: Bool), Error> in
-                Result {
-                    let data = try Data(contentsOf: file)
-                    if data.prefix(1024).range(of: Data("%PDF-".utf8)) != nil {
-                        return (try PDFVerifier.verify(data, trust: store, checkRevocation: revocation), false)
-                    }
-                    if CAdES.looksLikeSignature(data) {
-                        let detached = try CAdES.isDetached(data)
-                        // A detached .p7s usually sits beside the file it covers, under the same name.
-                        let name = file.deletingPathExtension().lastPathComponent
-                        var content = provided[name]
-                        if detached, content == nil { content = try? Data(contentsOf: file.deletingPathExtension()) }
-                        return (try CAdES.verify(data, detachedContent: content, contentName: name, trust: store, checkRevocation: revocation), !detached)
-                    }
-                    for name in (try? XAdES.externalFiles(in: data)) ?? [] where provided[name] == nil {
-                        let sibling = file.deletingLastPathComponent().appendingPathComponent(name)
-                        if let d = try? Data(contentsOf: sibling) { provided[name] = d }
-                    }
-                    return (try XAdES.verify(data, files: provided, trust: store, checkRevocation: revocation), false)
-                }
+            let outcome = await Task.detached(priority: .userInitiated) {
+                Result { try DocumentVerifier.verify(file: file, provided: provided, trust: store, checkRevocation: revocation) }
             }.value
             checking = false
             switch outcome {
-            case .success(let r): reports = r.reports; carriesContent = r.carries
+            case .success(let r): reports = r.reports; carriesContent = r.carriesContent
             case .failure(let e): reports = []; carriesContent = false; error = e.message
             }
         }

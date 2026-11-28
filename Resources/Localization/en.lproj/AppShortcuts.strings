@@ -1,0 +1,7 @@
+/* Phrases for Semna's App Shortcuts (Sources/Semna/Intents/SemnaShortcuts.swift). Each must keep ${applicationName}. */
+"Sign with ${applicationName}" = "Sign with ${applicationName}";
+"Sign a document with ${applicationName}" = "Sign a document with ${applicationName}";
+"Verify signatures with ${applicationName}" = "Verify signatures with ${applicationName}";
+"Check a signature with ${applicationName}" = "Check a signature with ${applicationName}";
+"Open signing history in ${applicationName}" = "Open signing history in ${applicationName}";
+"Show ${applicationName} history" = "Show ${applicationName} history";

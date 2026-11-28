@@ -53,7 +53,7 @@ final class AppModel {
     /// The file a batch is on, counted from 1, and how many there are.
     var signFile: (index: Int, total: Int)?
     /// Bumped whenever the history changes, so its screen refreshes.
-    var historyRevision = 0
+    var historyRevision = 0 { didSet { SpotlightIndex.shared.refresh(history) } }
     let history: SignatureHistory
 
     let manager: TokenManager

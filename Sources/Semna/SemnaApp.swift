@@ -26,6 +26,7 @@ struct SemnaApp: App {
                 .environment(updates)
                 .environment(siteIcons)
                 .frame(minWidth: 940, minHeight: 620)
+                .keepsWindowOpener()
                 .task {
                     #if DEBUG
                     if ProcessInfo.processInfo.environment["SEMNA_PRINT_DRIVERS"] != nil {
@@ -135,7 +136,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// and websites still need to reach Semna, and reopening the window must not restart any of it.
     func applicationDidFinishLaunching(_ notification: Notification) {
         let model = AppModel.shared, link = BrowserLinkController.shared
-        connect { model.open($0) }
+        connect { SystemRouter.open($0, model: model) }
+        SystemRouter.start(model)
         model.startPolling()
         link.connect(model)
         UpdateController.shared.start()
