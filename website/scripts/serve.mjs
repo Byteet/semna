@@ -17,6 +17,8 @@ createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   let p = decodeURIComponent(url.pathname);
   for (const r of cfg.redirects) {
+    // Host conditions (www to apex) never match a local preview.
+    if (r.has?.some((h) => h.type === "host" && h.value !== req.headers.host)) continue;
     const m = toRegex(r.source).exec(p);
     if (m) {
       const dest = r.destination.replace(":path*", m.groups?.path ?? "").replace(/\/$/, "") || "/";

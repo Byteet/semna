@@ -44,8 +44,8 @@ export const rootMetadata = {
 
 export const rootViewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8f7f4" },
-    { media: "(prefers-color-scheme: dark)", color: "#16171f" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f2ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#151310" },
   ],
   colorScheme: "light dark" as const,
 };

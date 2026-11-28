@@ -39,7 +39,7 @@ Permissions-Policy, HSTS) and cache rules. Set the project's root directory to `
 | Security page and FAQ | `src/content/pages/security.ts`, `src/content/faq.ts` |
 | Driver facts | read at build time from `../docs/drivers.json` by `src/data/drivers.ts` |
 | URL segments per language | `src/i18n/routes.ts` and `scripts/gen-routes.mjs` (regenerates `src/app/(ro|ru|en)`) |
-| Brand mark | `scripts/gen-mark.mjs` builds it from the app's `BrandMark.swift` geometry |
+| Brand mark, icon SVGs, stitched divider | `scripts/gen-brand.mjs` (same geometry as the app's `BrandMark.swift`), then `scripts/build-icons.mjs` for favicons and PNGs. Palette and rules: `../docs/brand.md` |
 | Open Graph cards, README and social images | `scripts/render-assets.mjs` (needs `npm start` running) |
 
 Adding an article: create the file in its collection folder. `npm run build` picks it up
@@ -52,6 +52,7 @@ The guides hub carries the anchors the repository README links to: `#sign-pdf`, 
 ## Images
 
 - App screens are HTML and CSS illustrations (`src/components/app`), not screenshots, with sample data only.
-- The two photographs in `public/img` (cream paper with a wax seal and pen, indigo paper with a wax drop) are
-  generated images, with no people, text or logos.
+- The two photographs in `public/img` (charcoal linen with a red and gold embroidered band, undyed linen with an
+  embroidered band and a fountain pen) are generated images, with no people, text or logos. The README hero
+  background is `scripts/assets/readme-linen.webp`, generated the same way.
 - The Byteet logo in `public/brand` comes from the Byteet brand assets.

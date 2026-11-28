@@ -1,45 +1,77 @@
+import { useId } from "react";
 import { MARK } from "./brand/geometry";
 
 type Props = {
-  /** ink: indigo seal with a cream stroke (light grounds). cream: cream seal with an ink stroke (dark grounds). */
-  tone?: "ink" | "cream" | "mono";
+  /**
+   * tile: the app icon flattened (charcoal plate, red token, gold plug), for the header and footer.
+   * glyph: the token alone in colour. mono: the token silhouette in currentColor, for faint watermarks.
+   */
+  tone?: "tile" | "glyph" | "mono";
   className?: string;
-  /** Lets CSS redraw the signature (stroke-dashoffset 1 to 0). */
+  /** Lets CSS move the token in and out of its plate (class "tok"). */
   animated?: boolean;
   title?: string;
+  /** Full detail (contact holes, cross-stitch band) for large sizes. Small sizes use the simplified band. */
+  detail?: boolean;
 };
 
-/** The Semna mark, generated from the app's own geometry: scalloped seal, signature stroke, wax dot. */
-export function Mark({ tone = "ink", className, animated, title }: Props) {
-  const seal = tone === "ink" ? "var(--mark-seal, #23287A)" : tone === "cream" ? "#F8F5EF" : "currentColor";
-  const line = tone === "ink" ? "#F8F5EF" : tone === "cream" ? "#1B1F5C" : "transparent";
-  const wax = tone === "ink" ? "#FF7A5C" : "#D84329";
+/** The Semna mark from scripts/gen-brand.mjs: a USB signing token with an embroidered band, as on the sleeve of an ie. */
+export function Mark({ tone = "tile", className, animated, title, detail = false }: Props) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const viewBox = tone === "tile" ? "100 100 824 824" : (detail ? MARK.glyph : MARK.small.glyph).join(" ");
+  const label = { role: title ? "img" : undefined, "aria-hidden": title ? undefined : true, "aria-label": title } as const;
+
+  if (tone === "mono") {
+    const g = detail ? MARK : MARK.small;
+    return (
+      <svg viewBox={viewBox} className={className} {...label}>
+        <g fill="currentColor"><path d={g.plug} /><path d={g.body} /></g>
+      </svg>
+    );
+  }
+
   return (
-    <svg viewBox="0 0 100 100" className={className} role={title ? "img" : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
-      <path d={MARK.ring} fill={seal} />
-      {tone !== "mono" && (
-        <path
-          className={animated ? "sig" : undefined}
-          d={MARK.stroke}
-          fill="none"
-          stroke={line}
-          strokeWidth={MARK.strokeWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pathLength={1}
-          strokeDasharray={animated ? 1 : undefined}
-        />
-      )}
-      {tone !== "mono" && <circle cx={MARK.dot.cx} cy={MARK.dot.cy} r={MARK.dot.r} fill={wax} />}
+    <svg viewBox={viewBox} className={className} {...label}>
+      <defs>
+        <clipPath id={`b${id}`}><path d={detail ? MARK.body : MARK.small.body} /></clipPath>
+        {detail && (
+          <mask id={`h${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+            <rect width="1024" height="1024" fill="#fff" />
+            {MARK.holes.map((h) => <path key={h} d={h} fill="#000" />)}
+          </mask>
+        )}
+      </defs>
+      {tone === "tile" && <path d={MARK.plate} fill="var(--mark-plate, #1D1B1B)" />}
+      <g className={animated ? "tok" : undefined}>
+        {detail ? (
+          <>
+            <path d={MARK.plug} fill="#C99A2E" mask={`url(#h${id})`} />
+            <path d={MARK.body} fill="#A3262A" />
+            <g clipPath={`url(#b${id})`}>
+              <path d={MARK.band.stripe} fill="#7E1C20" />
+              <g fill="none" strokeWidth={MARK.band.stitch} strokeLinecap="round">
+                <path d={MARK.band.G} stroke="#C99A2E" />
+                <path d={MARK.band.L} stroke="#F3EEE4" />
+                <path d={MARK.band.R} stroke="#BE3A40" />
+              </g>
+            </g>
+          </>
+        ) : (
+          <>
+            <path d={MARK.small.plug} fill="#C99A2E" />
+            <path d={MARK.small.body} fill="#A3262A" />
+            <g clipPath={`url(#b${id})`}>
+              <path d={MARK.small.band.gold} fill="#C99A2E" />
+              <path d={MARK.small.band.linen} fill="#F3EEE4" />
+            </g>
+          </>
+        )}
+      </g>
     </svg>
   );
 }
 
-/** The seal outline alone, used large and faint as a watermark on ink grounds. */
-export function Seal({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
-      <path d={MARK.ring} fill="#F8F5EF" />
-    </svg>
-  );
+/** The token silhouette, used large and faint on charcoal grounds. */
+export function Watermark({ className }: { className?: string }) {
+  return <Mark tone="mono" detail className={className} />;
 }

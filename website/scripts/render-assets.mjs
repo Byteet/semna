@@ -6,13 +6,13 @@
  *
  * Writes:
  *   public/og/og-{ro,ru,en}.png                    1200x630 Open Graph cards
- *   ../docs/assets/readme-hero.png                 1920x1080 README hero
+ *   ../docs/assets/readme-hero.png                 1920x1080 README hero (background: scripts/assets/readme-linen.webp)
  *   ../docs/assets/features/<id>.png               1200x900 one per feature
  *   ../docs/assets/social-preview.png              1280x640 GitHub social card
  */
 import { chromium } from "playwright";
 import sharp from "sharp";
-import { mkdirSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 
 const base = process.argv[2] || "http://127.0.0.1:4321";
 const FEATURES = ["sign-pdf", "sign-files", "verify", "websites", "token", "batch", "protect", "history"];
@@ -50,7 +50,7 @@ async function save(locator, out, w, h, { photo = false } = {}) {
   if (photo) {
     // A photograph needs more than 256 colours: truecolour, stepping the size down to stay near 400 KB.
     let png = await img.clone().png({ compressionLevel: 9, effort: 10, adaptiveFiltering: true }).toBuffer();
-    for (const scale of [0.92, 0.86]) {
+    for (const scale of [0.92, 0.86, 0.8, 0.75]) {
       if (png.length <= 410_000) break;
       png = await sharp(buf).resize(Math.round(w * scale), Math.round(h * scale)).png({ compressionLevel: 9, effort: 10, adaptiveFiltering: true }).toBuffer();
     }
@@ -67,38 +67,45 @@ async function save(locator, out, w, h, { photo = false } = {}) {
   console.log(out, Math.round(statSync(out).size / 1024) + " KB");
 }
 
-const SLAB = (left) => `<div style="position:absolute;top:0;bottom:0;left:${left};right:0;background:linear-gradient(150deg,#343A9A,#1A1B4E)"></div>`;
-const SEAL = (style) => `<svg viewBox="0 0 100 100" style="position:absolute;${style}"><use href="#__seal"/></svg>`;
-
-async function sealDefs(page) {
-  // The ring path from the page's own brand mark.
-  return page.evaluate(() => document.querySelector(".brand-mark path")?.getAttribute("d") || "");
-}
+const README_BG = "data:image/webp;base64," + readFileSync("scripts/assets/readme-linen.webp").toString("base64");
+/** The charcoal slab of the hero, with the stitched band (public/brand/stitch.svg) along its top edge. */
+const SLAB = (left) =>
+  `<div style="position:absolute;top:0;bottom:0;left:${left};right:0;background:radial-gradient(120% 90% at 20% 0%,#353030 0%,transparent 60%),linear-gradient(160deg,#262222,#121010)">` +
+  `<div style="position:absolute;left:0;right:0;top:28px;height:26px;background:url(/brand/stitch.svg) repeat-x left center/auto 26px;opacity:.9"></div></div>`;
+const ROMB = (size) => `<span style="display:inline-block;width:${size}px;height:${size}px;background:#A3262A;transform:rotate(45deg);margin-left:${Math.round(size * 0.55)}px;vertical-align:${Math.round(size * 0.5)}px"></span>`;
 
 // ---------- README and social: English ----------
 {
   const page = await ctx.newPage();
   await page.goto(base + "/en", { waitUntil: "networkidle" });
-  const ring = await sealDefs(page);
-  const defs = `<svg width="0" height="0" style="position:absolute"><defs><path id="__seal" d="${ring}" fill="#F8F5EF"/></defs></svg>`;
 
-  // Features: canvas, indigo slab on the right, window centred.
+  // Features: linen, charcoal slab on the right, window centred.
   for (const id of FEATURES) {
     const loc = await stage(page, {
       w: 1200, h: 900, cloneSelector: `[data-shot="${id}"]`, cloneWidth: 1040,
-      html: `${defs}<div style="position:absolute;inset:0;background:#F3F2EE"></div>${SLAB("58%")}${SEAL("width:620px;right:-170px;top:-160px;opacity:.07")}
+      html: `<div style="position:absolute;inset:0;background:#F3EEE4"></div>${SLAB("58%")}
         <div data-slot style="position:absolute;left:80px;top:50%;transform:translateY(-50%)"></div>`,
     });
     await save(loc, `../docs/assets/features/${id}.png`, 1200, 900);
   }
 
-  // README hero: the signing window on cream paper with the wax seal and pen.
+  // README hero: the token window over the signing window, on linen with the embroidered sleeve and pen.
   {
     const loc = await stage(page, {
-      w: 1920, h: 1080, cloneSelector: `[data-shot="hero"]`, cloneWidth: 1180,
-      html: `<img src="/img/paper-2000.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%">
-        <div data-slot style="position:absolute;left:150px;top:50%;transform:translateY(-50%)"></div>`,
+      w: 1920, h: 1080, cloneSelector: `[data-shot="hero"]`, cloneWidth: 1120,
+      html: `<img src="${README_BG}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%">
+        <div data-slot style="position:absolute;left:130px;top:120px"></div>
+        <div data-slot2 style="position:absolute;left:820px;top:430px"></div>`,
     });
+    await page.evaluate(() => {
+      const src = document.querySelector('[data-shot="token"]');
+      const clone = src.cloneNode(true);
+      clone.style.width = "760px";
+      clone.removeAttribute("hidden");
+      document.querySelector("#__stage [data-slot2]").appendChild(clone);
+      document.querySelector('#__stage [data-slot2] .feature-panel, #__stage [data-slot2]')?.removeAttribute?.("hidden");
+    });
+    await page.waitForTimeout(200);
     await page.waitForFunction(() => [...document.querySelectorAll("#__stage img")].every((i) => i.complete));
     await save(loc, "../docs/assets/readme-hero.png", 1920, 1080, { photo: true });
   }
@@ -107,13 +114,13 @@ async function sealDefs(page) {
   {
     const loc = await stage(page, {
       w: 1280, h: 640,
-      html: `${defs}<div style="position:absolute;inset:0;background:#F8F7F4"></div>${SLAB("76%")}${SEAL("width:560px;right:-200px;top:-120px;opacity:.08")}
+      html: `<div style="position:absolute;inset:0;background:#F3EEE4"></div>${SLAB("76%")}
         <div style="position:absolute;left:88px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:48px">
           <img src="/brand/app-icon-512.png" width="300" height="300" style="width:300px;height:300px;margin:-26px">
-          <div style="color:#20223A;font-family:var(--font-sans)">
-            <div style="font-family:var(--font-display);font-size:108px;line-height:1;font-weight:460;letter-spacing:-.02em">Semna<span style="color:#D84329">.</span></div>
-            <div style="font-size:32px;line-height:1.3;margin-top:22px;max-width:560px;color:#20223A">Sign with your USB token on the Mac. Native on Apple Silicon, free and open source.</div>
-            <div style="font-size:26px;margin-top:26px;color:#23287A;font-weight:600">semna.md</div>
+          <div style="color:#1D1B1B;font-family:var(--font-sans)">
+            <div style="font-family:var(--font-display);font-size:108px;line-height:1;font-weight:460;letter-spacing:-.02em">Semna${ROMB(16)}</div>
+            <div style="font-size:32px;line-height:1.3;margin-top:22px;max-width:560px;color:#1D1B1B">Sign with your USB token on the Mac. Native on Apple Silicon, free and open source.</div>
+            <div style="font-size:26px;margin-top:26px;color:#A3262A;font-weight:600">semna.md</div>
           </div>
         </div>`,
     });
@@ -127,16 +134,14 @@ async function sealDefs(page) {
 for (const [locale, path] of [["ro", "/"], ["ru", "/ru"], ["en", "/en"]]) {
   const page = await ctx.newPage();
   await page.goto(base + path, { waitUntil: "networkidle" });
-  const ring = await sealDefs(page);
   const title = await page.evaluate(() => document.querySelector("#hero-title .ink")?.textContent || "Semna");
-  const defs = `<svg width="0" height="0" style="position:absolute"><defs><path id="__seal" d="${ring}" fill="#F8F5EF"/></defs></svg>`;
   const loc = await stage(page, {
     w: 1200, h: 630, cloneSelector: `[data-shot="hero"]`, cloneWidth: 760,
-    html: `${defs}<div style="position:absolute;inset:0;background:#F8F7F4"></div>${SLAB("62%")}${SEAL("width:520px;right:-150px;top:-140px;opacity:.07")}
-      <div style="position:absolute;left:72px;top:64px;width:530px;font-family:var(--font-sans);color:#20223A">
-        <div style="display:flex;align-items:center;gap:14px"><img src="/brand/mark.svg" width="52" height="52"><span style="font-family:var(--font-display);font-size:40px;font-weight:500">Semna</span></div>
-        <div style="font-family:var(--font-display);font-size:56px;line-height:1.05;font-weight:450;letter-spacing:-.02em;margin-top:48px">${title}<span style="color:#D84329">.</span></div>
-        <div style="font-size:24px;color:#565A75;margin-top:28px;font-weight:600">semna.md</div>
+    html: `<div style="position:absolute;inset:0;background:#F3EEE4"></div>${SLAB("62%")}
+      <div style="position:absolute;left:72px;top:64px;width:530px;font-family:var(--font-sans);color:#1D1B1B">
+        <div style="display:flex;align-items:center;gap:14px"><img src="/brand/mark-tile.svg" width="52" height="52"><span style="font-family:var(--font-display);font-size:40px;font-weight:500">Semna</span></div>
+        <div style="font-family:var(--font-display);font-size:56px;line-height:1.05;font-weight:450;letter-spacing:-.02em;margin-top:48px">${title}${ROMB(10)}</div>
+        <div style="font-size:24px;color:#A3262A;margin-top:28px;font-weight:600">semna.md</div>
       </div>
       <div data-slot style="position:absolute;left:640px;top:120px"></div>`,
   });

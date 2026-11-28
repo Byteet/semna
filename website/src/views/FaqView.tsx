@@ -26,7 +26,7 @@ export function FaqView({ locale }: { locale: Locale }) {
             <ol>{f.groups.map((g) => <li key={g.id}><a href={`#${g.id}`}>{g.title}</a></li>)}</ol>
           </nav>
         </aside>
-        <div className="prose">
+        <div className="prose faq-list">
           {f.groups.map((g) => (
             <section key={g.id} className="qa" style={{ marginTop: 0, marginBottom: 56 }} aria-labelledby={g.id}>
               <h2 id={g.id}>{g.title}</h2>

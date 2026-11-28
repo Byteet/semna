@@ -4,7 +4,7 @@ import { SITE } from "@/config/site";
 import { getDict } from "@/i18n";
 import { href } from "@/i18n/routes";
 import { LangSwitch, type Alternates } from "./LangSwitch";
-import { Mark, Seal } from "./Mark";
+import { Mark, Watermark } from "./Mark";
 
 export function Footer({ locale, alternates }: { locale: Locale; alternates: Alternates }) {
   const t = getDict(locale);
@@ -45,12 +45,13 @@ export function Footer({ locale, alternates }: { locale: Locale; alternates: Alt
   ];
   return (
     <footer className="site-footer">
-      <Seal className="seal" />
+      <span className="stitch-band" aria-hidden="true" />
+      <Watermark className="seal" />
       <div className="wrap">
         <div className="footer-top">
           <div className="footer-brand">
             <Link className="brand" href={href(locale, "home")} aria-label={t.nav.home}>
-              <Mark className="brand-mark" tone="cream" />
+              <Mark className="brand-mark" />
               <span className="brand-name">Semna</span>
             </Link>
             <p>{t.footer.tagline}</p>

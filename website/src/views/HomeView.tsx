@@ -11,7 +11,7 @@ import { Download } from "@/components/Download";
 import { FeatureShowcase } from "@/components/FeatureShowcase";
 import { InView } from "@/components/InView";
 import { Inline, nb } from "@/components/Inline";
-import { Seal } from "@/components/Mark";
+import { Watermark } from "@/components/Mark";
 import { SCREENS, SignPdfScreen, type ScreenId } from "@/components/app/screens";
 
 const TEASER = ["free", "which-tokens", "legal-validity", "data-storage"];
@@ -43,7 +43,7 @@ export function HomeView({ locale }: { locale: Locale }) {
           </div>
           <div className="hero-stage">
             <div className="hero-slab" aria-hidden="true">
-              <Seal className="seal" />
+              <Watermark className="seal" />
             </div>
             <div className="hero-window">
               <SignPdfScreen ui={t.ui} id="hero" />
@@ -59,7 +59,7 @@ export function HomeView({ locale }: { locale: Locale }) {
           </div>
           <InView as="ol" className="steps">
             <svg className="steps-stroke" viewBox="0 0 800 80" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M0 40 C 90 4, 170 4, 230 34 S 330 76, 400 40 S 520 2, 600 30 S 730 70, 800 40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" pathLength={1} />
+              <path d="M0 40 H800" fill="none" stroke="currentColor" strokeWidth="2" pathLength={1} />
             </svg>
             {h.steps.items.map((s, i) => {
               const Icon = stepIcons[i];
@@ -112,8 +112,8 @@ export function HomeView({ locale }: { locale: Locale }) {
       <section className="band band-ink" aria-labelledby="privacy-title">
         <div className="bg" aria-hidden="true">
           <picture>
-            <source type="image/avif" srcSet="/img/indigo-800.avif 800w, /img/indigo-1200.avif 1200w, /img/indigo-2000.avif 2000w" sizes="100vw" />
-            <img src="/img/indigo-1200.webp" srcSet="/img/indigo-800.webp 800w, /img/indigo-1200.webp 1200w, /img/indigo-2000.webp 2000w" sizes="100vw" alt="" loading="lazy" decoding="async" width={2000} height={1131} />
+            <source type="image/avif" srcSet="/img/ie-charcoal-800.avif 800w, /img/ie-charcoal-1200.avif 1200w, /img/ie-charcoal-2000.avif 2000w" sizes="100vw" />
+            <img src="/img/ie-charcoal-1200.webp" srcSet="/img/ie-charcoal-800.webp 800w, /img/ie-charcoal-1200.webp 1200w, /img/ie-charcoal-2000.webp 2000w" sizes="100vw" alt="" loading="lazy" decoding="async" width={2000} height={1131} />
           </picture>
         </div>
         <div className="wrap">
@@ -171,8 +171,8 @@ export function HomeView({ locale }: { locale: Locale }) {
       <section className="band band-photo" aria-labelledby="platforms-title">
         <div className="bg" aria-hidden="true">
           <picture>
-            <source type="image/avif" srcSet="/img/paper-800.avif 800w, /img/paper-1200.avif 1200w, /img/paper-2000.avif 2000w" sizes="100vw" />
-            <img src="/img/paper-1200.webp" srcSet="/img/paper-800.webp 800w, /img/paper-1200.webp 1200w, /img/paper-2000.webp 2000w" sizes="100vw" alt="" loading="lazy" decoding="async" width={2000} height={1131} />
+            <source type="image/avif" srcSet="/img/ie-linen-800.avif 800w, /img/ie-linen-1200.avif 1200w, /img/ie-linen-2000.avif 2000w" sizes="100vw" />
+            <img src="/img/ie-linen-1200.webp" srcSet="/img/ie-linen-800.webp 800w, /img/ie-linen-1200.webp 1200w, /img/ie-linen-2000.webp 2000w" sizes="100vw" alt="" loading="lazy" decoding="async" width={2000} height={1131} />
           </picture>
         </div>
         <div className="wrap">

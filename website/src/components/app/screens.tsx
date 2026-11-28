@@ -1,19 +1,11 @@
 import type { Dict } from "@/i18n";
-import { MARK } from "../brand/geometry";
+import { Mark } from "../Mark";
+import { ALTITA } from "../brand/geometry";
+import { Stitches } from "../brand/Stitches";
 import { Check, CircleCheck, FileText, Info, MousePointer2, Search } from "lucide-react";
 import { Window } from "./Window";
 
 type UI = Dict["ui"];
-
-function StampMark() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <path d={MARK.ring} fill="#23287A" />
-      <path className="w-ring" d={MARK.stroke} fill="none" stroke="#F8F5EF" strokeWidth={MARK.strokeWidth} strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
-      <circle className="w-dot" cx={MARK.dot.cx} cy={MARK.dot.cy} r={MARK.dot.r} fill="#FF7A5C" />
-    </svg>
-  );
-}
 
 function Toggle() {
   return <span className="w-toggle" />;
@@ -28,7 +20,6 @@ function Pdf({ ui, stamp = true }: { ui: UI; stamp?: boolean }) {
       )}
       {stamp && (
         <div className="w-stamp">
-          <StampMark />
           <small>{ui.stampTitle}</small>
           <strong>{ui.sampleName}</strong>
           <small>28.11.2026 14:32</small>
@@ -71,7 +62,6 @@ export function StampScreen({ ui, id }: { ui: UI; id?: string }) {
             w ? <div key={i} className="l" style={{ width: `${w}%` }} /> : <div key={i} style={{ height: "1.2em" }} />,
           )}
           <div className="w-stamp big">
-            <StampMark />
             <small>{ui.stampTitle}</small>
             <strong>{ui.sampleName}</strong>
             <small>{ui.reasonValue}, {ui.locationValue}</small>
@@ -124,7 +114,7 @@ export function SignFilesScreen({ ui, id }: { ui: UI; id?: string }) {
       <div className="w-card">
         <div className="w-row"><span className="w-label">{ui.format}</span><span className="w-seg"><span className="on">XAdES</span><span>CAdES</span></span></div>
         <div className="w-row"><span className="w-label">{ui.packaging}</span><span className="w-seg"><span className="on">{ui.detached}</span><span>{ui.embedded}</span></span></div>
-        <div className="w-row"><span>{ui.cosign}</span><span className="w-toggle" style={{ background: "#d4d3dc" }} /></div>
+        <div className="w-row"><span>{ui.cosign}</span><span className="w-toggle off" /></div>
       </div>
       <div style={{ display: "flex", justifyContent: "flex-end" }}><span className="w-btn">{ui.signButton}</span></div>
     </Window>
@@ -175,26 +165,41 @@ export function WebsitesScreen({ ui, id }: { ui: UI; id?: string }) {
       </div>
       <div className="w-card">
         <div className="w-row" style={{ marginBottom: "0.4em" }}><span className="w-strong">{ui.linkSites}</span></div>
-        <div className="w-row"><span>https://msign.gov.md</span><Check strokeWidth={2.4} style={{ width: "1.1em", color: "#1e7f4f" }} /></div>
+        <div className="w-row"><span>https://msign.gov.md</span><Check className="w-ok" strokeWidth={2.4} /></div>
       </div>
     </Window>
   );
 }
 
+/**
+ * The token card as the app draws it: charcoal cloth, an altiță band across it, the token glyph, and the
+ * validity sewn as a line of stitches (gold for the time left, red under 30 days, bare thread for time used).
+ */
+const VALID_STITCHES = 36;
+function validityLine(daysLeft: number, total = 365) {
+  const sewn = Math.max(1, Math.round((daysLeft / total) * VALID_STITCHES));
+  return [(daysLeft < 30 ? "R" : "G").repeat(sewn) + "F".repeat(VALID_STITCHES - sewn)];
+}
+
 export function TokenScreen({ ui, id }: { ui: UI; id?: string }) {
   return (
     <Window ui={ui} active="token" title={ui.tokenTitle} id={id}>
-      <div className="w-card">
-        <div className="w-cert">
-          <svg className="seal" viewBox="0 0 100 100" aria-hidden="true"><path d={MARK.ring} fill="#23287A" /><path d={MARK.stroke} fill="none" stroke="#F8F5EF" strokeWidth={MARK.strokeWidth} strokeLinecap="round" /><circle cx={MARK.dot.cx} cy={MARK.dot.cy} r={MARK.dot.r} fill="#FF7A5C" /></svg>
+      <div className="w-tcard">
+        <div className="w-tcard-head">
+          <span className="w-tcard-glyph"><Mark tone="glyph" detail /></span>
           <div>
             <h4>{ui.sampleName}</h4>
             <p>{ui.sampleCert}</p>
           </div>
         </div>
+        <Stitches grid={ALTITA} className="w-tcard-band" />
+        <div className="w-tcard-valid">
+          <span>{ui.validUntil} <b>12.03.2027</b></span>
+          <span className="w-tcard-left">{ui.daysLeft}</span>
+        </div>
+        <Stitches grid={validityLine(104)} className="w-tcard-line" colours={{ G: "#D9AE4A", R: "#E86E74", F: "rgba(243, 238, 228, 0.16)" }} />
       </div>
       <div className="w-card">
-        <div className="w-row"><span className="w-label">{ui.validUntil}</span><span><b>12.03.2027</b> <span className="w-chip good" style={{ marginLeft: "0.4em" }}>{ui.daysLeft}</span></span></div>
         <div className="w-row"><span className="w-label">{ui.usage}</span><span>{ui.usageSign}</span></div>
       </div>
       <div style={{ display: "flex", gap: "0.8em" }}>

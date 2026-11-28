@@ -10,30 +10,34 @@ extension Color {
             return NSColor(srgbRed: CGFloat(v >> 16 & 0xFF) / 255, green: CGFloat(v >> 8 & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
         })
     }
-    /// Sealing ink: the brand's deep indigo, lifted in dark mode so it stays readable.
-    static let ink = dynamic(light: 0x1B1F5C, dark: 0xA9B0FF)
-    static let inkFill = dynamic(light: 0x23287A, dark: 0x5A62E0)
-    /// Sealing wax: used sparingly, for the full stop in the mark and for primary emphasis.
-    static let wax = dynamic(light: 0xD84329, dark: 0xFF7558)
-    static let good = dynamic(light: 0x1E7F4F, dark: 0x4FD08F)
-    static let caution = dynamic(light: 0xA86A00, dark: 0xF2B84B)
-    static let danger = dynamic(light: 0xB8321E, dark: 0xFF7558)
-    static let hairline = dynamic(light: 0xE3E2EC, dark: 0x34354A)
-    static let canvas = dynamic(light: 0xF8F7F4, dark: 0x16171F)
-    static let panel = dynamic(light: 0xFFFFFF, dark: 0x1F2029)
-    static let sidebarFill = dynamic(light: 0xEFEEE9, dark: 0x1B1C25)
-    static let sidebarText = dynamic(light: 0x20223A, dark: 0xE9E9F2)
+    /// Charcoal thread: the brand ink, linen in dark mode (palette "Ie", see docs/brand.md).
+    static let ink = dynamic(light: 0x1D1B1B, dark: 0xEBE3D3)
+    /// Embroidery red: tint, selection and primary buttons. White text on it clears 4.5:1 in both modes.
+    static let inkFill = dynamic(light: 0xA3262A, dark: 0xB8343A)
+    /// Gold thread: used sparingly, for emphasis and drop targets (3:1 or more against its ground).
+    static let wax = dynamic(light: 0xA07416, dark: 0xD9AE4A)
+    static let good = dynamic(light: 0x2A7044, dark: 0x4FC488)
+    static let caution = dynamic(light: 0x9C4A08, dark: 0xF59E4B)
+    /// Plum, never the brand red, so an error never reads as decoration.
+    static let danger = dynamic(light: 0x9E1F63, dark: 0xF27DB5)
+    static let hairline = dynamic(light: 0xDDD4C4, dark: 0x3A3434)
+    static let canvas = dynamic(light: 0xF3EEE4, dark: 0x171515)
+    static let panel = dynamic(light: 0xFAF7F1, dark: 0x221F1F)
+    static let sidebarFill = dynamic(light: 0xEAE3D6, dark: 0x1D1B1B)
+    static let sidebarText = dynamic(light: 0x1D1B1B, dark: 0xF3EEE4)
 }
 
+/// The Semna mark as drawn in the app icon (same BrandMark geometry): the cross-stitched token on its
+/// charcoal tile. Below 40 pt it switches to the simplified token so it stays crisp.
 struct SemnaMark: View {
     var size: CGFloat = 28
+    var style: BrandMark.Style = .tile
     var body: some View {
         Canvas { ctx, s in
-            let r = CGRect(origin: .zero, size: s)
-            ctx.fill(Path(BrandMark.ring(in: r)).applying(.flip(height: s.height)), with: .color(.inkFill))
-            ctx.fill(Path(BrandMark.stroke(in: r)).applying(.flip(height: s.height)), with: .color(.white))
-            let d = BrandMark.dot(in: r)
-            ctx.fill(Path(ellipseIn: CGRect(x: d.minX, y: s.height - d.maxY, width: d.width, height: d.height)), with: .color(Color(red: 1, green: 0.48, blue: 0.36)))
+            // GraphicsContext is y-down, as BrandMark expects.
+            ctx.withCGContext { cg in
+                BrandMark.draw(in: cg, rect: CGRect(origin: .zero, size: s), style: style)
+            }
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

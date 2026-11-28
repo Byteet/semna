@@ -17,7 +17,7 @@ export function Shell({ locale, alternates, current, children }: { locale: Local
       <Header locale={locale} alternates={alternates} current={current} />
       <main id="main">{children}</main>
       <Footer locale={locale} alternates={alternates} />
-      <div className="curtain" aria-hidden="true"><Mark tone="cream" animated /></div>
+      <div className="curtain" aria-hidden="true"><Mark tone="glyph" detail animated /></div>
       <LangCurtain />
     </div>
   );
