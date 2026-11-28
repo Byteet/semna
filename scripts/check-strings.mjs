@@ -34,7 +34,7 @@ for (const [key, [en, ro, ru]] of keys) {
   }
 }
 
-const dynamic = ["nav.", "shred.", "activity.outcome.", "activity.reason."];
+const dynamic = ["nav.", "shred.", "activity.outcome.", "activity.reason.", "layout.step.", "layout.tool.", "layout.history.filter."];
 const used = new Set();
 for (const f of readdirSync(dir).filter((n) => n.endsWith(".swift"))) {
   if (f === "Strings.swift") continue;

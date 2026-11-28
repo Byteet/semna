@@ -2,6 +2,8 @@ import PDFKit
 import SemnaCore
 import SwiftUI
 
+/// Sign: the documents lie on the canvas as sheets of paper (or as the open PDF, where the stamp is placed), and
+/// the inspector holds the token, the format and options, the signing steps and the Sign button.
 struct SignView: View {
     enum Mode { case pdf, batch, files }
     enum FileFormat: Hashable { case pades, xades, cades }
@@ -35,6 +37,7 @@ struct SignView: View {
     @State private var stampRect: CGRect = .zero
     /// Certificates that have already signed the open PDF.
     @State private var existingSigners: [Certificate] = []
+    @State private var dropTargeted = false
 
     private var allPDF: Bool { !files.isEmpty && files.allSatisfy { $0.pathExtension.lowercased() == "pdf" } }
     private var mode: Mode {
@@ -46,26 +49,15 @@ struct SignView: View {
         if let algorithm, options.contains(algorithm) { return algorithm }
         return options.contains(model.preferredAlgorithm) ? model.preferredAlgorithm : .standard
     }
+    private var finished: Bool { result != nil || batchResults != nil }
 
     var body: some View {
-        Group {
-            if let batchResults {
-                BatchResultsPage(results: batchResults, note: batchNote) { reset() }
-            } else if let result {
-                SuccessPage(title: tr("sign.done"), url: result, note: resultNote) { reset() }
-            } else if files.isEmpty {
-                Page(title: tr("sign.title"), subtitle: tr("sign.subtitle")) {
-                    DropZone(symbol: "signature", hint: tr("sign.drop.hint"), allowsMultiple: true, onFiles: load)
-                    if let error { Notice(tone: .danger, text: error) }
-                }
-            } else {
-                HStack(spacing: 0) {
-                    preview
-                    Divider()
-                    inspector.frame(width: 340)
-                }
-                .background(Color.canvas)
-            }
+        Workbench {
+            canvas
+        } inspector: {
+            if finished { finishedInspector } else { inspector }
+        } footer: {
+            footer
         }
         .onAppear(perform: consumePending)
         .onChange(of: model.pendingFiles) { consumePending() }
@@ -82,6 +74,7 @@ struct SignView: View {
         let urls = model.takePendingFiles()
         if !urls.isEmpty { reset(); load(urls) }
         #if DEBUG
+        if ProcessInfo.processInfo.environment["SEMNA_NO_TSA"] != nil { useTimestamp = false }
         // Development: signs the opened files at once (with SEMNA_SAVE_TO standing in for the save panel).
         if !urls.isEmpty, ProcessInfo.processInfo.environment["SEMNA_AUTOSIGN"] != nil {
             Task { @MainActor in
@@ -120,35 +113,194 @@ struct SignView: View {
         files = urls
     }
 
+    /// More files dropped or chosen while some are already on the canvas.
+    private func add(_ urls: [URL]) {
+        let more = urls.filter { $0.isFileURL && !files.contains($0) }
+        guard !more.isEmpty else { return }
+        if finished { reset() }
+        if files.isEmpty { load(more); return }
+        files.append(contentsOf: more)
+        document = nil
+    }
+
+    private func remove(_ url: URL) {
+        files.removeAll { $0 == url }
+        if files.isEmpty { reset() } else if files.count == 1 { load(files) }
+    }
+
+    // MARK: Canvas
+
+    private var canvas: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            CanvasHeading(title: tr("sign.title"), subtitle: subtitle) {
+                if !files.isEmpty, !finished {
+                    HStack(spacing: 8) {
+                        Button(tr("layout.clear")) { reset() }
+                        Button {
+                            add(Panels.open(multiple: true))
+                        } label: { Label(tr("sign.addFiles"), systemImage: "plus") }
+                    }
+                    .glassButtonStyle()
+                    .controlSize(.regular)
+                }
+            }
+            canvasBody
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 22)
+        .padding(.bottom, 20)
+    }
+
+    private var subtitle: String? {
+        // Once signed, the verdict below says it all.
+        if finished { return nil }
+        if files.isEmpty { return tr("sign.subtitle") }
+        switch mode {
+        case .pdf: return tr("layout.sign.pdfSubtitle")
+        case .batch: return tr("sign.batch.subtitle", files.count)
+        case .files: return files.count > 1 ? tr("sign.files.subtitle") : tr("layout.sign.fileSubtitle")
+        }
+    }
+
     @ViewBuilder
-    private var preview: some View {
-        if let document, mode == .pdf {
-            StampPlacementView(document: document, content: stampContent, showStamp: visible, page: $stampPage, rect: $stampRect)
-                .ignoresSafeArea(edges: .top)
-        } else {
-            Page(title: tr("sign.files"), subtitle: mode == .batch ? tr("sign.batch.subtitle", files.count) : tr("sign.files.subtitle")) {
-                Card(padding: 0) {
-                    VStack(spacing: 0) {
-                        ForEach(files, id: \.self) { f in
-                            FileChip(url: f) {
-                                files.removeAll { $0 == f }
-                                if files.isEmpty { reset() } else if files.count == 1 { load(files) }
-                            }
-                            .padding(12)
-                            Divider()
-                        }
-                        Button(tr("sign.addFiles")) {
-                            let more = Panels.open(multiple: true).filter { !files.contains($0) }
-                            files.append(contentsOf: more)
-                            if document != nil, !more.isEmpty { document = nil }
-                        }
-                        .buttonStyle(.link)
-                        .padding(12)
+    private var canvasBody: some View {
+        if let batchResults {
+            batchResultSheets(batchResults)
+        } else if let result {
+            HStack(alignment: .top, spacing: 28) {
+                // The signed document itself, large, like the page just lifted off the token.
+                FileThumbnail(url: result, width: 210)
+                    .rotationEffect(.degrees(-1.2))
+                    .padding(.top, 6)
+                VStack(alignment: .leading, spacing: 14) {
+                    Verdict(symbol: "checkmark.seal.fill", color: .good, title: tr("sign.done"), detail: tr("layout.sign.signedSubtitle"), size: 24)
+                    FileSheet(url: result) {
+                        SheetStatus(text: tr("layout.sign.signedWith", chosen?.certificate.certificate.displayName ?? ""), symbol: "signature", tone: .good)
+                    }
+                    if let resultNote { Notice(tone: .caution, text: resultNote) }
+                }
+                .frame(maxWidth: 520, alignment: .leading)
+                Spacer(minLength: 0)
+            }
+        } else if files.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                if model.tokens.isEmpty {
+                    FileDropSurface(title: tr("token.empty.title"), message: tr("layout.sign.connectBody"), buttonTitle: tr("layout.chooseFiles"), allowsMultiple: true, showsToken: true, onFiles: load) {
+                        CheckDriversButton()
+                    }
+                } else {
+                    FileDropSurface(title: tr("layout.sign.dropTitle"), message: tr("layout.sign.dropBody"), buttonTitle: tr("layout.chooseFiles"), allowsMultiple: true, onFiles: load)
+                }
+                if let error { Notice(tone: .danger, text: error) }
+            }
+        } else if let document, mode == .pdf, let file = files.first {
+            // The page at its own proportions, left-aligned like a sheet on the table, with the file's own sheet
+            // beside it. Further pages scroll up underneath.
+            HStack(alignment: .top, spacing: 20) {
+                StampPlacementView(document: document, content: stampContent, showStamp: visible, page: $stampPage, rect: $stampRect)
+                    .aspectRatio(pageAspect(document), contentMode: .fit)
+                    .overlay(Rectangle().strokeBorder(Color.hairline))
+                    .shadow(color: Brand.cardShadow.opacity(0.12), radius: 3, y: 2)
+                    .accessibilityLabel(tr("layout.sign.preview"))
+                    .layoutPriority(1)
+                VStack(alignment: .leading, spacing: 12) {
+                    FileSheet(url: file, onRemove: { reset() }) { stampStatus(for: file) }
+                    if document.pageCount > 1 {
+                        Hint(tr("layout.sign.pages", document.pageCount))
                     }
                 }
+                .frame(minWidth: 220, maxWidth: 380, alignment: .topLeading)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .dropDestination(for: URL.self) { urls, _ in add(urls); return true }
+        } else {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    ForEach(files, id: \.self) { f in
+                        FileSheet(url: f, onRemove: { remove(f) }) { stampStatus(for: f) }
+                    }
+                    if let existingSignature {
+                        FileSheet(url: existingSignature, onRemove: { self.existingSignature = nil }) {
+                            SheetStatus(text: tr("sign.cosign"), symbol: "signature")
+                        }
+                    }
+                }
+                .padding(.bottom, 8)
+            }
+            .scrollContentBackground(.hidden)
+            .overlay(alignment: .top) {
+                // A floating hint while files are dragged over the sheets.
+                if dropTargeted {
+                    Label(tr("layout.drop.add"), systemImage: "plus.circle.fill")
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(Color.ink)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 9)
+                        .floatingGlass(in: Capsule(), tint: Color.wax.opacity(0.25))
+                        .padding(.top, 10)
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: dropTargeted)
+            .dropDestination(for: URL.self) { urls, _ in add(urls); return true } isTargeted: { dropTargeted = $0 }
+        }
+    }
+
+    private func pageAspect(_ document: PDFDocument) -> CGFloat {
+        guard let b = document.page(at: 0)?.bounds(for: .mediaBox), b.height > 0 else { return 0.707 }
+        let rotated = (document.page(at: 0)?.rotation ?? 0) % 180 != 0
+        return rotated ? b.height / b.width : b.width / b.height
+    }
+
+    /// What will happen to a file, in one line on its sheet.
+    @ViewBuilder
+    private func stampStatus(for file: URL) -> some View {
+        switch mode {
+        case .pdf:
+            if visible {
+                SheetStatus(text: tr("layout.sheet.stampPage", stampPage + 1), symbol: "seal")
+            } else {
+                SheetStatus(text: tr("layout.sheet.noStamp"), symbol: "eye.slash")
+            }
+        case .batch:
+            SheetStatus(text: visible ? tr("sign.batch.stampHint") : tr("layout.sheet.noStamp"), symbol: visible ? "seal" : "eye.slash")
+        case .files:
+            if files.count > 1 {
+                SheetStatus(text: tr("layout.sheet.together"), symbol: "link")
+            } else if activeFormat == .cades {
+                SheetStatus(text: cadesPackaging == .detached ? tr("layout.sheet.detached", "p7s") : tr("layout.sheet.embedded", "p7m"), symbol: "doc.badge.plus")
+            } else {
+                SheetStatus(text: packaging == .detached ? tr("layout.sheet.detached", "xml") : tr("layout.sheet.embedded", "xml"), symbol: "doc.badge.plus")
             }
         }
     }
+
+    private func batchResultSheets(_ results: [PDFBatch.Result]) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Verdict(symbol: results.allSatisfy { $0.error == nil } ? "checkmark.seal.fill" : "exclamationmark.triangle.fill",
+                    color: results.allSatisfy { $0.error == nil } ? .good : .caution,
+                    title: tr("sign.batch.done.title"),
+                    detail: tr("sign.batch.done.subtitle", results.filter { $0.error == nil }.count, results.count))
+            if let batchNote { Notice(tone: .caution, text: batchNote) }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    ForEach(results) { r in
+                        FileSheet(url: r.output ?? r.input) {
+                            if let e = r.error {
+                                SheetStatus(text: e, symbol: "xmark.octagon.fill", tone: .danger)
+                            } else {
+                                SheetStatus(text: tr("sign.done"), symbol: "checkmark.seal.fill", tone: .good)
+                            }
+                        }
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+        }
+    }
+
+    // MARK: Inspector
 
     private var chosen: (token: TokenSnapshot, certificate: TokenCertificate)? {
         let all = model.signingCertificates
@@ -159,67 +311,98 @@ struct SignView: View {
         StampContent.make(certificate: chosen?.certificate.certificate, reason: reason, location: location)
     }
 
+    @ViewBuilder
     private var inspector: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if mode == .pdf, let f = files.first { FileChip(url: f) }
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel(text: tr("common.certificate"))
-                    certificatePicker
-                }
-                Divider()
+        InspectorSection(title: tr("common.certificate")) { certificateArea }
+        if files.isEmpty {
+            InspectorSection(divider: false) {
+                Hint(tr("layout.sign.noFiles"))
+            }
+        } else {
+            InspectorSection(title: tr("sign.format")) {
                 if allPDF && files.count > 1 {
-                    Picker("", selection: $combineBatch) {
+                    Picker(tr("layout.sign.batchMode"), selection: $combineBatch) {
                         Text(tr("sign.batch.separate")).tag(false)
                         Text(tr("sign.batch.combined")).tag(true)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
                 }
-                if singlePDF, let mine = chosen?.certificate.certificate, existingSigners.contains(mine) {
-                    Notice(tone: .caution, text: tr("sign.alreadySigned"))
-                }
                 if singlePDF { pdfFormatPicker }
-                if mode == .files { fileOptions } else { pdfOptions }
-                algorithmPicker
-                Toggle(isOn: $useTimestamp) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(tr("sign.timestamp"))
-                        Text(tr("sign.timestamp.hint")).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
+                if mode == .files { fileOptions }
+                if mode == .batch { Hint(tr("layout.sign.batchHint")) }
+            }
+            InspectorSection(title: tr("layout.section.time")) {
+                OptionToggle(title: tr("sign.timestamp"), hint: tr("sign.timestamp.hint"), isOn: $useTimestamp)
                 if useTimestamp, mode != .files {
-                    Toggle(isOn: $longTerm) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(tr("sign.longTerm"))
-                            Text(tr("sign.longTerm.hint")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
+                    OptionToggle(title: tr("sign.longTerm"), hint: tr("sign.longTerm.hint"), isOn: $longTerm)
                 }
                 if useTimestamp, mode == .files, activeFormat == .xades {
-                    Toggle(isOn: $completeReferences) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(tr("sign.complete"))
-                            Text(tr("sign.complete.hint")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-                if let error { Notice(tone: .danger, text: error) }
-                HStack {
-                    Button(tr("common.chooseAnother")) { reset() }.buttonStyle(.bordered)
-                    Spacer()
-                    Button(action: sign) {
-                        Label(mode == .batch ? tr("sign.batch.button", files.count) : tr("sign.button"), systemImage: "signature").padding(.horizontal, 6)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .disabled(chosen == nil)
-                    .keyboardShortcut(.defaultAction)
+                    OptionToggle(title: tr("sign.complete"), hint: tr("sign.complete.hint"), isOn: $completeReferences)
                 }
             }
-            .padding(20)
+            if mode != .files {
+                InspectorSection(title: tr("layout.section.stamp")) {
+                    OptionToggle(title: tr("sign.visible"), hint: mode == .batch ? tr("sign.batch.stampHint") : tr("sign.visible.hint"), isOn: $visible)
+                    LabeledField(label: tr("sign.reason"), text: $reason)
+                    LabeledField(label: tr("sign.location"), text: $location)
+                }
+            }
+            InspectorSection(title: tr("sign.algorithm"), divider: error != nil || alreadySigned) { algorithmPicker }
+            if alreadySigned { InspectorSection(divider: error != nil) { Notice(tone: .caution, text: tr("sign.alreadySigned")) } }
+            if let error { InspectorSection(divider: false) { Notice(tone: .danger, text: error) } }
         }
-        .background(Color.panel)
+    }
+
+    private var alreadySigned: Bool {
+        guard singlePDF, let mine = chosen?.certificate.certificate else { return false }
+        return existingSigners.contains(mine)
+    }
+
+    @ViewBuilder
+    private var finishedInspector: some View {
+        if let chosen {
+            InspectorSection(title: tr("common.certificate")) { TokenSummary(token: chosen.token, certificate: chosen.certificate.certificate) }
+        }
+        InspectorSection(title: tr("layout.sign.saved"), divider: false) {
+            if let result {
+                LabeledRow(label: tr("layout.file"), value: result.lastPathComponent, labelWidth: 80)
+                LabeledRow(label: tr("layout.sign.folder"), value: (result.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath, labelWidth: 80, lines: 2)
+            } else if let batchResults {
+                LabeledRow(label: tr("sign.done"), value: "\(batchResults.filter { $0.error == nil }.count) / \(batchResults.count)", labelWidth: 80)
+            }
+            if let folder = SignedCopyFolder.current {
+                Hint(tr("layout.sign.copyIn", folder.lastPathComponent))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        SigningSteps(steps: plannedSteps, current: model.signStep, finished: finished, file: model.signFile, progress: model.signProgress)
+        if finished {
+            let outputs = result.map { [$0] } ?? (batchResults ?? []).compactMap(\.output)
+            PrimaryAction(title: tr("sign.another"), symbol: "plus") { reset() }
+            HStack(spacing: 8) {
+                SecondaryAction(title: tr("common.reveal")) { NSWorkspace.shared.activateFileViewerSelecting(outputs) }
+                    .disabled(outputs.isEmpty)
+                if let result {
+                    SecondaryAction(title: tr("nav.verify")) { model.verify(result) }
+                }
+            }
+        } else {
+            PrimaryAction(title: mode == .batch ? tr("sign.batch.button", files.count) : tr("sign.button"), symbol: "signature", action: sign)
+                .disabled(chosen == nil || files.isEmpty || model.pinRequest != nil)
+        }
+    }
+
+    /// The steps this signature will go through, for the list above the Sign button.
+    private var plannedSteps: [SigningStep] {
+        var steps: [SigningStep] = [.connecting, .checkingPIN, .signing]
+        if useTimestamp { steps.append(.timestamp) }
+        if useTimestamp, (mode != .files && longTerm) || (mode == .files && activeFormat == .xades && completeReferences) { steps.append(.longTerm) }
+        steps.append(.saving)
+        return steps
     }
 
     private var singlePDF: Bool { files.count == 1 && document != nil }
@@ -227,110 +410,85 @@ struct SignView: View {
 
     private var pdfFormatPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: tr("sign.format"))
-            Picker("", selection: $pdfFormat) {
+            Picker(tr("sign.format"), selection: $pdfFormat) {
                 Text("PAdES").tag(FileFormat.pades)
                 Text("XAdES").tag(FileFormat.xades)
                 Text("CAdES").tag(FileFormat.cades)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            Text(pdfFormat == .pades ? tr("sign.format.pades") : (pdfFormat == .xades ? tr("sign.format.xades") : tr("sign.format.cades")))
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Hint(pdfFormat == .pades ? tr("sign.format.pades") : (pdfFormat == .xades ? tr("sign.format.xades") : tr("sign.format.cades")))
         }
     }
 
     private var algorithmPicker: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SectionLabel(text: tr("sign.algorithm"))
-            Picker("", selection: Binding(get: { effectiveAlgorithm }, set: { algorithm = $0 })) {
+            Picker(tr("sign.algorithm"), selection: Binding(get: { effectiveAlgorithm }, set: { algorithm = $0 })) {
                 ForEach(SignatureAlgorithm.available(pss: chosen?.token.supportsPSS ?? false)) { a in
                     Text(a == .standard ? tr("sign.algorithm.recommended", a.name) : a.name).tag(a)
                 }
             }
+            .pickerStyle(.menu)
             .labelsHidden()
             if effectiveAlgorithm != .standard {
-                Text(tr("sign.algorithm.caution")).font(.caption).foregroundStyle(Color.caution).fixedSize(horizontal: false, vertical: true)
+                Hint(tr("sign.algorithm.caution"), tone: .caution)
             }
         }
     }
 
     @ViewBuilder
-    private var certificatePicker: some View {
+    private var certificateArea: some View {
         let certs = model.signingCertificates
         if model.tokens.isEmpty {
-            Notice(tone: .info, text: tr("sign.needToken"))
+            TokenConnectState(compact: true)
         } else if certs.isEmpty {
             Notice(tone: .caution, text: tr("sign.noSigningCert"))
-        } else if certs.count == 1, let only = certs.first {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(only.certificate.certificate.displayName).font(.body.weight(.medium))
-                Text(only.certificate.certificate.issuer.commonName ?? "").font(.caption).foregroundStyle(.secondary)
-            }
-        } else {
-            Picker("", selection: Binding(get: { chosen?.certificate.id }, set: { selectedCert = $0 })) {
-                ForEach(certs, id: \.certificate.id) { c in
-                    Text(c.certificate.certificate.displayName).tag(Optional(c.certificate.id))
+        } else if let chosen {
+            TokenSummary(token: chosen.token, certificate: chosen.certificate.certificate)
+            if certs.count > 1 {
+                Picker(tr("common.certificate"), selection: Binding(get: { chosen.certificate.id }, set: { selectedCert = $0 })) {
+                    ForEach(certs, id: \.certificate.id) { c in
+                        Text(c.certificate.certificate.displayName).tag(c.certificate.id)
+                    }
                 }
-            }
-            .labelsHidden()
-        }
-    }
-
-    private var pdfOptions: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Toggle(isOn: $visible) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tr("sign.visible"))
-                    Text(mode == .batch ? tr("sign.batch.stampHint") : tr("sign.visible.hint")).font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(tr("sign.reason")).font(.caption).foregroundStyle(.secondary)
-                TextField("", text: $reason).textFieldStyle(.roundedBorder)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(tr("sign.location")).font(.caption).foregroundStyle(.secondary)
-                TextField("", text: $location).textFieldStyle(.roundedBorder)
+                .pickerStyle(.menu)
+                .labelsHidden()
             }
         }
     }
 
     private var fileOptions: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             if !singlePDF {
-                SectionLabel(text: tr("sign.format"))
-                Picker("", selection: Binding(get: { files.count > 1 ? .xades : fileFormat }, set: { fileFormat = $0 })) {
+                Picker(tr("sign.format"), selection: Binding(get: { files.count > 1 ? .xades : fileFormat }, set: { fileFormat = $0 })) {
                     Text("XAdES").tag(FileFormat.xades)
                     Text("CAdES").tag(FileFormat.cades)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .disabled(files.count > 1)
-                Text(files.count > 1 ? tr("sign.format.multi") : (fileFormat == .xades ? tr("sign.format.xades") : tr("sign.format.cades")))
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Hint(files.count > 1 ? tr("sign.format.multi") : (fileFormat == .xades ? tr("sign.format.xades") : tr("sign.format.cades")))
             }
-            SectionLabel(text: tr("sign.packaging"))
+            Text(tr("sign.packaging")).font(.callout.weight(.medium)).foregroundStyle(Color.ink).padding(.top, 4)
             if activeFormat == .cades {
-                Picker("", selection: $cadesPackaging) {
+                Picker(tr("sign.packaging"), selection: $cadesPackaging) {
                     Text(tr("sign.detached")).tag(CAdES.Packaging.detached)
                     Text(tr("sign.embedded")).tag(CAdES.Packaging.attached)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                Text(cadesPackaging == .detached ? tr("sign.detached.hint") : tr("sign.embedded.hint")).font(.caption).foregroundStyle(.secondary)
+                Hint(cadesPackaging == .detached ? tr("sign.detached.hint") : tr("sign.embedded.hint"))
             } else {
-                Picker("", selection: $packaging) {
+                Picker(tr("sign.packaging"), selection: $packaging) {
                     Text(tr("sign.detached")).tag(XAdES.Packaging.detached)
                     Text(tr("sign.embedded")).tag(XAdES.Packaging.embedded)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                Text(packaging == .detached ? tr("sign.detached.hint") : tr("sign.embedded.hint")).font(.caption).foregroundStyle(.secondary)
-                Toggle(tr("sign.cosign"), isOn: Binding(get: { existingSignature != nil }, set: { on in
+                Hint(packaging == .detached ? tr("sign.detached.hint") : tr("sign.embedded.hint"))
+                OptionToggle(title: tr("sign.cosign"), isOn: Binding(get: { existingSignature != nil }, set: { on in
                     existingSignature = on ? Panels.open().first : nil
                 }))
-                if let existingSignature { FileChip(url: existingSignature) }
             }
         }
     }
@@ -461,61 +619,15 @@ struct SignView: View {
     }
 }
 
-struct BatchResultsPage: View {
-    let results: [PDFBatch.Result]
-    var note: String? = nil
-    let onAnother: () -> Void
-    private var signed: Int { results.filter { $0.error == nil }.count }
+/// A text field with its label above it, as the inspector lays out fields.
+struct LabeledField: View {
+    let label: String
+    @Binding var text: String
     var body: some View {
-        Page(title: tr("sign.batch.done.title"), subtitle: tr("sign.batch.done.subtitle", signed, results.count)) {
-            if let note { Notice(tone: .caution, text: note) }
-            Card(padding: 0) {
-                VStack(spacing: 0) {
-                    ForEach(results) { r in
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Image(systemName: r.error == nil ? "checkmark.circle.fill" : "xmark.octagon.fill")
-                                .foregroundStyle(r.error == nil ? Color.good : Color.danger)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(r.input.lastPathComponent).lineLimit(1).truncationMode(.middle)
-                                Text(r.output?.lastPathComponent ?? r.error ?? "").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                            }
-                            Spacer()
-                        }
-                        .padding(12)
-                        Divider()
-                    }
-                }
-            }
-            HStack {
-                if let first = results.first(where: { $0.output != nil })?.output {
-                    Button(tr("common.reveal")) { NSWorkspace.shared.activateFileViewerSelecting(results.compactMap(\.output).isEmpty ? [first] : results.compactMap(\.output)) }
-                }
-                Button(tr("sign.another"), action: onAnother).buttonStyle(.borderedProminent)
-            }
-            .controlSize(.large)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.caption).foregroundStyle(Color.wool)
+            TextField(label, text: $text).textFieldStyle(.roundedBorder).labelsHidden()
         }
-    }
-}
-
-struct SuccessPage: View {
-    let title: String
-    let url: URL
-    var note: String? = nil
-    let onAnother: () -> Void
-    var body: some View {
-        VStack(spacing: 18) {
-            SemnaMark(size: 72)
-            Text(title).font(.system(size: 30, weight: .medium, design: .serif))
-            Text(tr("sign.savedAs", url.lastPathComponent)).foregroundStyle(.secondary)
-            if let note { Notice(tone: .caution, text: note).frame(maxWidth: 480) }
-            HStack {
-                Button(tr("common.reveal")) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-                Button(tr("sign.another"), action: onAnother).buttonStyle(.borderedProminent)
-            }
-            .controlSize(.large)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.canvas)
     }
 }
 
@@ -526,16 +638,18 @@ struct StampPlacementView: NSViewRepresentable {
     let showStamp: Bool
     @Binding var page: Int
     @Binding var rect: CGRect
+    /// Read so the view updates, and repaints its cloth, when the appearance changes.
+    @Environment(\.colorScheme) private var colorScheme
 
     func makeNSView(context: Context) -> PlacementPDFView {
         let view = PlacementPDFView()
+        // Before the document, which is when PDFKit sets up the area around the pages.
+        view.backgroundColor = Self.cloth(NSApp.effectiveAppearance)
+        view.displaysPageBreaks = true
+        view.pageBreakMargins = NSEdgeInsets(top: 0, left: 0, bottom: 8, right: 0)
+        view.displayMode = .singlePageContinuous
         view.document = document
         view.autoScales = true
-        view.displayMode = .singlePageContinuous
-        view.displaysPageBreaks = true
-        view.backgroundColor = NSColor(name: nil) { a in
-            a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(white: 0.1, alpha: 1) : NSColor(white: 0.9, alpha: 1)
-        }
         view.onMove = { index, r in
             DispatchQueue.main.async {
                 page = index
@@ -545,7 +659,36 @@ struct StampPlacementView: NSViewRepresentable {
         return view
     }
 
+    /// The inspector's linen, so the page lies on the same cloth as everything else. A fixed colour per
+    /// appearance, because PDFView does not resolve dynamic colours for its background.
+    static func cloth(_ appearance: NSAppearance) -> NSColor {
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(srgbRed: 0x1D / 255, green: 0x1B / 255, blue: 0x1B / 255, alpha: 1)
+            : NSColor(srgbRed: 0xEA / 255, green: 0xE3 / 255, blue: 0xD6 / 255, alpha: 1)
+    }
+
     func updateNSView(_ view: PlacementPDFView, context: Context) {
+        let cloth = Self.cloth(view.effectiveAppearance)
+        if view.backgroundColor != cloth { view.backgroundColor = cloth }
+        // Recent PDFKit paints its own scroll view, so the cloth goes there too.
+        for case let scroll as NSScrollView in view.subviews {
+            scroll.backgroundColor = cloth
+            scroll.drawsBackground = true
+            scroll.contentView.backgroundColor = cloth
+            scroll.contentView.drawsBackground = true
+            scroll.documentView?.wantsLayer = true
+            scroll.documentView?.layer?.backgroundColor = cloth.cgColor
+        }
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["SEMNA_PRINT_PDFVIEW"] != nil {
+            func dump(_ v: NSView, _ d: Int) {
+                let bg = (v as? NSScrollView)?.backgroundColor.description ?? (v.layer?.backgroundColor.map { "\($0)" } ?? "-")
+                fputs(String(repeating: "  ", count: d) + "\(type(of: v)) bg=\(bg)\n", stderr)
+                v.subviews.forEach { dump($0, d + 1) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { dump(view, 0) }
+        }
+        #endif
         view.syncStamp(content: showStamp ? content : nil, page: page, rect: rect)
     }
 }

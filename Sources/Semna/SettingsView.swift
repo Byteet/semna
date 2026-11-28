@@ -1,13 +1,20 @@
 import SemnaCore
 import SwiftUI
 
+/// The Settings tabs. The chosen one is kept, so "Check drivers" can open Settings straight on Drivers.
+enum SettingsTab: String {
+    case general, signing, pins, drivers
+    static let key = "settingsTab"
+}
+
 struct SettingsView: View {
+    @AppStorage(SettingsTab.key) private var tab = SettingsTab.general.rawValue
     var body: some View {
-        TabView {
-            GeneralSettings().tabItem { Label(tr("settings.general"), systemImage: "gearshape") }
-            SigningSettings().tabItem { Label(tr("settings.signing"), systemImage: "signature") }
-            SavedPINSettings().tabItem { Label(tr("savedPins.tab"), systemImage: "touchid") }
-            DriverSettings().tabItem { Label(tr("settings.drivers"), systemImage: "cpu") }
+        TabView(selection: $tab) {
+            GeneralSettings().tabItem { Label(tr("settings.general"), systemImage: "gearshape") }.tag(SettingsTab.general.rawValue)
+            SigningSettings().tabItem { Label(tr("settings.signing"), systemImage: "signature") }.tag(SettingsTab.signing.rawValue)
+            SavedPINSettings().tabItem { Label(tr("savedPins.tab"), systemImage: "touchid") }.tag(SettingsTab.pins.rawValue)
+            DriverSettings().tabItem { Label(tr("settings.drivers"), systemImage: "cpu") }.tag(SettingsTab.drivers.rawValue)
         }
         .frame(width: 620)
         .tint(.inkFill)

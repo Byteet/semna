@@ -62,11 +62,10 @@ enum WebsiteStampPlacement {
     }
 }
 
-/// The setting, shown on the Websites page beside the other website options.
-struct WebsiteStampSetting: View {
+/// The setting, in the Websites inspector beside the other website options.
+struct WebsiteStampToggle: View {
     @AppStorage("websiteStamp") private var enabled = false
     var body: some View {
-        Toggle(tr("webstamp.toggle"), isOn: $enabled)
-        Text(tr("webstamp.hint")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        OptionToggle(title: tr("webstamp.toggle"), hint: tr("webstamp.hint"), isOn: $enabled)
     }
 }

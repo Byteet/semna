@@ -12,55 +12,72 @@ struct ShredView: View {
     @State private var deleted: String?
 
     var body: some View {
-        Page(title: tr("shred.title"), subtitle: tr("shred.subtitle")) {
-            if let deleted {
-                Card {
-                    Verdict(symbol: "checkmark.circle.fill", color: .good, title: tr("shred.done"), detail: tr("shred.done.body", deleted))
-                }
-                Button(tr("common.chooseAnother")) { self.deleted = nil }.buttonStyle(.bordered)
-            } else if let file {
-                Card {
-                    VStack(alignment: .leading, spacing: 18) {
-                        HStack {
-                            FileChip(url: file)
-                            Button(tr("common.chooseAnother")) { self.file = nil }.buttonStyle(.bordered).disabled(progress != nil)
-                        }
-                        Divider()
-                        HStack(spacing: 12) {
-                            Text(tr("shred.method")).foregroundStyle(.secondary)
-                            Picker("", selection: $algorithm) {
-                                ForEach(ShredAlgorithm.allCases) { Text(tr("shred.\($0.rawValue)")).tag($0) }
-                            }
-                            .labelsHidden()
-                            .fixedSize()
-                        }
-                        if algorithm == .random {
-                            Stepper(tr("shred.passes", passes), value: $passes, in: 1...35).frame(maxWidth: 240)
-                        }
-                        Notice(tone: .info, text: tr("shred.ssd"))
-                        if let error { Notice(tone: .danger, text: error) }
-                        if let progress { ProgressView(value: progress) }
-                        HStack {
-                            Spacer()
-                            Button(tr("shred.button"), role: .destructive) { confirming = true }
-                                .buttonStyle(.borderedProminent)
-                                .tint(.danger)
-                                .controlSize(.large)
-                                .disabled(progress != nil)
-                        }
-                    }
-                }
-                .confirmationDialog(tr("shred.confirm.title", file.lastPathComponent), isPresented: $confirming, titleVisibility: .visible) {
-                    Button(tr("shred.button"), role: .destructive, action: run)
-                    Button(tr("common.cancel"), role: .cancel) {}
-                } message: {
-                    Text(tr("shred.confirm.body"))
-                }
-            } else {
-                DropZone(symbol: "flame", hint: tr("shred.drop.hint")) { file = $0.first }
-            }
+        Workbench {
+            canvas
+        } inspector: {
+            inspector
+        } footer: {
+            footer
         }
         .onAppear { if let f = model.takePendingFiles().first { file = f } }
+        .confirmationDialog(tr("shred.confirm.title", file?.lastPathComponent ?? ""), isPresented: $confirming, titleVisibility: .visible) {
+            Button(tr("shred.button"), role: .destructive, action: run)
+            Button(tr("common.cancel"), role: .cancel) {}
+        } message: {
+            Text(tr("shred.confirm.body"))
+        }
+    }
+
+    private var canvas: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            CanvasHeading(title: tr("shred.title"), subtitle: tr("shred.subtitle"))
+            if let deleted {
+                Verdict(symbol: "checkmark.circle.fill", color: .good, title: tr("shred.done"), detail: tr("shred.done.body", deleted))
+                Spacer(minLength: 0)
+            } else if let file {
+                FileSheet(url: file, onRemove: progress == nil ? { self.file = nil } : nil) {
+                    if let progress {
+                        ProgressView(value: progress).frame(maxWidth: 260).accessibilityLabel(tr("shred.button"))
+                    } else {
+                        SheetStatus(text: tr("layout.shred.will"), symbol: "flame", tone: .danger)
+                    }
+                }
+                Spacer(minLength: 0)
+            } else {
+                FileDropSurface(title: tr("layout.shred.dropTitle"), message: tr("layout.shred.dropBody")) { file = $0.first }
+            }
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 22)
+        .padding(.bottom, 20)
+    }
+
+    @ViewBuilder
+    private var inspector: some View {
+        InspectorSection(title: tr("shred.method")) {
+            Picker(tr("shred.method"), selection: $algorithm) {
+                ForEach(ShredAlgorithm.allCases) { Text(tr("shred.\($0.rawValue)")).tag($0) }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            if algorithm == .random {
+                Stepper(tr("shred.passes", passes), value: $passes, in: 1...35)
+            }
+        }
+        InspectorSection(divider: error != nil) {
+            Notice(tone: .info, text: tr("shred.ssd"))
+        }
+        if let error { InspectorSection(divider: false) { Notice(tone: .danger, text: error) } }
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if deleted != nil {
+            PrimaryAction(title: tr("common.chooseAnother"), symbol: "plus") { deleted = nil }
+        } else {
+            PrimaryAction(title: tr("shred.button"), symbol: "flame", role: .destructive, tint: .danger, isDefault: false) { confirming = true }
+                .disabled(file == nil || progress != nil)
+        }
     }
 
     private func run() {

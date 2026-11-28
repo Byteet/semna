@@ -34,66 +34,99 @@ struct ProtectView: View {
     }
 
     var body: some View {
-        if let result {
-            SuccessPage(title: mode == .encrypt ? tr("protect.done.encrypted") : tr("protect.done.decrypted"), url: result) {
-                self.result = nil; file = nil; password = ""; confirm = ""
-            }
-        } else {
-            Page(title: tr("protect.title"), subtitle: tr("protect.subtitle")) {
-                Picker("", selection: $mode) {
+        Workbench {
+            canvas
+        } inspector: {
+            inspector
+        } footer: {
+            footer
+        }
+        .onAppear { if let f = model.takePendingFiles().first { file = f } }
+    }
+
+    private func startOver() { result = nil; file = nil; password = ""; confirm = ""; error = nil }
+
+    private var canvas: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            CanvasHeading(title: tr("protect.title"), subtitle: tr("protect.subtitle")) {
+                Picker(tr("protect.title"), selection: $mode) {
                     Text(tr("protect.encrypt")).tag(Mode.encrypt)
                     Text(tr("protect.decrypt")).tag(Mode.decrypt)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
+                .disabled(result != nil || working)
                 .onChange(of: mode) { password = ""; confirm = ""; error = nil }
-                if let file {
-                    Card {
-                        VStack(alignment: .leading, spacing: 18) {
-                            HStack {
-                                FileChip(url: file)
-                                Button(tr("common.chooseAnother")) { self.file = nil }.buttonStyle(.bordered)
-                            }
-                            Divider()
-                            Picker("", selection: $method) {
-                                Text(tr("protect.password")).tag(Method.password)
-                                Text(tr("protect.certificate")).tag(Method.certificate)
-                            }
-                            .pickerStyle(.radioGroup)
-                            .horizontalRadioGroupLayout()
-                            .labelsHidden()
-                            if method == .password { passwordFields } else { certificateFields }
-                            if let error { Notice(tone: .danger, text: error) }
-                            HStack {
-                                if working { ProgressView().controlSize(.small) }
-                                Spacer()
-                                Button(mode == .encrypt ? tr("protect.encrypt") : tr("protect.decrypt"), action: run)
-                                    .buttonStyle(.borderedProminent)
-                                    .controlSize(.large)
-                                    .disabled(!canRun)
-                                    .keyboardShortcut(.defaultAction)
-                            }
-                        }
-                    }
-                } else {
-                    DropZone(symbol: mode == .encrypt ? "lock.doc" : "lock.open", hint: tr("protect.drop.hint")) { file = $0.first }
-                }
             }
-            .onAppear { if let f = model.takePendingFiles().first { file = f } }
+            if let result {
+                Verdict(symbol: "checkmark.seal.fill", color: .good, title: mode == .encrypt ? tr("protect.done.encrypted") : tr("protect.done.decrypted"), detail: tr("sign.savedAs", result.lastPathComponent))
+                FileSheet(url: result) {
+                    SheetStatus(text: mode == .encrypt ? tr("layout.protect.locked") : tr("layout.protect.opened"), symbol: mode == .encrypt ? "lock.fill" : "lock.open.fill", tone: .good)
+                }
+                Spacer(minLength: 0)
+            } else if let file {
+                FileSheet(url: file, onRemove: working ? nil : { self.file = nil }) {
+                    SheetStatus(text: mode == .encrypt ? tr("layout.protect.willLock") : tr("layout.protect.willOpen"), symbol: mode == .encrypt ? "lock" : "lock.open")
+                }
+                Spacer(minLength: 0)
+            } else {
+                FileDropSurface(title: mode == .encrypt ? tr("layout.protect.dropEncrypt") : tr("layout.protect.dropDecrypt"),
+                                message: mode == .encrypt ? tr("layout.protect.dropEncrypt.body") : tr("layout.protect.dropDecrypt.body")) { file = $0.first }
+            }
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 22)
+        .padding(.bottom, 20)
+    }
+
+    @ViewBuilder
+    private var inspector: some View {
+        if let result {
+            InspectorSection(title: tr("layout.sign.saved"), divider: false) {
+                LabeledRow(label: tr("layout.file"), value: result.lastPathComponent, labelWidth: 80)
+                LabeledRow(label: tr("layout.sign.folder"), value: (result.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath, labelWidth: 80, lines: 2)
+            }
+        } else {
+            InspectorSection(title: tr("layout.protect.method")) {
+                Picker(tr("layout.protect.method"), selection: $method) {
+                    Text(tr("protect.password")).tag(Method.password)
+                    Text(tr("protect.certificate")).tag(Method.certificate)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            }
+            InspectorSection(title: method == .password ? tr("protect.password") : (mode == .encrypt ? tr("protect.recipient") : tr("common.certificate")), divider: error != nil) {
+                if method == .password { passwordFields } else { certificateFields }
+            }
+            if let error { InspectorSection(divider: false) { Notice(tone: .danger, text: error) } }
+        }
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if let result {
+            PrimaryAction(title: tr("layout.protect.another"), symbol: "plus") { startOver() }
+            SecondaryAction(title: tr("common.reveal")) { NSWorkspace.shared.activateFileViewerSelecting([result]) }
+        } else {
+            if working {
+                HStack(spacing: 8) { ProgressView().controlSize(.small); Text(tr("layout.working")).foregroundStyle(Color.wool) }
+            }
+            PrimaryAction(title: mode == .encrypt ? tr("protect.encrypt") : tr("protect.decrypt"), symbol: mode == .encrypt ? "lock.fill" : "lock.open.fill", action: run)
+                .disabled(!canRun)
         }
     }
 
     @ViewBuilder
     private var passwordFields: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SecureField(tr("protect.password"), text: $password).textFieldStyle(.roundedBorder).frame(maxWidth: 360)
+            SecureField(tr("protect.password"), text: $password).textFieldStyle(.roundedBorder)
             if mode == .encrypt {
-                SecureField(tr("protect.confirm"), text: $confirm).textFieldStyle(.roundedBorder).frame(maxWidth: 360)
+                SecureField(tr("protect.confirm"), text: $confirm).textFieldStyle(.roundedBorder)
                 if !confirm.isEmpty, password != confirm { Notice(tone: .caution, text: tr("protect.mismatch")) }
-                Text(tr("protect.warnNoRecovery")).font(.callout).foregroundStyle(.secondary)
+                Hint(tr("protect.warnNoRecovery"))
             } else {
-                Text(tr("protect.warnGarbage")).font(.callout).foregroundStyle(.secondary)
+                Hint(tr("protect.warnGarbage"))
             }
         }
     }
@@ -103,11 +136,10 @@ struct ProtectView: View {
         VStack(alignment: .leading, spacing: 10) {
             let all = model.decryptionCertificates
             if mode == .encrypt {
-                SectionLabel(text: tr("protect.recipient"))
                 if let c = recipientFile {
                     HStack {
                         Text(c.displayName).font(.body.weight(.medium))
-                        Button(tr("common.cancel")) { recipientFile = nil }.buttonStyle(.link)
+                        Button(tr("common.cancel")) { recipientFile = nil }.buttonStyle(.inlineLink)
                     }
                 }
             }
@@ -117,11 +149,11 @@ struct ProtectView: View {
                         Text(c.certificate.certificate.displayName).tag(Optional(c.certificate.id))
                     }
                 }
+                .pickerStyle(.menu)
                 .labelsHidden()
-                .frame(maxWidth: 360)
             }
             if mode == .encrypt, recipientFile == nil {
-                Button(tr("protect.pickCert"), action: pickCertificate).buttonStyle(.bordered)
+                Button(tr("protect.pickCert"), action: pickCertificate).glassButtonStyle()
             }
             if mode == .decrypt, all.isEmpty { Notice(tone: .info, text: tr("sign.needToken")) }
             if mode == .encrypt, recipient == nil { Notice(tone: .info, text: tr("protect.noCert")) }

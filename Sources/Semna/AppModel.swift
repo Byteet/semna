@@ -3,19 +3,34 @@ import Observation
 import SemnaCore
 import SwiftUI
 
+/// The screens of the main window. The four modes sit in the toolbar's segmented control, the tools in its
+/// Instrumente menu. The token is not a screen: it opens as a panel from the toolbar's token chip.
 enum AppSection: String, CaseIterable, Identifiable {
-    case token, sign, verify, history, protect, shred, websites
+    case sign, verify, history, websites, protect, shred
     var id: String { rawValue }
     var title: String { tr("nav.\(rawValue)") }
+    static let modes: [AppSection] = [.sign, .verify, .history, .websites]
+    static let tools: [AppSection] = [.protect, .shred]
     var symbol: String {
         switch self {
-        case .token: "key.card"
         case .sign: "signature"
         case .verify: "checkmark.seal"
         case .history: "clock.arrow.circlepath"
         case .protect: "lock.doc"
         case .shred: "flame"
         case .websites: "globe"
+        }
+    }
+}
+
+/// Sheets opened from the token panel.
+enum TokenSheet: Identifiable {
+    case pin(PINChangeSheet.Mode)
+    case certificate(Certificate)
+    var id: String {
+        switch self {
+        case .pin(let m): "pin\(m.id)"
+        case .certificate(let c): "cert\(c.sha256.hex)"
         }
     }
 }
@@ -33,7 +48,13 @@ struct PINRequest: Identifiable {
 @MainActor
 @Observable
 final class AppModel {
-    var section: AppSection = .token
+    var section: AppSection = .sign
+    /// The token panel, a drawer opened from the toolbar's token chip.
+    var tokenPanelOpen = false
+    /// A sheet the token panel asked for (PIN change, certificate details), shown by the window.
+    var tokenSheet: TokenSheet?
+    /// A confirmation shown in the token panel after a PIN or PUK change.
+    var tokenMessage: String?
     var tokens: [TokenSnapshot] = []
     var drivers: [DriverStatus] = []
     var pinRequest: PINRequest?
@@ -75,7 +96,9 @@ final class AppModel {
         extraAnchors = ProcessInfo.processInfo.environment["SEMNA_EXTRA_ANCHOR"]
             .flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
             .flatMap { try? Certificate(der: $0) }.map { [$0] } ?? []
-        if let start = ProcessInfo.processInfo.environment["SEMNA_SECTION"], let s = AppSection(rawValue: start) { section = s }
+        if let start = ProcessInfo.processInfo.environment["SEMNA_SECTION"] {
+            if let s = AppSection(rawValue: start) { section = s }
+        }
         history = SignatureHistory(url: ProcessInfo.processInfo.environment["SEMNA_HISTORY_PATH"].map { URL(fileURLWithPath: $0) } ?? SignatureHistory.defaultURL)
         pendingFiles = (ProcessInfo.processInfo.environment["SEMNA_OPEN_FILE"] ?? "").split(separator: ":").map { URL(fileURLWithPath: String($0)) }
         #else
@@ -107,6 +130,11 @@ final class AppModel {
     func takePendingFiles() -> [URL] {
         defer { pendingFiles = [] }
         return pendingFiles
+    }
+
+    /// Asks the window for a sheet over the token panel.
+    func presentTokenSheet(_ sheet: TokenSheet) {
+        tokenSheet = sheet
     }
 
     func verify(_ url: URL) {

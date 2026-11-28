@@ -25,7 +25,7 @@ struct SemnaApp: App {
                 .environment(link)
                 .environment(updates)
                 .environment(siteIcons)
-                .frame(minWidth: 940, minHeight: 620)
+                .frame(minWidth: 720, minHeight: 560)
                 .keepsWindowOpener()
                 .task {
                     #if DEBUG
@@ -79,9 +79,12 @@ struct SemnaApp: App {
                     #endif
                 }
         }
-        .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1120, height: 760)
-        .commands { CommandGroup(replacing: .newItem) {} }
+        .windowToolbarStyle(.unified(showsTitle: false))
+        .defaultSize(width: 1180, height: 780)
+        .commands {
+            CommandGroup(replacing: .newItem) {}
+            NavigationCommands(model: model)
+        }
 
         Settings {
             SettingsView().environment(model).environment(link).environment(updates).environment(launcher).environment(siteIcons)
@@ -197,6 +200,10 @@ struct MenuBarContent: View {
         }
         if link.isListening { Text(tr("menu.link.on")) }
         Divider()
+        Picker(tr("settings.language"), selection: Binding(get: { model.language }, set: { model.language = $0 })) {
+            ForEach(Lang.allCases) { Text($0.label).tag($0.rawValue) }
+        }
+        Divider()
         Button(tr("menu.open")) {
             NSApp.activate()
             openWindow(id: "main")
@@ -209,54 +216,56 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         @Bindable var model = model
-        NavigationSplitView {
-            Sidebar()
-                .navigationSplitViewColumnWidth(min: 210, ideal: 230, max: 270)
-        } detail: {
-            Group {
-                #if DEBUG
-                if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "drivers" {
-                    DriverSettings()
-                } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "general" {
-                    GeneralSettings().environment(TokenLauncherController.shared)
-                } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "signing" {
-                    SigningSettings()
-                } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "pins" {
-                    SavedPINSettings()
-                } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "browser" {
-                    BrowserSettings().onAppear {
-                        switch ProcessInfo.processInfo.environment["SEMNA_LINK_STATE"] {
-                        case "trust": BrowserLinkController.shared.status = .needsTrust
-                        case "busy": BrowserLinkController.shared.status = .portBusy
-                        default: BrowserLinkController.shared.status = .on
-                        }
-                    }
-                } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "approve", let path = ProcessInfo.processInfo.environment["SEMNA_APPROVE_FILE"],
-                          let data = try? Data(contentsOf: URL(fileURLWithPath: path)), let der = model.signingCertificates.first?.certificate.certificate.der {
-                    BrowserApprovalView(request: BrowserSignRequest(origin: "https://msign.gov.md", data: data, contentType: "pdf", signFormat: "PAdES-T", signatureType: "", certificateDER: der)) { _ in }
-                } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "blocked" {
-                    Form { BlockedSitesSection() }.formStyle(.grouped)
-                } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "consent" {
-                    BrowserConsentView(origin: "https://msign.gov.md", certificateName: model.signingCertificates.first?.certificate.certificate.displayName) { _ in }
-                } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "langmenu" {
-                    LanguageList { _ in }.background(Color.panel, in: RoundedRectangle(cornerRadius: 10)).frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    detail
-                }
-                #else
-                detail
-                #endif
+        Group {
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "drivers" {
+                DriverSettings()
+            } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "general" {
+                GeneralSettings().environment(TokenLauncherController.shared)
+            } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "signing" {
+                SigningSettings()
+            } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "pins" {
+                SavedPINSettings()
+            } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "approve", let path = ProcessInfo.processInfo.environment["SEMNA_APPROVE_FILE"],
+                      let data = try? Data(contentsOf: URL(fileURLWithPath: path)), let der = model.signingCertificates.first?.certificate.certificate.der {
+                BrowserApprovalView(request: BrowserSignRequest(origin: "https://msign.gov.md", data: data, contentType: "pdf", signFormat: "PAdES-T", signatureType: "", certificateDER: der)) { _ in }
+            } else if ProcessInfo.processInfo.environment["SEMNA_SHOW"] == "consent" {
+                BrowserConsentView(origin: "https://msign.gov.md", certificateName: model.signingCertificates.first?.certificate.certificate.displayName) { _ in }
+            } else {
+                screen
             }
-            .background(Color.canvas)
+            #else
+            screen
+            #endif
         }
+        .background(Color.canvas)
+        .modifier(TokenDrawer())
+        .toolbar { MainToolbar() }
+        .toolbarRole(.editor)
+        .modifier(WindowBackground())
         .tint(.inkFill)
         .sheet(item: $model.pinRequest) { PINSheet(request: $0) }
+        .sheet(item: $model.tokenSheet) { sheet in
+            switch sheet {
+            case .pin(let mode):
+                if let token = model.token {
+                    PINChangeSheet(mode: mode, token: token) {
+                        model.tokenMessage = mode == .change ? tr("pin.changed") : (mode == .unblock ? tr("pin.unblocked") : tr("puk.changed"))
+                        model.tokenPanelOpen = true
+                    }
+                }
+            case .certificate(let c): CertificateSheet(certificate: c)
+            }
+        }
+        .onChange(of: model.section) {
+            // Moving to another screen closes the drawer, so it never hides the screen that was asked for.
+            model.tokenPanelOpen = false
+        }
     }
 
     @ViewBuilder
-    private var detail: some View {
+    private var screen: some View {
         switch model.section {
-        case .token: TokenView()
         case .sign: SignView()
         case .verify: VerifyView()
         case .history: HistoryView()
@@ -267,185 +276,109 @@ struct RootView: View {
     }
 }
 
-struct Sidebar: View {
-    @Environment(AppModel.self) private var model
-    @Environment(BrowserLinkController.self) private var link
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                SemnaMark(size: 30)
-                Text("Semna").font(.system(size: 22, weight: .medium, design: .serif))
-                Spacer(minLength: 4)
-                LanguageChip()
-            }
-            .padding(.leading, 18)
-            .padding(.trailing, 12)
-            .padding(.top, 14)
-            .padding(.bottom, 16)
-            VStack(spacing: 2) {
-                ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, s in
-                    SidebarRow(section: s, selected: model.section == s, badge: s == .websites ? link.unseenProblems : 0) { model.section = s }
-                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
-                }
-            }
-            .padding(.horizontal, 10)
-            Spacer()
-            UpdateBanner().padding(.horizontal, 12).padding(.bottom, -4)
-            TokenStatusPill().padding(12)
-        }
-        .background(Color.sidebarFill)
-    }
-}
-
-/// The language chip beside the wordmark. Shows the current code and opens a short list of native names.
-struct LanguageChip: View {
-    @Environment(AppModel.self) private var model
-    @State private var open = false
-    @State private var hovering = false
-
-    var body: some View {
-        Button { open.toggle() } label: {
-            HStack(spacing: 3) {
-                Text(Lang.current.rawValue.uppercased())
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 7, weight: .bold))
-                    .rotationEffect(.degrees(open ? 180 : 0))
-            }
-            .foregroundStyle(Color.sidebarText)
-            .padding(.horizontal, 8)
-            .frame(height: 22)
-            .background(hovering || open ? Color.sidebarText.opacity(0.10) : Color.panel, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.hairline))
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .animation(.easeOut(duration: 0.12), value: open)
-        .animation(.easeOut(duration: 0.12), value: hovering)
-        .help(tr("settings.language"))
-        .accessibilityLabel(tr("settings.language"))
-        .accessibilityValue(Lang.current.label)
-        .popover(isPresented: $open, arrowEdge: .bottom) {
-            LanguageList { code in
-                model.language = code
-                open = false
-            }
+/// The linen ground under the toolbar too, so the window reads as one piece of cloth. From macOS 26 the
+/// toolbar is the system's glass over that linen; before, the toolbar is painted linen itself.
+private struct WindowBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26, *) {
+            content.containerBackground(Color.canvas, for: .window)
+        } else {
+            content
+                .containerBackground(Color.canvas, for: .window)
+                .toolbarBackground(Color.canvas, for: .windowToolbar)
         }
     }
 }
 
-struct LanguageList: View {
-    let onSelect: (String) -> Void
-    var body: some View {
-        VStack(spacing: 2) {
-            ForEach(Lang.allCases) { LanguageRow(language: $0, selected: $0 == Lang.current) { onSelect($0) } }
+/// The window toolbar: the mark and wordmark on the left, the four modes in the middle, the token chip and the
+/// tools on the right. This replaces a sidebar, so the whole width belongs to the work.
+struct MainToolbar: ToolbarContent {
+    var body: some ToolbarContent {
+        if #available(macOS 26, *) {
+            // The wordmark is not a control, so it gets no glass capsule. The modes, the token chip and the tools
+            // each sit in their own glass, the last two apart from each other.
+            ToolbarItem(placement: .navigation) { Wordmark() }
+                .sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .principal) { ModePicker() }
+            ToolbarItem(placement: .primaryAction) { TokenChip() }
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            ToolbarItem(placement: .primaryAction) { ToolsMenu() }
+        } else {
+            ToolbarItem(placement: .navigation) { Wordmark() }
+            ToolbarItem(placement: .principal) { ModePicker() }
+            ToolbarItem(placement: .primaryAction) { TokenChip() }
+            ToolbarItem(placement: .primaryAction) { ToolsMenu() }
         }
-        .padding(6)
-        .frame(width: 186)
     }
 }
 
-private struct LanguageRow: View {
-    let language: Lang
-    let selected: Bool
-    let onSelect: (String) -> Void
-    @State private var hovering = false
+private struct Wordmark: View {
     var body: some View {
-        Button { onSelect(language.rawValue) } label: {
-            HStack(spacing: 10) {
-                Text(language.rawValue.uppercased())
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .foregroundStyle(selected ? Color.white : Color.ink)
-                    .frame(width: 26, height: 20)
-                    .background(selected ? Color.inkFill : Color.ink.opacity(0.09), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                Text(language.label).font(.body.weight(selected ? .medium : .regular))
-                Spacer(minLength: 0)
-                if selected {
-                    Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.ink)
-                }
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(hovering ? Color.ink.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .contentShape(Rectangle())
+        HStack(spacing: 8) {
+            SemnaMark(size: 22)
+            Text("Semna").font(.system(size: 17, weight: .medium, design: .serif)).foregroundStyle(Color.ink)
         }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .padding(.horizontal, 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Semna")
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
-struct SidebarRow: View {
-    let section: AppSection
-    let selected: Bool
-    var badge = 0
-    let action: () -> Void
-    @State private var hovering = false
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: section.symbol)
-                    .font(.system(size: 15))
-                    .frame(width: 24)
-                Text(section.title)
-                Spacer(minLength: 0)
-                if badge > 0 {
-                    Text("\(badge)")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .frame(minWidth: 18, minHeight: 18)
-                        .background(Color.danger, in: Capsule())
-                        .accessibilityLabel(tr("activity.title"))
-                }
-            }
-            .foregroundStyle(selected ? Color.white : Color.sidebarText)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(selected ? Color.inkFill : (hovering ? Color.sidebarText.opacity(0.08) : .clear),
-                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-struct TokenStatusPill: View {
+/// Semnează, Verifică, Istoric, Site-uri. A tool screen (Encrypt, Secure delete) leaves no segment selected.
+struct ModePicker: View {
     @Environment(AppModel.self) private var model
     var body: some View {
-        Button {
-            model.section = .token
+        Picker(tr("layout.modes"), selection: Binding<AppSection?>(get: { AppSection.modes.contains(model.section) ? model.section : nil },
+                                                                  set: { if let s = $0 { model.section = s } })) {
+            ForEach(AppSection.modes) { s in
+                Text(s.title).tag(Optional(s))
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .help(tr("layout.modes.help"))
+    }
+}
+
+/// Instrumente: the tools that are not part of everyday signing.
+struct ToolsMenu: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
+    var body: some View {
+        Menu {
+            ForEach(AppSection.tools) { s in
+                Button { model.section = s } label: { Label(tr("layout.tool.\(s.rawValue)"), systemImage: s.symbol) }
+            }
+            Divider()
+            Button {
+                UserDefaults.standard.set(SettingsTab.drivers.rawValue, forKey: SettingsTab.key)
+                openSettings()
+            } label: { Label(tr("layout.tool.drivers"), systemImage: "cpu") }
         } label: {
-            HStack(spacing: 10) {
-                Circle().fill(color).frame(width: 9, height: 9)
-                    .overlay(Circle().stroke(color.opacity(0.3), lineWidth: 4))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.callout.weight(.medium)).foregroundStyle(Color.sidebarText).lineLimit(1)
-                    Text(subtitle).font(.caption).foregroundStyle(Color.sidebarText.opacity(0.65)).lineLimit(1)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
+            Label(tr("layout.tools"), systemImage: "wrench.and.screwdriver")
+                .labelStyle(.titleAndIcon)
         }
-        .buttonStyle(.plain)
-        .background(Color.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.hairline))
+        .menuIndicator(.visible)
+        .fixedSize()
+        .help(tr("layout.tools.help"))
     }
-    private var color: Color {
-        guard let t = model.token else { return .secondary }
-        return t.pinLocked ? .danger : .good
-    }
-    private var title: String {
-        model.token?.certificates.first?.certificate.displayName ?? model.token?.label ?? tr("status.none")
-    }
-    private var subtitle: String {
-        guard let t = model.token else { return tr("token.empty.title") }
-        return t.pinLocked ? tr("status.locked") : tr("status.connected")
+}
+
+/// The View menu entries for the modes and tools, with Command-1 to Command-6.
+struct NavigationCommands: Commands {
+    let model: AppModel
+    var body: some Commands {
+        CommandGroup(before: .toolbar) {
+            ForEach(Array((AppSection.modes + AppSection.tools).enumerated()), id: \.element) { index, s in
+                Button(AppSection.tools.contains(s) ? tr("layout.tool.\(s.rawValue)") : s.title) { model.section = s }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+            }
+            Button(tr("layout.token.show")) { model.tokenPanelOpen = true }
+                .keyboardShortcut("t", modifiers: [.command, .shift])
+            Divider()
+        }
     }
 }
 
@@ -455,17 +388,59 @@ import PDFKit
 /// Development aid: renders the main window to a PNG, for checking UI without Screen Recording access.
 enum DebugSnapshot {
     @MainActor static func runIfRequested() {
-        guard let path = ProcessInfo.processInfo.environment["SEMNA_SNAPSHOT"], ProcessInfo.processInfo.environment["SEMNA_SHOW"] != "panel" else { return }
-        let wantsDark = ProcessInfo.processInfo.environment["SEMNA_APPEARANCE"] == "dark"
+        let env = ProcessInfo.processInfo.environment
+        guard let path = env["SEMNA_SNAPSHOT"], env["SEMNA_SHOW"] != "panel" else { return }
+        let wantsDark = env["SEMNA_APPEARANCE"] == "dark"
         NSApp.appearance = NSAppearance(named: wantsDark ? .darkAqua : .aqua)
+        if let step = env["SEMNA_FAKE_STEP"].flatMap(SigningStep.init(rawValue:)) { AppModel.shared.signStep = step }
+        switch env["SEMNA_LINK_STATE"] {
+        case "trust": BrowserLinkController.shared.status = .needsTrust
+        case "busy": BrowserLinkController.shared.status = .portBusy
+        case "on": BrowserLinkController.shared.status = .on
+        default: break
+        }
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(3))
-            guard let main = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
-                  let view = (main.attachedSheet ?? main).contentView,
-                  let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
-            view.cacheDisplay(in: view.bounds, to: rep)
-            DebugSnapshot.drawPDFViews(in: view, onto: rep)
-            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            try? await Task.sleep(for: .seconds(0.6))
+            if let main = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) {
+                if let size = env["SEMNA_WINDOW_SIZE"]?.split(separator: "x").compactMap({ Double($0) }), size.count == 2 {
+                    var frame = main.frame
+                    frame.origin.y += frame.height - size[1]
+                    frame.size = CGSize(width: size[0], height: size[1])
+                    main.setFrame(frame, display: true)
+                }
+                main.makeKeyAndOrderFront(nil)
+                NSApp.activate()
+            }
+            if env["SEMNA_SECTION"] == "token" {
+                try? await Task.sleep(for: .seconds(1))
+                AppModel.shared.tokenPanelOpen = true
+            }
+            try? await Task.sleep(for: .seconds(env["SEMNA_SNAPSHOT_DELAY"].flatMap(Double.init) ?? 3))
+            guard let main = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true && $0.isVisible }) else { exit(1) }
+            // Liquid Glass in the content is only drawn into captures taken from outside the app, so a script can
+            // ask for the window number and take the picture itself, then remove the file to let the app quit.
+            if let handoff = env["SEMNA_SNAPSHOT_HANDOFF"] {
+                let r = main.frame, top = (main.screen?.frame.maxY ?? r.maxY) - r.maxY
+                try? "\(main.windowNumber) \(Int(r.minX)),\(Int(top)),\(Int(r.width)),\(Int(r.height))".write(toFile: handoff, atomically: true, encoding: .utf8)
+                for _ in 0..<100 where FileManager.default.fileExists(atPath: handoff) { try? await Task.sleep(for: .milliseconds(100)) }
+                exit(0)
+            }
+            // The real window, as the window server draws it: toolbar, glass and all. A region capture also takes
+            // in popovers and sheets, which are windows of their own.
+            let shot = Process()
+            shot.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            if env["SEMNA_SNAPSHOT_REGION"] != nil, let screen = main.screen {
+                let f = main.frame
+                let top = screen.frame.maxY - f.maxY
+                shot.arguments = ["-x", "-R", "\(Int(f.minX)),\(Int(top)),\(Int(f.width)),\(Int(f.height))", path]
+            } else {
+                shot.arguments = ["-x", "-o", "-l", "\(main.windowNumber)", path]
+            }
+            try? shot.run()
+            shot.waitUntilExit()
+            if shot.terminationStatus != 0, let view = main.contentView?.superview ?? main.contentView {
+                DebugSnapshot.capture(view, to: path)
+            }
             exit(0)
         }
     }

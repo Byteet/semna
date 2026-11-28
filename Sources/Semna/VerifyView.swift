@@ -1,6 +1,8 @@
 import SemnaCore
 import SwiftUI
 
+/// Verify: the result reads like a verification certificate on paper, a verdict and a timeline of signatures
+/// (counter-signatures nested under the one they sign). The inspector shows the selected signature and its actions.
 struct VerifyView: View {
     @Environment(AppModel.self) private var model
     @State private var file: URL?
@@ -11,37 +13,21 @@ struct VerifyView: View {
     @State private var carriesContent = false
     @State private var pendingRemoval: SignatureReport?
     @State private var viewing: Certificate?
+    @State private var selected: Int?
+    @State private var checkedAt = Date()
+
+    private var current: SignatureReport? {
+        guard let selected, reports.indices.contains(selected) else { return reports.first }
+        return reports[selected]
+    }
 
     var body: some View {
-        Page(title: tr("verify.title"), subtitle: tr("verify.subtitle")) {
-            if let file {
-                HStack {
-                    FileChip(url: file)
-                    if !reports.isEmpty { Button(tr("verify.report.export"), action: exportReport).buttonStyle(.bordered) }
-                    if carriesContent { Button(tr("verify.saveOriginal"), action: saveOriginal).buttonStyle(.bordered) }
-                    Button(tr("common.chooseAnother")) { reset() }.buttonStyle(.bordered)
-                }
-                if checking { ProgressView().controlSize(.small) }
-                if let error { Notice(tone: .danger, text: error) }
-                if !checking, error == nil, reports.isEmpty {
-                    Verdict(symbol: "questionmark.circle", color: .secondary, title: tr("verify.none"), detail: tr("verify.none.body"))
-                }
-                ForEach(reports) { report in
-                    ReportCard(report: report, multiple: reports.count > 1, addFile: addFile, hasFile: { extra[$0] != nil }, saveRevision: saveRevision,
-                               viewCertificate: { viewing = $0 },
-                               counterSign: report.signatureIndex == nil || model.signingCertificates.isEmpty ? nil : { counterSign(report) },
-                               remove: canRemove(report) ? { pendingRemoval = report } : nil)
-                }
-                if !reports.isEmpty {
-                    Text(UserDefaults.standard.checkRevocation ? tr("verify.revocation.on") : tr("verify.revocation.off"))
-                        .font(.callout).foregroundStyle(.secondary)
-                }
-            } else {
-                DropZone(symbol: "checkmark.seal", hint: tr("verify.drop.hint")) { urls in
-                    file = urls.first
-                    check()
-                }
-            }
+        Workbench {
+            canvas
+        } inspector: {
+            inspector
+        } footer: {
+            footer
         }
         .onAppear(perform: consumePending)
         .onChange(of: model.pendingFiles) { consumePending() }
@@ -54,6 +40,210 @@ struct VerifyView: View {
             Button(tr("common.cancel"), role: .cancel) { pendingRemoval = nil }
         } message: {
             Text(tr("verify.remove.body"))
+        }
+    }
+
+    // MARK: Canvas
+
+    private var canvas: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            CanvasHeading(title: tr("verify.title"), subtitle: tr("verify.subtitle")) {
+                if file != nil { Button(tr("common.chooseAnother")) { reset() }.glassButtonStyle() }
+            }
+            if let file {
+                ScrollView {
+                    certificate(for: file).padding(.bottom, 12)
+                }
+                .scrollContentBackground(.hidden)
+                .dropDestination(for: URL.self) { urls, _ in
+                    guard let f = urls.first(where: \.isFileURL) else { return false }
+                    open(f)
+                    return true
+                }
+            } else {
+                FileDropSurface(title: tr("layout.verify.dropTitle"), message: tr("layout.verify.dropBody")) { urls in
+                    if let f = urls.first { open(f) }
+                }
+            }
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 22)
+        .padding(.bottom, 20)
+    }
+
+    /// The verification certificate: the document, the verdict, then each signature on a stitched timeline.
+    private func certificate(for file: URL) -> some View {
+        PaperSheet(padding: 28) {
+            VStack(alignment: .leading, spacing: 22) {
+                HStack(alignment: .center, spacing: 14) {
+                    FileThumbnail(url: file, width: 40)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(file.lastPathComponent).font(.body.weight(.medium)).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
+                        Text(tr("layout.verify.checkedAt", Formatters.fileSize(file), Formatters.date(checkedAt, time: true)))
+                            .font(.caption).foregroundStyle(Color.wool)
+                    }
+                    Spacer(minLength: 0)
+                }
+                if checking {
+                    HStack(spacing: 10) {
+                        ProgressView().controlSize(.small)
+                        Text(tr("layout.verify.checking")).foregroundStyle(Color.wool)
+                    }
+                } else if let error {
+                    Notice(tone: .danger, text: error)
+                } else {
+                    let o = overall
+                    Verdict(symbol: o.symbol, color: o.color, title: o.title, detail: o.detail, size: 24)
+                    if !reports.isEmpty {
+                        RunningStitchLine(axis: .horizontal, color: .hairline).frame(height: 4)
+                        timeline
+                        Text(UserDefaults.standard.checkRevocation ? tr("verify.revocation.on") : tr("verify.revocation.off"))
+                            .font(.caption).foregroundStyle(Color.wool)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: 720, alignment: .leading)
+    }
+
+    private var timeline: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(reports.count == 1 ? tr("layout.verify.one") : tr("layout.verify.many", reports.count))
+                .font(.subheadline.weight(.semibold)).foregroundStyle(Color.wool).padding(.bottom, 10)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(reports.enumerated()), id: \.element.id) { i, report in
+                TimelineEntry(report: report, info: info(report), number: i + 1, last: i == reports.count - 1,
+                              selected: current?.id == report.id) { selected = i }
+            }
+        }
+    }
+
+    // MARK: Verdicts
+
+    struct VerdictInfo {
+        let symbol: String
+        let color: Color
+        let title: String
+        let detail: String
+    }
+
+    private func missing(_ report: SignatureReport) -> [String] {
+        guard case .unreadable = report.integrity else { return [] }
+        return report.referencedFiles.filter { extra[$0] == nil }
+    }
+
+    private func info(_ report: SignatureReport) -> VerdictInfo {
+        switch report.integrity {
+        case .altered:
+            return VerdictInfo(symbol: "xmark.seal.fill", color: .danger, title: tr("verify.altered"), detail: tr("verify.altered.body"))
+        case .unreadable(let why):
+            if let name = missing(report).last {
+                return VerdictInfo(symbol: "doc.badge.plus", color: .caution, title: tr("verify.needFile"), detail: tr("verify.needFile.body", name))
+            }
+            return VerdictInfo(symbol: "exclamationmark.triangle.fill", color: .caution, title: tr("verify.unreadable"), detail: why)
+        case .intact:
+            if case .trusted = report.trust, report.timestampValid != false {
+                return VerdictInfo(symbol: "checkmark.seal.fill", color: .good, title: tr("verify.valid"), detail: tr("verify.valid.body"))
+            }
+            return VerdictInfo(symbol: "exclamationmark.shield.fill", color: .caution, title: tr("verify.untrusted"), detail: tr("verify.untrusted.body"))
+        }
+    }
+
+    /// The verdict for the whole document: the worst of its signatures.
+    private var overall: VerdictInfo {
+        if reports.isEmpty {
+            return VerdictInfo(symbol: "questionmark.circle", color: .wool, title: tr("verify.none"), detail: tr("verify.none.body"))
+        }
+        if let changed = reports.first(where: { if case .altered = $0.integrity { return true }; return false }) { return info(changed) }
+        if let unreadable = reports.first(where: { if case .unreadable = $0.integrity { return true }; return false }) { return info(unreadable) }
+        let infos = reports.map(info)
+        if infos.allSatisfy({ $0.color == .good }) {
+            return VerdictInfo(symbol: "checkmark.seal.fill", color: .good, title: reports.count == 1 ? tr("verify.valid") : tr("layout.verify.allValid"), detail: tr("verify.valid.body"))
+        }
+        return infos.first { $0.color != .good } ?? infos[0]
+    }
+
+    // MARK: Inspector
+
+    @ViewBuilder
+    private var inspector: some View {
+        if let report = current, !checking, error == nil {
+            let i = info(report)
+            InspectorSection(title: tr("layout.selected")) {
+                Label { Text(i.title).fontWeight(.medium) } icon: { Image(systemName: i.symbol).foregroundStyle(i.color) }
+                if let of = report.counterSignatureOf {
+                    Label(tr("verify.counter.of", of + 1), systemImage: "arrow.turn.down.right").font(.callout).foregroundStyle(Color.wool)
+                }
+                if !missing(report).isEmpty {
+                    Button(tr("verify.addFile"), action: addFile)
+                }
+            }
+            if report.signer != nil || report.signedAt != nil {
+                InspectorSection(title: tr("layout.verify.details")) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        if let s = report.signer {
+                            LabeledRow(label: tr("verify.signer"), value: s.displayName, labelWidth: 96)
+                            if let o = s.subject.organization { LabeledRow(label: tr("cert.organization"), value: o, labelWidth: 96) }
+                            LabeledRow(label: tr("cert.issuer"), value: s.issuer.commonName ?? s.issuer.rfc2253, labelWidth: 96)
+                        }
+                        if let d = report.signedAt { LabeledRow(label: tr("verify.signedAt"), value: Formatters.date(d, time: true), labelWidth: 96) }
+                        if let t = report.timestampedAt { LabeledRow(label: tr("verify.timestamp"), value: Formatters.date(t, time: true), labelWidth: 96) }
+                        LabeledRow(label: tr("verify.format"), value: report.displayFormat, labelWidth: 96)
+                        if let a = report.algorithmName { LabeledRow(label: tr("sign.algorithm"), value: a, labelWidth: 96) }
+                        if report.hasValidationData {
+                            LabeledRow(label: tr("verify.ltv"), value: tr("verify.ltv.counts", report.validationOCSPs, report.validationCRLs, report.validationCertificates), labelWidth: 96)
+                        }
+                        if let r = report.reason, !r.isEmpty { LabeledRow(label: tr("verify.reason"), value: r, labelWidth: 96) }
+                        if let l = report.location, !l.isEmpty { LabeledRow(label: tr("verify.location"), value: l, labelWidth: 96) }
+                        if case .untrusted(let why) = report.trust { LabeledRow(label: tr("verify.trustDetail"), value: why, labelWidth: 96) }
+                    }
+                    .font(.callout)
+                    if report.timestampValid == false { Notice(tone: .danger, text: tr("verify.timestamp.bad")) }
+                    if !report.coversWholeFile { Notice(tone: .info, text: tr(report.hasValidationData ? "verify.later.ltv" : "verify.later")) }
+                }
+            }
+            InspectorSection(title: tr("layout.verify.actions"), divider: false) {
+                VStack(spacing: 8) {
+                    if let signer = report.signer {
+                        SecondaryAction(title: tr("verify.viewCertificate"), symbol: "person.text.rectangle") { viewing = signer }
+                    }
+                    if case .intact = report.integrity, report.signedRevisionLength != nil {
+                        SecondaryAction(title: tr("verify.saveRevision"), symbol: "doc.on.doc") { saveRevision(report) }
+                    }
+                    if case .intact = report.integrity, report.signatureIndex != nil, !model.signingCertificates.isEmpty {
+                        SecondaryAction(title: tr("verify.counterSign"), symbol: "signature") { counterSign(report) }
+                    }
+                    if canRemove(report) {
+                        SecondaryAction(title: tr("verify.remove"), symbol: "minus.circle", role: .destructive) { pendingRemoval = report }
+                    }
+                    if carriesContent {
+                        SecondaryAction(title: tr("verify.saveOriginal"), symbol: "doc") { saveOriginal() }
+                    }
+                }
+            }
+        } else {
+            InspectorSection(title: tr("layout.verify.what"), divider: false) {
+                Hint(tr("verify.drop.hint"))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if !reports.isEmpty {
+            PrimaryAction(title: tr("verify.report.export"), symbol: "doc.richtext", isDefault: false, action: exportReport)
+        } else if let file, !checking, error == nil {
+            // Nothing signed it yet: the natural next step is to sign it.
+            PrimaryAction(title: tr("layout.verify.signIt"), symbol: "signature") {
+                model.section = .sign
+                model.pendingFiles = [file]
+            }
+        } else if file != nil {
+            SecondaryAction(title: tr("common.chooseAnother")) { reset() }
+        } else {
+            PrimaryAction(title: tr("layout.choose")) {
+                if let f = Panels.open().first { open(f) }
+            }
         }
     }
 
@@ -74,6 +264,9 @@ struct VerifyView: View {
 
     private func open(_ url: URL) {
         reports = []
+        extra = [:]
+        error = nil
+        carriesContent = false
         file = url
         check()
     }
@@ -100,11 +293,10 @@ struct VerifyView: View {
     private func consumePending() {
         guard let f = model.takePendingFiles().first else { return }
         reset()
-        file = f
-        check()
+        open(f)
     }
 
-    private func reset() { file = nil; reports = []; extra = [:]; error = nil; carriesContent = false }
+    private func reset() { file = nil; reports = []; extra = [:]; error = nil; carriesContent = false; selected = nil }
 
     private func addFile() {
         for url in Panels.open(multiple: true) {
@@ -125,6 +317,8 @@ struct VerifyView: View {
                 Result { try DocumentVerifier.verify(file: file, provided: provided, trust: store, checkRevocation: revocation) }
             }.value
             checking = false
+            checkedAt = Date()
+            selected = nil
             switch outcome {
             case .success(let r): reports = r.reports; carriesContent = r.carriesContent
             case .failure(let e): reports = []; carriesContent = false; error = e.message
@@ -189,6 +383,7 @@ struct VerifyView: View {
     }
 }
 
+
 extension SignatureReport {
     var displayFormat: String {
         guard format == "ETSI.CAdES.detached" else { return format }
@@ -217,106 +412,60 @@ extension SignatureReport {
     }
 }
 
-struct Verdict: View {
-    let symbol: String
-    let color: Color
-    let title: String
-    let detail: String
-    var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: symbol).font(.system(size: 30)).foregroundStyle(color)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 20, weight: .medium, design: .serif))
-                Text(detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-    }
-}
 
-struct ReportCard: View {
+/// One signature on the certificate's timeline: a marker on a running stitch, the signer, when, and how.
+private struct TimelineEntry: View {
     let report: SignatureReport
-    let multiple: Bool
-    let addFile: () -> Void
-    let hasFile: (String) -> Bool
-    let saveRevision: (SignatureReport) -> Void
-    var viewCertificate: ((Certificate) -> Void)? = nil
-    var counterSign: (() -> Void)? = nil
-    var remove: (() -> Void)? = nil
+    let info: VerifyView.VerdictInfo
+    let number: Int
+    let last: Bool
+    let selected: Bool
+    let onSelect: () -> Void
 
-    private var missing: [String] {
-        guard case .unreadable = report.integrity else { return [] }
-        return report.referencedFiles.filter { !hasFile($0) }
-    }
-
-    @ViewBuilder
-    private var verdict: some View {
-        switch report.integrity {
-        case .altered:
-            Verdict(symbol: "xmark.seal.fill", color: .danger, title: tr("verify.altered"), detail: tr("verify.altered.body"))
-        case .unreadable(let why):
-            if let name = missing.last {
-                Verdict(symbol: "doc.badge.plus", color: .caution, title: tr("verify.needFile"), detail: tr("verify.needFile.body", name))
-            } else {
-                Verdict(symbol: "exclamationmark.triangle.fill", color: .caution, title: tr("verify.unreadable"), detail: why)
-            }
-        case .intact:
-            if case .trusted = report.trust, report.timestampValid != false {
-                Verdict(symbol: "checkmark.seal.fill", color: .good, title: tr("verify.valid"), detail: tr("verify.valid.body"))
-            } else {
-                Verdict(symbol: "exclamationmark.shield.fill", color: .caution, title: tr("verify.untrusted"), detail: tr("verify.untrusted.body"))
-            }
-        }
-    }
+    private var nested: Bool { report.counterSignatureOf != nil }
 
     var body: some View {
-        Card {
-            VStack(alignment: .leading, spacing: 16) {
-                if let of = report.counterSignatureOf {
-                    Label(tr("verify.counter.of", of + 1), systemImage: "arrow.turn.down.right").font(.callout.weight(.medium)).foregroundStyle(.secondary)
-                }
-                verdict
-                if !missing.isEmpty {
-                    Button(tr("verify.addFile"), action: addFile).buttonStyle(.bordered)
-                }
-                if report.signer != nil {
-                    Divider()
-                    VStack(alignment: .leading, spacing: 8) {
-                        if let s = report.signer {
-                            LabeledRow(label: tr("verify.signer"), value: s.displayName)
-                            if let o = s.subject.organization { LabeledRow(label: tr("cert.organization"), value: o) }
-                            LabeledRow(label: tr("cert.issuer"), value: s.issuer.commonName ?? s.issuer.rfc2253)
-                        }
-                        if let d = report.signedAt { LabeledRow(label: tr("verify.signedAt"), value: Formatters.date(d, time: true)) }
-                        if let t = report.timestampedAt { LabeledRow(label: tr("verify.timestamp"), value: Formatters.date(t, time: true)) }
-                        LabeledRow(label: tr("verify.format"), value: report.displayFormat)
-                        if let a = report.algorithmName { LabeledRow(label: tr("sign.algorithm"), value: a) }
-                        if report.hasValidationData {
-                            LabeledRow(label: tr("verify.ltv"), value: tr("verify.ltv.counts", report.validationOCSPs, report.validationCRLs, report.validationCertificates))
-                        }
-                        if let r = report.reason, !r.isEmpty { LabeledRow(label: tr("verify.reason"), value: r) }
-                        if let l = report.location, !l.isEmpty { LabeledRow(label: tr("verify.location"), value: l) }
-                        if case .untrusted(let why) = report.trust { LabeledRow(label: tr("verify.trustDetail"), value: why) }
+        Button(action: onSelect) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(spacing: 0) {
+                    ZStack {
+                        Circle().fill(Color.panel).frame(width: 26, height: 26)
+                        Circle().strokeBorder(info.color, lineWidth: 1.5).frame(width: 26, height: 26)
+                        Image(systemName: info.symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(info.color)
+                    }
+                    if !last {
+                        RunningStitchLine(color: .hairline).frame(width: 26).frame(minHeight: 22, maxHeight: .infinity)
                     }
                 }
-                if report.timestampValid == false { Notice(tone: .danger, text: tr("verify.timestamp.bad")) }
-                if !report.coversWholeFile { Notice(tone: .info, text: tr(report.hasValidationData ? "verify.later.ltv" : "verify.later")) }
-                HStack(spacing: 8) {
-                    if let signer = report.signer, let viewCertificate {
-                        Button(tr("verify.viewCertificate")) { viewCertificate(signer) }
+                VStack(alignment: .leading, spacing: 4) {
+                    if let of = report.counterSignatureOf {
+                        Label(tr("verify.counter.of", of + 1), systemImage: "arrow.turn.down.right").font(.caption).foregroundStyle(Color.wool)
                     }
-                    if case .intact = report.integrity, report.signedRevisionLength != nil {
-                        Button(tr("verify.saveRevision")) { saveRevision(report) }
+                    Text(report.signer?.displayName ?? tr("layout.verify.unknownSigner"))
+                        .font(.system(size: 17, weight: .medium, design: .serif)).foregroundStyle(Color.ink)
+                    HStack(spacing: 8) {
+                        FormatChip(text: report.displayFormat)
+                        Text(info.title).font(.caption.weight(.medium)).foregroundStyle(info.color)
                     }
-                    if case .intact = report.integrity, let counterSign {
-                        Button(tr("verify.counterSign"), action: counterSign)
+                    if let d = report.timestampedAt ?? report.signedAt {
+                        Text(tr(report.timestampedAt != nil ? "layout.verify.timestamped" : "layout.verify.signed", Formatters.date(d, time: true)))
+                            .font(.caption).foregroundStyle(Color.wool)
                     }
-                    if let remove {
-                        Button(tr("verify.remove"), role: .destructive, action: remove)
+                    if let o = report.signer?.subject.organization {
+                        Text(o).font(.caption).foregroundStyle(Color.wool).lineLimit(1)
                     }
                 }
-                .buttonStyle(.bordered)
+                .padding(.bottom, last ? 0 : 16)
+                Spacer(minLength: 0)
             }
+            .padding(.vertical, 6)
+            .padding(.horizontal, 8)
+            .background(selected ? Color.stitch.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .padding(.leading, nested ? 34 : 0)
+        .accessibilityLabel(tr("layout.verify.entry.a11y", number, report.signer?.displayName ?? tr("layout.verify.unknownSigner"), info.title))
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 }

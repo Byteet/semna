@@ -32,8 +32,6 @@ extension Color {
     static let panel = dynamic(light: 0xFAF7F1, dark: 0x221F1F)
     /// Linen deep: the inspector column, a shade apart from the canvas like a side table.
     static let inspector = dynamic(light: 0xEAE3D6, dark: 0x1D1B1B)
-    static let sidebarFill = inspector
-    static let sidebarText = ink
 }
 
 /// The "Ie" palette for the token card, a dark physical object in both appearances, so most of its colours do not
@@ -68,8 +66,8 @@ enum Brand {
     }
 }
 
-/// The Semna mark as drawn in the app icon (same BrandMark geometry): the cross-stitched token on its
-/// charcoal tile. Below 40 pt it switches to the simplified token so it stays crisp.
+/// The Semna mark as drawn in the app icon (same BrandMark geometry): the thread-and-needle signature mark on its
+/// linen tile. The tile keeps it legible in dark appearance too, where the bare red glyph would be too dark.
 struct SemnaMark: View {
     var size: CGFloat = 28
     var style: BrandMark.Style = .tile
@@ -89,29 +87,6 @@ extension CGAffineTransform {
     static func flip(height: CGFloat) -> CGAffineTransform { CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: height) }
 }
 
-/// Standard page frame: serif display title, one line of purpose, then content.
-struct Page<Content: View>: View {
-    let title: String
-    let subtitle: String
-    @ViewBuilder var content: Content
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.system(size: 30, weight: .medium, design: .serif)).foregroundStyle(.primary)
-                    Text(subtitle).font(.title3).foregroundStyle(.secondary)
-                }
-                content
-            }
-            .padding(32)
-            .frame(maxWidth: 860, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .center)
-        }
-        .scrollContentBackground(.hidden)
-        .background(Color.canvas)
-    }
-}
-
 struct Card<Content: View>: View {
     var padding: CGFloat = 20
     @ViewBuilder var content: Content
@@ -127,7 +102,7 @@ struct Card<Content: View>: View {
 struct SectionLabel: View {
     let text: String
     var body: some View {
-        Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+        Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Color.wool)
     }
 }
 
@@ -152,76 +127,20 @@ struct Notice: View {
     }
 }
 
-/// Large drop target. Used on every screen that starts from a file.
-struct DropZone: View {
-    let symbol: String
-    let hint: String
-    var allowsMultiple = false
-    var contentTypes: [String]? = nil
-    let onFiles: ([URL]) -> Void
-    @State private var targeted = false
-
-    var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: symbol)
-                .font(.system(size: 38, weight: .light))
-                .foregroundStyle(targeted ? Color.wax : Color.ink)
-                .symbolEffect(.bounce, value: targeted)
-            VStack(spacing: 4) {
-                Text(tr("common.drop")).font(.title3.weight(.medium))
-                Text(hint).foregroundStyle(.secondary)
-            }
-            Button(tr("common.choose")) {
-                let urls = Panels.open(multiple: allowsMultiple)
-                if !urls.isEmpty { onFiles(urls) }
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-        }
-        .frame(maxWidth: .infinity, minHeight: 280)
-        .background(targeted ? Color.wax.opacity(0.06) : Color.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(targeted ? Color.wax : Color.hairline, style: StrokeStyle(lineWidth: targeted ? 2 : 1.5, dash: [7, 6]))
-        )
-        .animation(.easeOut(duration: 0.15), value: targeted)
-        .dropDestination(for: URL.self) { urls, _ in
-            let files = urls.filter { $0.isFileURL }
-            guard !files.isEmpty else { return false }
-            onFiles(allowsMultiple ? files : [files[0]])
-            return true
-        } isTargeted: { targeted = $0 }
-    }
-}
-
-struct FileChip: View {
-    let url: URL
-    var onRemove: (() -> Void)? = nil
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 28, height: 28)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
-                Text(Formatters.fileSize(url)).font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            if let onRemove {
-                Button(action: onRemove) { Image(systemName: "xmark.circle.fill") }
-                    .buttonStyle(.plain).foregroundStyle(.tertiary)
-            }
-        }
-    }
-}
-
 struct LabeledRow: View {
     let label: String
     let value: String
     var mono = false
+    var labelWidth: CGFloat = 150
+    /// Long values such as folder paths keep to this many lines, shortened in the middle.
+    var lines: Int? = nil
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(label).foregroundStyle(.secondary).frame(width: 150, alignment: .leading)
+            Text(label).foregroundStyle(Color.wool).frame(width: labelWidth, alignment: .leading)
             Text(value).font(mono ? .system(.callout, design: .monospaced) : .body).textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(lines)
+                .truncationMode(.middle)
             Spacer(minLength: 0)
         }
     }

@@ -110,41 +110,6 @@ final class UpdateController {
     }
 }
 
-/// A quiet line above the token status in the sidebar. Opens the download page, never installs.
-struct UpdateBanner: View {
-    @Environment(UpdateController.self) private var updates
-    @State private var hovering = false
-
-    var body: some View {
-        if updates.bannerVisible, let title = updates.title {
-            HStack(spacing: 8) {
-                Button { updates.openDownload() } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "arrow.down.circle.fill").foregroundStyle(Color.ink)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(title).font(.callout.weight(.medium)).foregroundStyle(Color.sidebarText).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                            Text(updates.systemNote ?? tr("update.download")).font(.caption).foregroundStyle(Color.sidebarText.opacity(0.65)).lineLimit(2)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(updates.notes ?? title)
-                Button { updates.dismissBanner() } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)) }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.sidebarText.opacity(hovering ? 0.8 : 0.4))
-                    .accessibilityLabel(tr("activity.remove"))
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .background(Color.ink.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .onHover { hovering = $0 }
-            .transition(.opacity)
-        }
-    }
-}
-
 /// Settings > General: the automatic check, and checking by hand.
 struct UpdateSettingsSection: View {
     @Environment(UpdateController.self) private var updates
