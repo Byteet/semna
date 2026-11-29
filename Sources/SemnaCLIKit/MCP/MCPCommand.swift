@@ -79,8 +79,10 @@ public enum MCPCommand {
         }
         let names = server.config.roots.roots.map(\.name).joined(separator: ", ")
         server.config.log("ready; roots: \(names.isEmpty ? "(none)" : names); unattended signing \(server.config.unattended == nil ? "off" : "ON")")
-        server.serve(readLine: { Swift.readLine(strippingNewline: true) }, write: { line in
-            FileHandle.standardOutput.write(Data((line + "\n").utf8))
+        // When the client closes its end, the write fails and serving stops: the server ends quietly with
+        // status 0 instead of dying on SIGPIPE or an uncaught FileHandle exception.
+        server.serve(readLine: { Swift.readLine(strippingNewline: true) }, writeLine: { line in
+            StandardStream.write(line + "\n", to: STDOUT_FILENO)
         })
         server.config.context.shutdown()
         return ExitCode.ok.rawValue

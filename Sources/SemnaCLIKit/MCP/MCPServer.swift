@@ -13,7 +13,8 @@ public struct MCPConfig {
     public var openInApp: (String) throws -> Void = MCPConfig.openWithSemna
     /// Supplies the PIN for unattended signing. Replaced in tests; the real one reads the keychain.
     public var readPIN: (UnattendedConfig) throws -> Data = { try KeychainPIN.read(service: $0.keychainService, account: $0.keychainAccount) }
-    public var log: (String) -> Void = { FileHandle.standardError.write(Data(("semna mcp: " + $0 + "\n").utf8)) }
+    /// A closed stderr must not raise either, so this uses the same failure-tolerant write as replies.
+    public var log: (String) -> Void = { StandardStream.write("semna mcp: " + $0 + "\n", to: STDERR_FILENO) }
 
     public init(roots: RootSet, context: Context, unattended: UnattendedConfig? = nil) {
         self.roots = roots; self.context = context; self.unattended = unattended
@@ -61,8 +62,16 @@ public final class MCPServer {
 
     /// Reads lines until end of input, answering each request on `write`.
     public func serve(readLine: () -> String?, write: (String) -> Void) {
+        serve(readLine: readLine, writeLine: { write($0); return true })
+    }
+
+    /// As above, and stops as soon as a reply cannot be written, because the client has gone.
+    public func serve(readLine: () -> String?, writeLine: (String) -> Bool) {
         while let line = readLine() {
-            if let reply = handle(line: line) { write(reply) }
+            if let reply = handle(line: line), !writeLine(reply) {
+                config.log("the client closed its input; stopping")
+                return
+            }
         }
     }
 

@@ -8,8 +8,28 @@ public final class Console: @unchecked Sendable {
     public init(out: @escaping (String) -> Void, err: @escaping (String) -> Void) { self.out = out; self.err = err }
 
     public static let standard = Console(
-        out: { s in FileHandle.standardOutput.write(Data((s + "\n").utf8)) },
-        err: { s in FileHandle.standardError.write(Data((s + "\n").utf8)) })
+        out: { s in _ = StandardStream.write(s + "\n", to: STDOUT_FILENO) },
+        err: { s in _ = StandardStream.write(s + "\n", to: STDERR_FILENO) })
+}
+
+/// Writes to a standard stream and reports failure instead of raising.
+///
+/// FileHandle.write raises an Objective-C exception when the reader has gone (EPIPE, with SIGPIPE ignored as
+/// main.swift does), which aborted the process: `semna verify x | head -c1`, or an MCP client quitting mid-reply.
+public enum StandardStream {
+    /// False once the stream is closed or fails; the caller should stop writing.
+    @discardableResult
+    public static func write(_ text: String, to fd: Int32) -> Bool {
+        let bytes = Array(text.utf8)
+        var done = 0
+        while done < bytes.count {
+            let n = bytes.withUnsafeBytes { Darwin.write(fd, $0.baseAddress! + done, bytes.count - done) }
+            if n < 0, errno == EINTR { continue }
+            if n <= 0 { return false }
+            done += n
+        }
+        return true
+    }
 }
 
 public enum JSON {
