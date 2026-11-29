@@ -70,6 +70,9 @@ public enum PDFSigner {
         // Appearance.
         var appearanceRef: Int?
         if let rect = options.rect, let stamp = options.stamp {
+            // The rectangle can come from a website's page size. Non-finite, empty or absurd sizes made the
+            // rasteriser trap (Int(inf)), loop forever fitting text, or try to allocate gigabytes.
+            guard Self.isUsableStampRect(rect) else { throw SemnaError.pdfMalformed("the signature box has an impossible size") }
             let image = try StampRenderer.renderRaster(stamp, size: rect.size)
             let imageNumber = allocate(), maskNumber = allocate(), formNumber = allocate()
             let common: [(String, PDFObject)] = [
@@ -260,6 +263,15 @@ public enum PDFSigner {
             } else { out.append((n, 1)) }
         }
         return out
+    }
+
+    /// Largest stamp edge, in points: PDF's own page size limit (200 inches).
+    static let maxStampEdge: CGFloat = 14400
+
+    /// Finite, positive and no larger than a PDF page can be.
+    static func isUsableStampRect(_ r: CGRect) -> Bool {
+        [r.origin.x, r.origin.y, r.size.width, r.size.height].allSatisfy(\.isFinite)
+            && r.width >= 1 && r.height >= 1 && r.width <= maxStampEdge && r.height <= maxStampEdge
     }
 
     static func formatReal(_ v: CGFloat) -> String {

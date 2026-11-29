@@ -40,11 +40,14 @@ public enum StampRenderer {
             let descriptor = CTFontDescriptorCreateWithAttributes(attrs as CFDictionary)
             var fontSize = size * scale
             var ctLine: CTLine
+            // Bounded, because with a zero or negative box (scale 0, width < 0) neither exit condition is ever met.
+            var tries = 0
             repeat {
                 let font = CTFontCreateWithFontDescriptor(descriptor, fontSize, nil)
                 let string = CFAttributedStringCreate(nil, s as CFString, [kCTFontAttributeName: font, kCTForegroundColorAttributeName: color] as CFDictionary)!
                 ctLine = CTLineCreateWithAttributedString(string)
-                if CGFloat(CTLineGetTypographicBounds(ctLine, nil, nil, nil)) <= width || fontSize < 4 * scale { break }
+                tries += 1
+                if CGFloat(CTLineGetTypographicBounds(ctLine, nil, nil, nil)) <= width || fontSize < 4 * scale || tries >= 60 { break }
                 fontSize *= 0.95
             } while true
             ctx.textPosition = CGPoint(x: textX, y: y * scale)
@@ -60,13 +63,21 @@ public enum StampRenderer {
 
     /// Rasterised at 4x and stored as images, so Romanian and Cyrillic names need no embedded font.
     public static func renderRaster(_ c: StampContent, size: CGSize) throws -> Raster {
-        let w = max(Int((size.width * 4).rounded()), 1), h = max(Int((size.height * 4).rounded()), 1)
+        // Int(_:) traps on infinite or NaN sizes, and a huge box would ask for gigabytes of bitmap.
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0,
+              size.width <= PDFSigner.maxStampEdge, size.height <= PDFSigner.maxStampEdge else {
+            throw SemnaError.pdfMalformed("could not render stamp")
+        }
+        // 4x for print quality, lowered for very large boxes (over about 1000 x 1000 points) so the bitmap stays near
+        // 4 million pixels. The image is drawn into the box's size either way, so only its resolution changes.
+        let factor = min(4, (4_000_000 / (size.width * size.height)).squareRoot())
+        let w = max(Int((size.width * factor).rounded()), 1), h = max(Int((size.height * factor).rounded()), 1)
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
             throw SemnaError.pdfMalformed("could not render stamp")
         }
-        ctx.scaleBy(x: 4, y: 4)
+        ctx.scaleBy(x: factor, y: factor)
         draw(c, size: size, in: ctx)
         guard let raw = ctx.data else { throw SemnaError.pdfMalformed("could not render stamp") }
         let bytes = raw.bindMemory(to: UInt8.self, capacity: w * h * 4)
