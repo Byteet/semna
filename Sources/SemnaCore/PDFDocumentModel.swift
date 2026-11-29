@@ -31,8 +31,11 @@ public indirect enum PDFObject: Equatable {
         }
     }
 
-    var intValue: Int? { if case .number(let s) = self { return Int(s) ?? Double(s).map { Int($0) } } else { return nil } }
-    var doubleValue: Double? { if case .number(let s) = self { return Double(s) } else { return nil } }
+    /// The lexer accepts anything Double reads as a number, including "1e400", "inf" and "nan". Converting those with
+    /// Int(_:) traps, so a hostile PDF could crash Semna; Int(exactly:) turns them into nil instead.
+    var intValue: Int? { if case .number(let s) = self { return Int(s) ?? Double(s).flatMap { Int(exactly: $0.rounded(.towardZero)) } } else { return nil } }
+    /// Only finite numbers, so an infinite or NaN page size never reaches the stamp geometry.
+    var doubleValue: Double? { if case .number(let s) = self { return Double(s).flatMap { $0.isFinite ? $0 : nil } } else { return nil } }
     var nameValue: String? { if case .name(let s) = self { return s } else { return nil } }
     var arrayValue: [PDFObject]? { if case .array(let a) = self { return a } else { return nil } }
     var dictValue: PDFDict? { if case .dict(let d) = self { return d } else { return nil } }
@@ -69,9 +72,11 @@ struct PDFLexer {
     var pos: Int
     private let end: Int
 
+    /// Offsets come from the file itself, so one outside the data (negative, past the end, or large enough to overflow)
+    /// starts the lexer at the end, where every read fails cleanly instead of indexing out of bounds.
     init(_ data: Data, at pos: Int = 0) {
         self.data = data
-        self.pos = data.startIndex + pos
+        self.pos = pos >= 0 && pos <= data.count ? data.startIndex + pos : data.endIndex
         end = data.endIndex
     }
 
@@ -104,7 +109,9 @@ struct PDFLexer {
     }
 
     mutating func object(depth: Int = 0) throws -> PDFObject {
-        guard depth < 128 else { throw SemnaError.pdfMalformed("nesting too deep") }
+        // Real documents nest a handful of levels. 128 overflowed the 512 KB stack of a background thread under
+        // Address Sanitizer, whose frames are larger, so the limit keeps a wide margin.
+        guard depth < 64 else { throw SemnaError.pdfMalformed("nesting too deep") }
         skipSpace()
         guard pos < end else { throw SemnaError.pdfMalformed("unexpected end of data") }
         let c = data[pos]
@@ -123,7 +130,12 @@ struct PDFLexer {
                 while true {
                     skipSpace()
                     guard pos < end else { throw SemnaError.pdfMalformed("unterminated dictionary") }
-                    if data[pos] == UInt8(ascii: ">") { pos += 2; return .dict(dict) }
+                    if data[pos] == UInt8(ascii: ">") {
+                        // A lone ">" at the end of the data would otherwise move the lexer past its end.
+                        guard pos + 1 < end, data[pos + 1] == UInt8(ascii: ">") else { throw SemnaError.pdfMalformed("unterminated dictionary") }
+                        pos += 2
+                        return .dict(dict)
+                    }
                     guard case .name(let key) = try object(depth: depth + 1) else { throw SemnaError.pdfMalformed("dictionary key") }
                     dict.entries.append((key: key, value: try object(depth: depth + 1)))
                 }
@@ -192,10 +204,14 @@ struct PDFLexer {
 }
 
 enum Flate {
+    /// Largest stream Semna inflates. Only cross reference and object streams are decoded, and real ones are small;
+    /// without a cap a tiny "zip bomb" PDF could make Semna allocate gigabytes.
+    static let maxInflated = 256 << 20
+
     /// Inflates a zlib stream (RFC 1950) using Apple's raw deflate decoder.
-    static func inflate(_ input: Data) throws -> Data {
+    static func inflate(_ input: Data, limit: Int = maxInflated) throws -> Data {
         guard input.count > 2 else { throw SemnaError.pdfMalformed("short flate stream") }
-        return try process(input.dropFirst(2), operation: COMPRESSION_STREAM_DECODE)
+        return try process(input.dropFirst(2), operation: COMPRESSION_STREAM_DECODE, limit: limit)
     }
 
     /// Produces a zlib stream with header and Adler-32 trailer, as PDF requires.
@@ -209,7 +225,12 @@ enum Flate {
         return out
     }
 
-    private static func process(_ input: Data, operation: compression_stream_operation) throws -> Data {
+    private static func process(_ input: Data, operation: compression_stream_operation, limit: Int = .max) throws -> Data {
+        // Empty data has no base address, which the force unwrap below would trap on.
+        guard !input.isEmpty else {
+            if operation == COMPRESSION_STREAM_DECODE { throw SemnaError.pdfMalformed("short flate stream") }
+            return Data([0x03, 0x00]) // A single empty, final deflate block.
+        }
         var stream = compression_stream(dst_ptr: UnsafeMutablePointer<UInt8>.allocate(capacity: 1), dst_size: 0,
                                         src_ptr: UnsafePointer(UnsafeMutablePointer<UInt8>.allocate(capacity: 1)), src_size: 0, state: nil)
         guard compression_stream_init(&stream, operation, COMPRESSION_ZLIB) == COMPRESSION_STATUS_OK else {
@@ -231,6 +252,7 @@ enum Flate {
                 switch status {
                 case COMPRESSION_STATUS_OK:
                     if stream.dst_size == 0 {
+                        guard output.count <= limit - chunk else { throw SemnaError.pdfMalformed("compressed stream is too large") }
                         output.append(buffer, count: chunk)
                         stream.dst_ptr = buffer
                         stream.dst_size = chunk
@@ -253,6 +275,10 @@ enum Flate {
     /// Reverses PNG row predictors used by cross reference and object streams.
     static func unpredict(_ data: Data, predictor: Int, columns: Int, colors: Int = 1, bits: Int = 8) throws -> Data {
         guard predictor >= 10 else { return data }
+        // The sizes come from the file. Bounded first, so the arithmetic below cannot overflow and trap.
+        guard (1...(1 << 24)).contains(columns), (1...64).contains(colors), [1, 2, 4, 8, 16].contains(bits) else {
+            throw SemnaError.pdfMalformed("bad predictor parameters")
+        }
         let bpp = max(1, colors * bits / 8)
         let rowBytes = (columns * colors * bits + 7) / 8
         let stride = rowBytes + 1
@@ -297,6 +323,12 @@ public final class PDFFile {
     private(set) var startXRef = 0
     private(set) var usesXRefStream = false
     private var objectStreams: [Int: [Int: PDFObject]] = [:]
+    /// Object streams being read right now. A stream whose /Length points at an object stored inside itself (or a
+    /// cycle of such streams) would otherwise recurse until the stack overflows.
+    private var loadingStreams = Set<Int>()
+    /// Page and field trees deeper than this are refused. Real trees are a few levels deep, and walking a hostile
+    /// chain of thousands of nested nodes recursively would overflow a background thread's stack.
+    static let maxTreeDepth = 256
 
     public init(data: Data) throws {
         self.data = data
@@ -319,7 +351,15 @@ public final class PDFFile {
         if trailer["Encrypt"] != nil { throw SemnaError.pdfEncrypted }
     }
 
-    public var size: Int { trailer["Size"]?.intValue ?? ((entries.keys.max() ?? 0) + 1) }
+    /// The first unused object number. A /Size smaller than an object in use (some producers write one) is not
+    /// trusted, or the objects added while signing would take the numbers of existing ones and corrupt the document.
+    public var size: Int {
+        let used = entries.compactMap { number, entry -> Int? in
+            if case .free = entry { return nil }
+            return number
+        }.max().map { $0 + 1 } ?? 1
+        return max(trailer["Size"]?.intValue ?? 0, used)
+    }
 
     private static func findStartXRef(_ data: Data) -> Int? {
         let window = data.suffix(4096)
@@ -335,7 +375,9 @@ public final class PDFFile {
             while true {
                 lex.skipSpace()
                 if lex.matches("trailer") { break }
-                guard let a = lex.keyword().flatMap({ Int($0) }), let n = lex.keyword().flatMap({ Int($0) }) else {
+                // A negative count would trap in the range below, and a huge first number would overflow a + i.
+                guard let a = lex.keyword().flatMap({ Int($0) }), let n = lex.keyword().flatMap({ Int($0) }),
+                      a >= 0, n >= 0, a <= Int.max - n else {
                     throw SemnaError.pdfMalformed("bad xref table")
                 }
                 for i in 0..<n {
@@ -351,7 +393,9 @@ public final class PDFFile {
         }
         // Cross reference stream.
         let (dict, body) = try readIndirectStream(at: offset)
-        guard dict["Type"]?.nameValue == "XRef", let w = dict["W"]?.arrayValue?.compactMap(\.intValue), w.count == 3 else {
+        // Each width is a byte count: a negative one would trap in the field reader, and more than 8 cannot fit an Int.
+        guard dict["Type"]?.nameValue == "XRef", let w = dict["W"]?.arrayValue?.compactMap(\.intValue), w.count == 3,
+              w.allSatisfy({ (0...8).contains($0) }) else {
             throw SemnaError.pdfMalformed("bad xref stream")
         }
         let bytes = [UInt8](try decode(body, dict: dict))
@@ -361,6 +405,9 @@ public final class PDFFile {
         var p = 0
         var pair = 0
         while pair + 1 < index.count {
+            guard index[pair] >= 0, index[pair + 1] >= 0, index[pair] <= Int.max - index[pair + 1] else {
+                throw SemnaError.pdfMalformed("bad xref stream index")
+            }
             for i in 0..<index[pair + 1] {
                 guard p + width <= bytes.count else { break }
                 func field(_ at: Int, _ len: Int, _ def: Int) -> Int {
@@ -397,7 +444,8 @@ public final class PDFFile {
         if start < data.endIndex, data[start] == 10 { start += 1 }
         var length = d["Length"]?.intValue
         if let (n, _) = d["Length"]?.refValue, let l = try? object(n)?.intValue { length = l }
-        if let length, start + length <= data.endIndex {
+        // Compared without computing start + length, which a huge /Length would overflow. A negative one is ignored.
+        if let length, length >= 0, length <= data.endIndex - start {
             var check = PDFLexer(data, at: start + length - data.startIndex)
             if check.matches("endstream") { return (d, Data(data[start..<(start + length)])) }
         }
@@ -437,7 +485,11 @@ public final class PDFFile {
             }
             return try lex.object()
         case .compressed(let stm, _):
-            if objectStreams[stm] == nil { objectStreams[stm] = try loadObjectStream(stm) }
+            if objectStreams[stm] == nil {
+                guard loadingStreams.insert(stm).inserted else { throw SemnaError.pdfMalformed("object stream \(stm) refers to itself") }
+                defer { loadingStreams.remove(stm) }
+                objectStreams[stm] = try loadObjectStream(stm)
+            }
             return objectStreams[stm]?[number]
         }
     }
@@ -445,12 +497,13 @@ public final class PDFFile {
     private func loadObjectStream(_ number: Int) throws -> [Int: PDFObject] {
         guard case .offset(let off, _)? = entries[number] else { throw SemnaError.pdfMalformed("bad object stream") }
         let (dict, body) = try readIndirectStream(at: off)
-        guard let n = dict["N"]?.intValue, let first = dict["First"]?.intValue else { throw SemnaError.pdfMalformed("bad object stream") }
+        // A negative count would trap in the loop below. Offsets are checked so first + rel cannot overflow.
+        guard let n = dict["N"]?.intValue, let first = dict["First"]?.intValue, n >= 0, first >= 0 else { throw SemnaError.pdfMalformed("bad object stream") }
         let content = try decode(body, dict: dict)
         var header = PDFLexer(content)
         var pairs: [(Int, Int)] = []
         for _ in 0..<n {
-            guard let a = header.keyword().flatMap({ Int($0) }), let b = header.keyword().flatMap({ Int($0) }) else {
+            guard let a = header.keyword().flatMap({ Int($0) }), let b = header.keyword().flatMap({ Int($0) }), b >= 0, b <= Int.max - first else {
                 throw SemnaError.pdfMalformed("bad object stream header")
             }
             pairs.append((a, b))
@@ -499,13 +552,14 @@ public final class PDFFile {
         guard let pagesRef = try catalog().dict["Pages"]?.refValue else { throw SemnaError.pdfMalformed("no page tree") }
         var remaining = index
         var visited = Set<Int>()
-        func walk(_ n: Int, inherited: [Double]?) throws -> Page? {
+        func walk(_ n: Int, inherited: [Double]?, depth: Int = 0) throws -> Page? {
+            guard depth < Self.maxTreeDepth else { throw SemnaError.pdfMalformed("page tree too deep") }
             guard visited.insert(n).inserted, let d = try object(n)?.dictValue else { return nil }
             let box = try resolve(d["MediaBox"])?.arrayValue?.compactMap { try? resolve($0)?.doubleValue } ?? inherited
             if let kids = try resolve(d["Kids"])?.arrayValue {
                 for k in kids {
                     guard let (kn, _) = k.refValue else { continue }
-                    if let p = try walk(kn, inherited: box) { return p }
+                    if let p = try walk(kn, inherited: box, depth: depth + 1) { return p }
                 }
                 return nil
             }
@@ -523,13 +577,14 @@ public final class PDFFile {
               let fields = try resolve(form["Fields"])?.arrayValue else { return [] }
         var out: [PDFDict] = []
         var visited = Set<Int>()
-        func walk(_ o: PDFObject, inheritedFT: String?) throws {
+        func walk(_ o: PDFObject, inheritedFT: String?, depth: Int = 0) throws {
+            guard depth < Self.maxTreeDepth else { throw SemnaError.pdfMalformed("form field tree too deep") }
             if let (n, _) = o.refValue, !visited.insert(n).inserted { return }
             guard let d = try resolve(o)?.dictValue else { return }
             let ft = d["FT"]?.nameValue ?? inheritedFT
             if ft == "Sig", d["V"] != nil { out.append(d) }
             if let kids = try resolve(d["Kids"])?.arrayValue {
-                for k in kids { try walk(k, inheritedFT: ft) }
+                for k in kids { try walk(k, inheritedFT: ft, depth: depth + 1) }
             }
         }
         for f in fields { try walk(f, inheritedFT: nil) }

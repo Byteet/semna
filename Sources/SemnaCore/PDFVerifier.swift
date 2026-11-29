@@ -80,7 +80,8 @@ public enum PDFVerifier {
             throw SemnaError.signatureMalformed("missing ByteRange")
         }
         let (a, b, c, d) = (ranges[0], ranges[1], ranges[2], ranges[3])
-        guard a == 0, b > 0, c > b, d >= 0, c + d <= data.count else { throw SemnaError.signatureMalformed("invalid ByteRange") }
+        // Written so that no sum can overflow: c + d with values near Int.max used to trap.
+        guard a == 0, b > 0, c > b, d >= 0, c <= data.count, d <= data.count - c else { throw SemnaError.signatureMalformed("invalid ByteRange") }
         // The excluded gap must be exactly the hex string, otherwise signed bytes could be hidden from the check.
         let gap = data[(data.startIndex + b)..<(data.startIndex + c)]
         guard gap.first == UInt8(ascii: "<"), gap.last == UInt8(ascii: ">"),

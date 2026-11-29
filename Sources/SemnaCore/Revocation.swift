@@ -183,7 +183,10 @@ public enum PDFLongTerm {
         let values = try file.signatureFields().compactMap { try file.resolve($0["V"])?.dictValue }
         func end(_ v: PDFDict) -> Int {
             let range = (try? file.resolve(v["ByteRange"])?.arrayValue)?.compactMap(\.intValue) ?? []
-            return range.count == 4 ? range[2] + range[3] : 0
+            // Earlier signatures in the file are untrusted input, and their numbers could overflow the sum.
+            guard range.count == 4 else { return 0 }
+            let (sum, overflow) = range[2].addingReportingOverflow(range[3])
+            return overflow ? 0 : sum
         }
         for v in values.max(by: { end($0) < end($1) }).map({ [$0] }) ?? [] {
             guard let raw = v["Contents"]?.stringBytes,
