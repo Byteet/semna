@@ -256,6 +256,9 @@ struct RootView: View {
                         model.tokenMessage = mode == .change ? tr("pin.changed") : (mode == .unblock ? tr("pin.unblocked") : tr("puk.changed"))
                         model.tokenPanelOpen = true
                     }
+                } else {
+                    // The token was unplugged while the sheet was opening or open: an empty sheet would have no way out.
+                    Color.clear.frame(width: 1, height: 1).onAppear { model.tokenSheet = nil }
                 }
             case .certificate(let c): CertificateSheet(certificate: c)
             }
