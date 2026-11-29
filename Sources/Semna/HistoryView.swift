@@ -34,30 +34,28 @@ struct HistoryView: View {
     @Environment(AppModel.self) private var model
     @State private var records: [SignatureRecord] = []
     @State private var statuses: [UUID: SignatureRecord.FileStatus] = [:]
-    @State private var search = ""
-    @State private var filter: Filter = .all
-    @State private var selection = Set<UUID>()
-    @State private var sort = [KeyPathComparator(\HistoryRow.date, order: .reverse)]
+    /// Search, filter, selection and order outlive the screen, so visiting another mode and coming back keeps them.
+    @Bindable private var memory = HistoryMemory.shared
     @State private var confirmingClear = false
     @State private var error: String?
 
     private var visible: [HistoryRow] {
-        let query = search.trimmingCharacters(in: .whitespaces)
+        let query = memory.search.trimmingCharacters(in: .whitespaces)
         let matched = query.isEmpty ? records : records.filter {
             [$0.documentName, $0.signerName, $0.format, $0.algorithm, $0.outputPath, $0.origin ?? ""].contains { $0.localizedStandardContains(query) }
         }
         return matched.filter { r in
-            switch filter {
+            switch memory.filter {
             case .all: true
             case .files: r.origin == nil
             case .websites: r.origin != nil
             case .attention: r.origin == nil && (statuses[r.id] == .changed || statuses[r.id] == .missing)
             }
         }
-        .map { HistoryRow(record: $0, status: statuses[$0.id]) }.sorted(using: sort)
+        .map { HistoryRow(record: $0, status: statuses[$0.id]) }.sorted(using: memory.sort)
     }
 
-    private var selectedRecords: [SignatureRecord] { records.filter { selection.contains($0.id) } }
+    private var selectedRecords: [SignatureRecord] { records.filter { memory.selection.contains($0.id) } }
 
     var body: some View {
         Workbench {
@@ -67,7 +65,7 @@ struct HistoryView: View {
         } footer: {
             footer
         }
-        .searchable(text: $search, placement: .toolbarPrincipal, prompt: Text(tr("history.search")))
+        .searchable(text: $memory.search, placement: .toolbarPrincipal, prompt: Text(tr("history.search")))
         .task(id: model.historyRevision) { await reload() }
         .onChange(of: HistoryFocus.shared.entry) { applyFocus() }
         .confirmationDialog(tr("history.clear.title"), isPresented: $confirmingClear, titleVisibility: .visible) {
@@ -86,7 +84,7 @@ struct HistoryView: View {
                 if !records.isEmpty {
                     HStack(spacing: 14) {
                         HistoryCount(count: visible.count)
-                        Picker(tr("layout.history.filter"), selection: $filter) {
+                        Picker(tr("layout.history.filter"), selection: $memory.filter) {
                             ForEach(Filter.allCases) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.menu)
@@ -118,7 +116,7 @@ struct HistoryView: View {
     }
 
     private var table: some View {
-        Table(visible, selection: $selection, sortOrder: $sort) {
+        Table(visible, selection: $memory.selection, sortOrder: $memory.sort) {
             TableColumn(tr("history.document"), value: \.documentName) { r in
                 HStack(spacing: 8) {
                     Image(systemName: r.record.origin == nil ? "doc.text" : "globe").foregroundStyle(Color.wool).accessibilityHidden(true)
@@ -215,7 +213,7 @@ struct HistoryView: View {
         } else if selectedRecords.count > 1 {
             InspectorSection(title: tr("layout.selected"), divider: false) {
                 Text(tr("layout.history.selected", selectedRecords.count)).foregroundStyle(Color.ink)
-                SecondaryAction(title: tr("history.remove"), symbol: "minus.circle", role: .destructive) { change { try model.history.remove(selection) } }
+                SecondaryAction(title: tr("history.remove"), symbol: "minus.circle", role: .destructive) { change { try model.history.remove(memory.selection) } }
             }
         } else {
             InspectorSection(title: tr("layout.selected"), divider: false) {
@@ -266,15 +264,15 @@ struct HistoryView: View {
     private func applyFocus() {
         guard let id = HistoryFocus.shared.entry, let r = records.first(where: { $0.id == id }) else { return }
         HistoryFocus.shared.entry = nil
-        filter = .all
-        search = r.documentName
-        selection = [id]
+        memory.filter = .all
+        memory.search = r.documentName
+        memory.selection = [id]
     }
 
     private func change(_ body: () throws -> Void) {
         do {
             try body()
-            selection = []
+            memory.selection = []
             model.historyRevision += 1
         } catch { self.error = error.message }
     }
@@ -297,4 +295,13 @@ private struct HistoryCount: View {
             Text(tr("history.count", count)).font(.caption).foregroundStyle(Color.wool)
         }
     }
+}
+
+/// What History was showing, kept until the app quits.
+@MainActor @Observable private final class HistoryMemory {
+    static let shared = HistoryMemory()
+    var search = ""
+    var filter: HistoryView.Filter = .all
+    var selection = Set<UUID>()
+    var sort = [KeyPathComparator(\HistoryRow.date, order: .reverse)]
 }
