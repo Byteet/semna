@@ -26,6 +26,8 @@ public enum SemnaError: Error, Equatable {
     case onlySignature
     case counterSigned
     case cannotCounterSign
+    /// A detached XML signature names a file that was not supplied.
+    case signedFileNeeded(String)
     case refused(String)
     case io(String)
 }
@@ -61,6 +63,7 @@ extension SemnaError: LocalizedError {
         case .onlySignature: return "This is the only signature in the file, so it cannot be removed."
         case .counterSigned: return "Someone has counter-signed this signature, so it cannot be removed."
         case .cannotCounterSign: return "This signature has a timestamp but no identifier, so it cannot be counter-signed without damaging it."
+        case .signedFileNeeded(let name): return "The signed file \(name) is needed to check this signature."
         case .refused(let s): return s
         case .io(let s): return s
         }

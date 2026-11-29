@@ -232,6 +232,7 @@ extension Error {
         case .onlySignature: return tr("err.onlySignature")
         case .counterSigned: return tr("err.counterSigned")
         case .cannotCounterSign: return tr("err.cannotCounterSign")
+        case .signedFileNeeded(let name): return tr("err.signedFileNeeded", name)
         case .refused(let s), .io(let s): return Strings.translate(english: s)
         }
     }

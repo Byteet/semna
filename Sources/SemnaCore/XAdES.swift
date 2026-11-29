@@ -377,7 +377,7 @@ public enum XAdES {
             } else {
                 let name = fileName(fromURI: uri)
                 report.referencedFiles.append(name)
-                guard let provided = files[name] else { throw SemnaError.refused("The signed file \(name) is needed to check this signature.") }
+                guard let provided = files[name] else { throw SemnaError.signedFileNeeded(name) }
                 content = provided
             }
             if hash.hash(content) != want { intact = false }
