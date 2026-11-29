@@ -179,6 +179,9 @@ enum QADriver {
             return NSScreen.screens.map { "frame \($0.frame) visible \($0.visibleFrame)" }.joined(separator: "\n") + "\nmouse \(NSEvent.mouseLocation) main \(NSScreen.main?.frame ?? .zero)"
         case "panels":
             return NSApp.windows.filter { $0 is NSPanel && $0.isVisible }.map { "\(type(of: $0)) '\($0.title)' \(Int($0.frame.width))x\(Int($0.frame.height))" }.joined(separator: "\n")
+        case "closewin":
+            NSApp.windows.first { $0.isVisible && $0.title == a.joined(separator: " ") }?.performClose(nil)
+            return ""
         case "closepanel":
             // Closes the frontmost website panel with its close button, as a person would.
             NSApp.windows.last { $0 is NSPanel && $0.isVisible && $0.styleMask.contains(.titled) }?.performClose(nil)

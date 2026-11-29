@@ -815,6 +815,8 @@ struct AttentionLine: View {
             .padding(.vertical, 8)
             .floatingGlass(in: Capsule())
             .glassMorphID(id, in: glass)
-            .accessibilityElement(children: .combine)
+            // Its parts stay separate for VoiceOver: combined, the update pill read as one button that downloaded,
+            // and its close button, like the link pill's "open Websites", could not be reached at all.
+            .accessibilityElement(children: .contain)
     }
 }
