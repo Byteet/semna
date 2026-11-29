@@ -175,6 +175,13 @@ enum QADriver {
             f.size = size
             w.setFrame(f, display: true, animate: a.contains("animate"))
             return "window \(Int(w.frame.width))x\(Int(w.frame.height))"
+        case "tokencheck":
+            // "mock" only when every token is the mock module's and the PIN request is for its test certificate, so a
+            // runner never types a test PIN into a real token.
+            let m = AppModel.shared
+            let mock = !m.tokens.isEmpty && m.tokens.allSatisfy { $0.driver.hasSuffix("libMockToken.dylib") }
+                && (m.pinRequest.map { $0.token.driver.hasSuffix("libMockToken.dylib") } ?? true)
+            return mock ? "mock" : "REAL TOKEN PRESENT: \(m.tokens.map(\.driver))"
         case "screens":
             return NSScreen.screens.map { "frame \($0.frame) visible \($0.visibleFrame)" }.joined(separator: "\n") + "\nmouse \(NSEvent.mouseLocation) main \(NSScreen.main?.frame ?? .zero)"
         case "panels":

@@ -113,6 +113,16 @@ final class AppModel {
         #endif
     }
 
+    /// Development: with SEMNA_DRIVER_PATHS the app talks to those drivers only (the mock token). Settings must not
+    /// swap them for the installed ones, or a test run would reach a real token that happens to be plugged in.
+    static var driversPinned: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["SEMNA_DRIVER_PATHS"] != nil
+        #else
+        false
+        #endif
+    }
+
     var trustStore: TrustStore { TrustStore(certificates: TrustStore.moldova.certificates + extraAnchors) }
 
     var token: TokenSnapshot? { tokens.first }
@@ -213,6 +223,7 @@ final class AppModel {
     /// The folder searched before the usual install paths. nil goes back to the automatic search only.
     func changeDriverFolder(_ url: URL?) {
         UserDefaults.standard.set(url?.path, forKey: "driverFolder")
+        if Self.driversPinned { return }
         let m = manager, extra = UserDefaults.standard.extraDrivers
         Task {
             await Task.detached(priority: .userInitiated) { m.configure(folder: url?.path, extra: extra) }.value
@@ -234,6 +245,7 @@ final class AppModel {
 
     private func setExtraDrivers(_ list: [String]) {
         UserDefaults.standard.set(list, forKey: "extraDrivers")
+        if Self.driversPinned { return }
         let m = manager, folder = UserDefaults.standard.driverFolder
         Task {
             await Task.detached(priority: .userInitiated) { m.configure(folder: folder, extra: list) }.value
