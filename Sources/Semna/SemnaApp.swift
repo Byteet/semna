@@ -81,6 +81,9 @@ struct SemnaApp: App {
         }
         .windowToolbarStyle(.unified(showsTitle: false))
         .defaultSize(width: 1180, height: 780)
+        // First launch: centred on the screen, not wherever macOS cascades a new window. Later launches restore
+        // the place the person left it.
+        .defaultPosition(.center)
         .commands {
             CommandGroup(replacing: .newItem) {}
             NavigationCommands(model: model)
@@ -89,6 +92,7 @@ struct SemnaApp: App {
         Settings {
             SettingsView().environment(model).environment(link).environment(updates).environment(launcher).environment(siteIcons)
         }
+        .defaultPosition(.center)
 
         MenuBarExtra {
             MenuBarContent().environment(model).environment(link).environment(updates)

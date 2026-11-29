@@ -166,7 +166,7 @@ enum Panels {
         p.allowsMultipleSelection = multiple
         p.canChooseFiles = !directories
         p.canChooseDirectories = directories
-        return p.runModal() == .OK ? p.urls : []
+        return run(p) == .OK ? p.urls : []
     }
     @MainActor static func save(suggested: String, directory: URL?) -> URL? {
         #if DEBUG
@@ -180,7 +180,26 @@ enum Panels {
         p.nameFieldStringValue = suggested
         p.directoryURL = directory
         p.canCreateDirectories = true
-        return p.runModal() == .OK ? p.url : nil
+        return run(p) == .OK ? p.url : nil
+    }
+
+    /// Opens the panel as a sheet on the Semna window you are working in, as Mac apps do, instead of a loose
+    /// window that macOS puts wherever it last was. The call still waits for the answer, like `runModal()`.
+    /// With no Semna window in front (e.g. a Finder action with the window closed) it is a standalone panel,
+    /// centred on the screen you are using.
+    @MainActor private static func run(_ p: NSSavePanel) -> NSApplication.ModalResponse {
+        let candidates = [NSApp.keyWindow, NSApp.mainWindow].compactMap { $0 }
+        guard let window = candidates.first(where: { $0.isVisible && !$0.isMiniaturized && $0.attachedSheet == nil && !($0 is NSPanel) }) else {
+            p.center()
+            return p.runModal()
+        }
+        var answer: NSApplication.ModalResponse = .cancel
+        p.beginSheetModal(for: window) { response in
+            answer = response
+            NSApp.stopModal(withCode: response)
+        }
+        NSApp.runModal(for: p)
+        return answer
     }
 }
 

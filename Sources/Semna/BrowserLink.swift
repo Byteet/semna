@@ -524,6 +524,7 @@ final class BrowserApprovalPresenter {
         let wanted = fitsContent ? host.view.fittingSize : size
         panel.setContentSize(NSSize(width: min(wanted.width, area.width - 40), height: min(wanted.height, area.height - 40)))
         if fitsContent { fitter.panel = panel }
+        fitter.place = { centerOnActiveScreen($0) }
         panel.title = "Semna"
         panel.level = .floating
         panel.isFloatingPanel = true
@@ -535,6 +536,7 @@ final class BrowserApprovalPresenter {
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         centerOnActiveScreen(panel)
         let closer = PanelCloser(onClose: onClose)
+        closer.fitter = fitter
         panel.delegate = closer
         objc_setAssociatedObject(panel, &closerKey, closer, .OBJC_ASSOCIATION_RETAIN)
         panel.orderFrontRegardless()
@@ -552,6 +554,13 @@ final class BrowserApprovalPresenter {
 @MainActor
 private final class PanelFitter {
     weak var panel: NSPanel?
+    /// Centres the panel on the screen you are using.
+    var place: ((NSPanel) -> Void)?
+    /// The panel stays centred as its content settles, until you move it yourself. It used to be centred at its
+    /// first guessed size and then grow downwards, which left it low or high on the screen.
+    var keepCentered = true
+    /// True while the panel is moved by this code, so only your own moves end `keepCentered`.
+    var adjusting = false
     nonisolated init() {}
 
     nonisolated func fit(_ size: CGSize) {
@@ -562,10 +571,15 @@ private final class PanelFitter {
                 let target = NSSize(width: min(ceil(size.width), area.width - 40), height: min(ceil(size.height), area.height - 40))
                 let current = panel.contentRect(forFrameRect: panel.frame).size
                 guard abs(current.width - target.width) > 0.5 || abs(current.height - target.height) > 0.5 else { return }
-                // Grows and shrinks downwards from the title bar, so the window does not jump under the pointer.
+                guard let fitter = self else { return }
+                fitter.adjusting = true
+                defer { fitter.adjusting = false }
                 var frame = panel.frameRect(forContentRect: NSRect(origin: .zero, size: target))
+                // Once you have moved it, it grows and shrinks downwards from the title bar instead, so it does
+                // not jump away from where you put it.
                 frame.origin = NSPoint(x: panel.frame.minX, y: panel.frame.maxY - frame.height)
                 panel.setFrame(frame, display: true)
+                if fitter.keepCentered { fitter.place?(panel) }
             }
         }
     }
@@ -574,7 +588,13 @@ private final class PanelFitter {
 private final class PanelCloser: NSObject, NSWindowDelegate {
     let onClose: () -> Void
     var attentionRequest = 0
+    weak var fitter: PanelFitter?
     init(onClose: @escaping () -> Void) { self.onClose = onClose }
+    func windowDidMove(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            if let fitter, !fitter.adjusting { fitter.keepCentered = false }
+        }
+    }
     func windowWillClose(_ notification: Notification) {
         if attentionRequest != 0 { NSApp.cancelUserAttentionRequest(attentionRequest) }
         onClose()
