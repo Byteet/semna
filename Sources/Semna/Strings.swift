@@ -591,7 +591,6 @@ enum Strings {
         "layout.working": ["Working…", "Se lucrează…", "Выполняется…"],
         "layout.selected": ["Selected signature", "Semnătura selectată", "Выбранная подпись"],
         "layout.modes": ["Mode", "Mod", "Режим"],
-        "layout.modes.help": ["Switch with Command-1 to Command-4", "Comutați cu Command-1 până la Command-4", "Переключение: от Command-1 до Command-4"],
         "layout.tools": ["Tools", "Instrumente", "Инструменты"],
         "layout.tools.help": ["Encrypt, decrypt and securely delete files", "Criptați, decriptați și ștergeți definitiv fișiere", "Шифрование, расшифровка и надёжное удаление файлов"],
         "layout.tool.protect": ["Encrypt or decrypt", "Criptează sau decriptează", "Зашифровать или расшифровать"],
@@ -685,5 +684,8 @@ enum Strings {
         "layout.shred.dropTitle": ["Lay the file to destroy here", "Așezați aici fișierul de distrus", "Положите сюда файл для уничтожения"],
         "layout.shred.dropBody": ["One file at a time. Semna overwrites it before removing it, so it cannot be brought back.", "Câte un fișier. Semna îl suprascrie înainte de a-l elimina, ca să nu mai poată fi recuperat.", "По одному файлу. Semna перезаписывает его перед удалением, чтобы его нельзя было вернуть."],
         "layout.shred.will": ["Will be overwritten, then removed. It cannot be recovered.", "Va fi suprascris, apoi eliminat. Nu va mai putea fi recuperat.", "Будет перезаписан и удалён. Восстановить его будет нельзя."],
+        // Batch 2: toolbar
+        "layout.modes.item.help": ["Switch to %@ (Command-%d)", "Treceți la %@ (Command-%d)", "Перейти: %@ (Command-%d)"],
+        "layout.modes.item.hint": ["Shortcut: Command-%d", "Scurtătură: Command-%d", "Сочетание клавиш: Command-%d"],
     ]
 }

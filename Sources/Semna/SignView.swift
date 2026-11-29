@@ -148,7 +148,15 @@ struct SignView: View {
         }
         .padding(.horizontal, 28)
         .padding(.top, 22)
-        .padding(.bottom, 20)
+        // Sheets in a list run on under the mode bar, so then the canvas keeps no margin at its foot.
+        .padding(.bottom, canvasScrolls ? 0 : 20)
+    }
+
+    /// Whether the canvas shows a scrolling list of sheets (several files, or the results of a batch).
+    private var canvasScrolls: Bool {
+        if batchResults != nil { return true }
+        if result != nil || files.isEmpty { return false }
+        return !(document != nil && mode == .pdf)
     }
 
     private var subtitle: String? {

@@ -81,14 +81,18 @@ struct HistoryView: View {
     // MARK: Canvas
 
     private var canvas: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 18) {
             CanvasHeading(title: tr("history.title"), subtitle: tr("history.subtitle")) {
                 if !records.isEmpty {
-                    Picker(tr("layout.history.filter"), selection: $filter) {
-                        ForEach(Filter.allCases) { Text($0.title).tag($0) }
+                    HStack(spacing: 14) {
+                        HistoryCount(count: visible.count)
+                        Picker(tr("layout.history.filter"), selection: $filter) {
+                            ForEach(Filter.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.menu)
+                        .labelsHidden()
+                        .fixedSize()
                     }
-                    .pickerStyle(.menu)
-                    .fixedSize()
                 }
             }
             if !UserDefaults.standard.keepHistory { Notice(tone: .info, text: tr("history.off")) }
@@ -105,12 +109,12 @@ struct HistoryView: View {
                 }
             } else {
                 table
-                Text(tr("history.count", visible.count)).font(.caption).foregroundStyle(Color.wool)
             }
         }
         .padding(.horizontal, 28)
         .padding(.top, 22)
-        .padding(.bottom, 16)
+        // The table's rows run on under the mode bar, so then the canvas keeps no margin at its foot.
+        .padding(.bottom, records.isEmpty ? 16 : 0)
     }
 
     private var table: some View {
@@ -139,9 +143,13 @@ struct HistoryView: View {
         }
         .tableStyle(.inset(alternatesRowBackgrounds: true))
         .scrollContentBackground(.hidden)
-        .background(Color.panel)
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.hairline))
+        // Not clipped: the rows run on under the mode bar at the foot of the window, and so does the panel.
+        .background {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Color.panel)
+                .strokeBorder(Color.hairline)
+                .ignoresSafeArea(edges: .bottom)
+        }
         .contextMenu(forSelectionType: UUID.self) { ids in
             if let r = record(ids), r.origin == nil {
                 Button(tr("verify.title")) { model.verify(r.outputURL) }.disabled(statuses[r.id] == .missing)
@@ -267,5 +275,16 @@ struct HistoryView: View {
         // The byte order mark makes Excel read Romanian and Cyrillic text correctly.
         let csv = "\u{FEFF}" + SignatureHistory.csv(visible.map(\.record), headers: headers, yes: tr("common.yes"), no: tr("common.no"))
         do { try Data(csv.utf8).write(to: url, options: .atomic) } catch { self.error = error.message }
+    }
+}
+
+/// How many records are shown, beside the heading's title only while it fits there; the inspector keeps the totals.
+private struct HistoryCount: View {
+    let count: Int
+    @Environment(\.canvasWidth) private var canvasWidth
+    var body: some View {
+        if canvasWidth > 680 {
+            Text(tr("history.count", count)).font(.caption).foregroundStyle(Color.wool)
+        }
     }
 }

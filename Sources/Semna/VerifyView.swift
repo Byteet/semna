@@ -68,7 +68,8 @@ struct VerifyView: View {
         }
         .padding(.horizontal, 28)
         .padding(.top, 22)
-        .padding(.bottom, 20)
+        // The certificate scrolls on under the mode bar, so then the canvas keeps no margin at its foot.
+        .padding(.bottom, file != nil ? 0 : 20)
     }
 
     /// The verification certificate: the document, the verdict, then each signature on a stitched timeline.

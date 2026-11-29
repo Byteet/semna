@@ -28,24 +28,35 @@ struct WebsitesView: View {
 
     private var canvas: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 18) {
                 CanvasHeading(title: tr("link.title"), subtitle: tr("sites.explain"))
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 28) {
-                        AllowedSitesGrid().frame(minWidth: 340, maxWidth: .infinity, alignment: .topLeading)
-                        ActivityTimeline().frame(width: 290)
-                    }
-                    VStack(alignment: .leading, spacing: 28) {
-                        AllowedSitesGrid()
-                        ActivityTimeline()
-                    }
-                }
+                SitesColumns()
             }
             .padding(.horizontal, 28)
             .padding(.top, 22)
             .padding(.bottom, 24)
         }
         .scrollContentBackground(.hidden)
+    }
+}
+
+/// The allowed sites and the activity: side by side when the canvas has room (sites at least 340, activity 290, 28
+/// between, 28 + 28 of margin), else one above the other. Decided from the canvas width rather than by ViewThatFits,
+/// which measured the lazy grid of tiles over and over.
+private struct SitesColumns: View {
+    @Environment(\.canvasWidth) private var canvasWidth
+    var body: some View {
+        if canvasWidth >= 340 + 28 + 290 + 56 {
+            HStack(alignment: .top, spacing: 28) {
+                AllowedSitesGrid().frame(minWidth: 340, maxWidth: .infinity, alignment: .topLeading)
+                ActivityTimeline().frame(width: 290)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 28) {
+                AllowedSitesGrid()
+                ActivityTimeline()
+            }
+        }
     }
 }
 

@@ -214,6 +214,7 @@ struct MenuBarContent: View {
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         @Bindable var model = model
         Group {
@@ -238,6 +239,7 @@ struct RootView: View {
             screen
             #endif
         }
+        .modeBarOverlay()
         .background(Color.canvas)
         .modifier(TokenDrawer())
         .toolbar { MainToolbar() }
@@ -263,16 +265,20 @@ struct RootView: View {
         }
     }
 
-    @ViewBuilder
+    /// The screen for the section. Every screen keeps its heading, cloth and mode bar in the same place, so a mode
+    /// change is a short crossfade of what is inside them, not a reflow (none with Reduce Motion).
     private var screen: some View {
-        switch model.section {
-        case .sign: SignView()
-        case .verify: VerifyView()
-        case .history: HistoryView()
-        case .protect: ProtectView()
-        case .shred: ShredView()
-        case .websites: WebsitesView()
+        ZStack {
+            switch model.section {
+            case .sign: SignView().transition(.opacity)
+            case .verify: VerifyView().transition(.opacity)
+            case .history: HistoryView().transition(.opacity)
+            case .protect: ProtectView().transition(.opacity)
+            case .shred: ShredView().transition(.opacity)
+            case .websites: WebsitesView().transition(.opacity)
+            }
         }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: model.section)
     }
 }
 
@@ -290,22 +296,25 @@ private struct WindowBackground: ViewModifier {
     }
 }
 
-/// The window toolbar: the mark and wordmark on the left, the four modes in the middle, the token chip and the
-/// tools on the right. This replaces a sidebar, so the whole width belongs to the work.
+/// The window toolbar: the mark and wordmark on the left, the token chip and the tools on the right. The four modes
+/// are not here: they float at the foot of the canvas (ModeBar), so the toolbar's middle stays empty and calm.
 struct MainToolbar: ToolbarContent {
     var body: some ToolbarContent {
         if #available(macOS 26, *) {
-            // The wordmark is not a control, so it gets no glass capsule. The modes, the token chip and the tools
-            // each sit in their own glass, the last two apart from each other.
+            // Grouped as "Landmarks: Refining the system provided Liquid Glass effect in toolbars" shows: a flexible
+            // ToolbarSpacer pushes the controls to the trailing edge, a fixed one keeps the token chip and the tools
+            // in glass of their own. The wordmark is not a control, so it gets no glass (sharedBackgroundVisibility).
             ToolbarItem(placement: .navigation) { Wordmark() }
                 .sharedBackgroundVisibility(.hidden)
-            ToolbarItem(placement: .principal) { ModePicker() }
-            ToolbarItem(placement: .primaryAction) { TokenChip() }
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-            ToolbarItem(placement: .primaryAction) { ToolsMenu() }
+            ToolbarSpacer(.flexible)
+            ToolbarItem { TokenChip() }
+            ToolbarSpacer(.fixed)
+            ToolbarItem { ToolsMenu() }
         } else {
+            // There is no ToolbarSpacer before macOS 26. An empty centred item is what makes the toolbar put the
+            // items after it at the trailing edge (primaryAction alone would sit at the leading edge, after the mark).
             ToolbarItem(placement: .navigation) { Wordmark() }
-            ToolbarItem(placement: .principal) { ModePicker() }
+            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
             ToolbarItem(placement: .primaryAction) { TokenChip() }
             ToolbarItem(placement: .primaryAction) { ToolsMenu() }
         }
@@ -322,23 +331,6 @@ private struct Wordmark: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Semna")
         .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// Semnează, Verifică, Istoric, Site-uri. A tool screen (Encrypt, Secure delete) leaves no segment selected.
-struct ModePicker: View {
-    @Environment(AppModel.self) private var model
-    var body: some View {
-        Picker(tr("layout.modes"), selection: Binding<AppSection?>(get: { AppSection.modes.contains(model.section) ? model.section : nil },
-                                                                  set: { if let s = $0 { model.section = s } })) {
-            ForEach(AppSection.modes) { s in
-                Text(s.title).tag(Optional(s))
-            }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-        .help(tr("layout.modes.help"))
     }
 }
 
@@ -415,6 +407,26 @@ enum DebugSnapshot {
                 try? await Task.sleep(for: .seconds(1))
                 AppModel.shared.tokenPanelOpen = true
             }
+            // Scrolls the canvas by this many points, so content passes under the mode bar's glass.
+            if let distance = env["SEMNA_DEBUG_SCROLL"].flatMap(Double.init) {
+                try? await Task.sleep(for: .seconds(1.2))
+                await scrollCanvas(by: distance, over: 1.2)
+            }
+            // A short tour for a screen recording: scroll down and back, then visit each mode.
+            if env["SEMNA_DEBUG_TOUR"] != nil {
+                try? await Task.sleep(for: .seconds(1.5))
+                await scrollCanvas(by: 520, over: 2.5)
+                try? await Task.sleep(for: .seconds(0.6))
+                await scrollCanvas(by: -260, over: 1.5)
+                for s in [AppSection.verify, .history, .websites, .history, .sign] {
+                    try? await Task.sleep(for: .seconds(1.3))
+                    AppModel.shared.section = s
+                    if s == .history {
+                        try? await Task.sleep(for: .seconds(0.8))
+                        await scrollCanvas(by: 360, over: 1.5)
+                    }
+                }
+            }
             try? await Task.sleep(for: .seconds(env["SEMNA_SNAPSHOT_DELAY"].flatMap(Double.init) ?? 3))
             guard let main = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true && $0.isVisible }) else { exit(1) }
             // Liquid Glass in the content is only drawn into captures taken from outside the app, so a script can
@@ -442,6 +454,29 @@ enum DebugSnapshot {
                 DebugSnapshot.capture(view, to: path)
             }
             exit(0)
+        }
+    }
+
+    /// Scrolls the canvas's scroll view (the largest one in the left part of the window) step by step.
+    @MainActor private static func scrollCanvas(by distance: Double, over seconds: Double) async {
+        guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
+              let root = window.contentView?.superview ?? window.contentView else { return }
+        var views: [NSScrollView] = []
+        func collect(_ v: NSView) {
+            if let s = v as? NSScrollView { views.append(s) }
+            v.subviews.forEach(collect)
+        }
+        collect(root)
+        let canvas = views.filter { $0.convert($0.bounds, to: nil).minX < window.frame.width * 0.4 }
+            .max { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }
+        guard let scroll = canvas else { return }
+        let steps = max(1, Int(seconds * 60))
+        for _ in 0..<steps {
+            var origin = scroll.contentView.bounds.origin
+            origin.y += distance / Double(steps) * (scroll.contentView.isFlipped ? 1 : -1)
+            scroll.contentView.scroll(to: scroll.contentView.constrainBoundsRect(NSRect(origin: origin, size: scroll.contentView.bounds.size)).origin)
+            scroll.reflectScrolledClipView(scroll.contentView)
+            try? await Task.sleep(for: .milliseconds(16))
         }
     }
 

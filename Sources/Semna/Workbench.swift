@@ -13,6 +13,8 @@ private let workbenchCompactWidth: CGFloat = 820
 extension EnvironmentValues {
     /// True in the narrow-window bar that stands in for the inspector, where only the actions fit.
     @Entry var workbenchCompact = false
+    /// The width of the canvas, so a heading can leave out what does not fit beside its title.
+    @Entry var canvasWidth: CGFloat = 1000
 }
 
 // MARK: - Liquid Glass, with the macOS 15 fallbacks
@@ -70,19 +72,19 @@ struct Workbench<Canvas: View, Inspector: View, Footer: View>: View {
     var body: some View {
         GeometryReader { geo in
             let wide = geo.size.width >= workbenchCompactWidth
+            let inspectorWidth = min(max(geo.size.width * 0.31, 300), 380)
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
                     canvas.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        // Status floats at the foot of the canvas as glass pills, only when something needs it. The
-                        // canvas makes room for them, so they never cover a sheet.
-                        .safeAreaInset(edge: .bottom, spacing: 0) { AttentionLine() }
+                        .environment(\.canvasWidth, wide ? geo.size.width - inspectorWidth - 1 : geo.size.width)
+                        .modifier(CanvasFoot())
                     if !wide { compactBar }
                 }
                 .background(Color.canvas)
                 if wide {
                     Rectangle().fill(Color.hairline).frame(width: 1).ignoresSafeArea(edges: .top)
                     InspectorColumn(inspector: { inspector }, footer: { footer })
-                        .frame(width: min(max(geo.size.width * 0.31, 300), 380))
+                        .frame(width: inspectorWidth)
                 }
             }
             .onChange(of: wide) { if wide { inspectorSheet = false } }
@@ -120,6 +122,29 @@ struct Workbench<Canvas: View, Inspector: View, Footer: View>: View {
         .padding(.vertical, 12)
         .background(Color.inspector)
         .overlay(alignment: .top) { Rectangle().fill(Color.hairline).frame(height: 1) }
+    }
+}
+
+/// The foot of the canvas: status as glass pills, only when something needs it, and under them the place of the mode
+/// bar, centred on the canvas. From macOS 26 it is a safeAreaBar, so the canvas's scroll views run on underneath it,
+/// their content inset to clear it, and their scroll edge effect extends to it (soft, so sheets and rows passing under
+/// the glass stay visible). Before, a safe area inset.
+private struct CanvasFoot: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26, *) {
+            content
+                .safeAreaBar(edge: .bottom, spacing: 0) { foot }
+                .scrollEdgeEffectStyle(.soft, for: .bottom)
+        } else {
+            content.safeAreaInset(edge: .bottom, spacing: 0) { foot }
+        }
+    }
+
+    private var foot: some View {
+        VStack(spacing: 0) {
+            AttentionLine()
+            ModeBarSlot()
+        }
     }
 }
 
@@ -255,29 +280,47 @@ struct SecondaryAction: View {
 // MARK: - Headings and stitched marks
 
 /// The canvas heading: a small red stitched rhombus (the heart of the romb motif), the title in the brand serif,
-/// and one line of purpose. Left-aligned, with room for actions on the right.
+/// a line of purpose under it, and the screen's own controls at the trailing end of the title line.
+/// It has one height in every mode and language: the title line has a fixed height, the controls take width from
+/// the title line only, and the subtitle area is as tall as the longest subtitle of any screen would be at this width.
+/// So nothing below the heading moves when the mode changes.
 struct CanvasHeading<Trailing: View>: View {
     let title: String
     var subtitle: String? = nil
     @ViewBuilder var trailing: Trailing
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 4) {
+            // The title line has one height (the controls are shorter than it and centred on it), and only the
+            // title line shares its width with the controls, never the subtitle.
+            HStack(alignment: .center, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     // Centred on the capitals of the 26 pt serif.
                     StitchRhombus(cell: 4.2)
                         .alignmentGuide(.firstTextBaseline) { $0.height / 2 + 9 }
                     Text(title).font(.system(size: 26, weight: .medium, design: .serif)).foregroundStyle(Color.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .accessibilityAddTraits(.isHeader)
                 }
-                if let subtitle {
-                    Text(subtitle).foregroundStyle(Color.wool).fixedSize(horizontal: false, vertical: true)
-                        .padding(.leading, StitchRhombus.width(cell: 4.2) + 10)
-                }
+                Spacer(minLength: 0)
+                trailing
             }
-            Spacer(minLength: 12)
-            trailing
+            .frame(height: 34)
+            ZStack(alignment: .topLeading) {
+                ForEach(Self.referenceSubtitles, id: \.self) { Text($0).hidden() }
+                if let subtitle { Text(subtitle).foregroundStyle(Color.wool) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+            .padding(.leading, StitchRhombus.width(cell: 4.2) + 10)
         }
+    }
+}
+
+extension CanvasHeading {
+    /// The subtitles of all screens: the heading reserves room for the longest of them.
+    static var referenceSubtitles: [String] {
+        ["sign.subtitle", "verify.subtitle", "history.subtitle", "sites.explain", "protect.subtitle", "shred.subtitle"].map { tr($0) }
     }
 }
 
@@ -460,9 +503,20 @@ struct FileDropSurface<Extra: View>: View {
                     CrossStitch(grid: Motif.romb, cell: 6)
                         .padding(.bottom, 4)
                 }
-                Text(title).font(.system(size: 24, weight: .medium, design: .serif)).foregroundStyle(Color.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(message).foregroundStyle(Color.wool).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 420, alignment: .leading)
+                // Title and message take the room of the longest ones of any screen, so the motif, the text and the
+                // button sit in the same place in every mode, and switching modes only swaps the words.
+                ZStack(alignment: .topLeading) {
+                    ForEach(Self.referenceTitles, id: \.self) { Text($0).hidden() }
+                    Text(title).foregroundStyle(Color.ink)
+                }
+                .font(.system(size: 24, weight: .medium, design: .serif))
+                .fixedSize(horizontal: false, vertical: true)
+                ZStack(alignment: .topLeading) {
+                    ForEach(Self.referenceMessages, id: \.self) { Text($0).hidden() }
+                    Text(message).foregroundStyle(Color.wool)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 420, alignment: .leading)
                 HStack(spacing: 12) {
                     Button(buttonTitle) {
                         let urls = Panels.open(multiple: allowsMultiple)
@@ -485,6 +539,16 @@ struct FileDropSurface<Extra: View>: View {
         } isTargeted: { targeted = $0 }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
+    }
+}
+
+extension FileDropSurface {
+    /// The titles and messages of every screen's empty cloth.
+    static var referenceTitles: [String] {
+        ["layout.sign.dropTitle", "token.empty.title", "layout.verify.dropTitle", "layout.protect.dropEncrypt", "layout.protect.dropDecrypt", "layout.shred.dropTitle"].map { tr($0) }
+    }
+    static var referenceMessages: [String] {
+        ["layout.sign.dropBody", "layout.sign.connectBody", "layout.verify.dropBody", "layout.protect.dropEncrypt.body", "layout.protect.dropDecrypt.body", "layout.shred.dropBody"].map { tr($0) }
     }
 }
 
