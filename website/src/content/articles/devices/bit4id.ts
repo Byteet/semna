@@ -12,10 +12,10 @@ const article: ArticleSet = {
   ],
   ro: {
     slug: "bit4id-mac",
-    title: "Token bit4id pe Mac (Apple Silicon): driver și semnare",
-    metaTitle: "Token bit4id pe Mac (Apple Silicon): driver și semnare",
+    title: "Token bit4id pe Mac: driver și semnare",
+    metaTitle: "Token bit4id pe Mac: driver și semnare",
     description:
-      "Tokenurile bit4id pe un Mac cu Apple Silicon: driverul libbit4xpki, unde se instalează, cum îl verifici în Semna, cum semnezi și ce faci când nu apare.",
+      "Tokenurile bit4id pe Mac, cu Intel sau Apple Silicon: driverul libbit4xpki, unde se instalează, cum îl verifici în Semna, cum semnezi și ce faci când nu apare.",
     lede:
       "Tokenurile bit4id comunică cu Semna prin driverul producătorului, biblioteca libbit4xpki. Semna nu include drivere, dar o găsește singură după instalare și îți arată în Setări dacă este pregătită.",
     sections: [
@@ -33,7 +33,7 @@ const article: ArticleSet = {
               "Corpul tokenului și ambalajul: caută marca bit4id.",
               "Actele primite la emiterea certificatului, unde este trecut dispozitivul.",
               "Aplicația **Informații sistem** de pe Mac (o găsești cu Spotlight), secțiunea USB: numele produsului și al producătorului vin chiar de la dispozitiv.",
-              "În Semna, după ce driverul funcționează, secțiunea `Detaliile dispozitivului` din ecranul `Token` arată modelul, cititorul și driverul folosit.",
+              "În Semna, după ce driverul funcționează, secțiunea `Detaliile dispozitivului` din panoul tokenului (cipul cu numele tău din bara de instrumente) arată modelul, cititorul și driverul folosit.",
             ],
           },
           {
@@ -101,7 +101,7 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Deschide Semna și apasă ⌘, ca să intri în Setări. Din ecranul `Token` poți folosi și butonul `Verifică driverele`.",
+              "Deschide Setările Semna: apasă ⌘, sau alege în bara de instrumente `Instrumente`, apoi `Driverele tokenului…`.",
               "Alege fila `Drivere`.",
               "Caută rândul bit4id, cu fișierul libbit4xpki.dylib, și citește starea din dreapta.",
             ],
@@ -111,7 +111,7 @@ const article: ArticleSet = {
             items: [
               "`Pregătit`: driverul s-a încărcat. Lângă stare vezi versiunea PKCS#11 și numărul de sloturi, iar dedesubt calea, de exemplu `Instalat pe acest Mac: /Library/bit4id/pkcs11/libbit4xpki.dylib`.",
               "`Negăsit`: fișierul nu există în niciuna din căile de mai sus. Instalează driverul și reintrodu tokenul.",
-              "`x86_64`, cu nota „Fără versiune pentru Apple Silicon”: fișierul găsit este făcut doar pentru procesoare Intel. Instalează versiunea actuală din sursa oficială.",
+              "Nota „Fără versiune pentru Apple Silicon”, pe un Mac cu Apple Silicon: fișierul găsit este făcut doar pentru procesoare Intel și se încarcă doar când Semna rulează pe un Mac cu Intel. Instalează versiunea actuală din sursa oficială.",
               "`Eșuat`: fișierul există, dar nu a putut fi folosit. Motivul apare sub rând.",
             ],
           },
@@ -127,20 +127,20 @@ const article: ArticleSet = {
         blocks: [
           {
             t: "p",
-            text: "Când driverul este `Pregătit` și tokenul e conectat, Semna îl găsește în câteva secunde și îi arată certificatele în ecranul `Token`.",
+            text: "Când driverul este `Pregătit` și tokenul e conectat, Semna îl găsește în câteva secunde și îi arată numele în cipul tokenului din bara de instrumente, iar certificatele în panoul tokenului.",
           },
           {
             t: "steps",
             items: [
-              "Deschide `Semnează` din bara laterală și trage documentul în fereastră. Un PDF primește semnătură PAdES, orice alt fișier primește XAdES sau CAdES.",
+              "Alege `Semnează` în bara de instrumente și trage documentul pe pânză. Un PDF primește semnătură PAdES, orice alt fișier primește XAdES sau CAdES.",
               "Bifează `Adaugă marcă temporală` ca momentul semnării să poată fi dovedit și după expirarea certificatului. Pentru asta ai nevoie de internet.",
               "La un PDF poți activa `Afișează ștampila pe pagină` și o plasezi cu un clic sau prin tragere.",
-              "Apasă `Semnează` și introdu codul PIN al tokenului. PIN-ul ajunge doar la token și nu este salvat.",
+              "Apasă butonul roșu `Semnează` din dreapta jos și introdu codul PIN al tokenului. PIN-ul ajunge doar la token. Semna îl păstrează doar dacă bifezi `Ține minte PIN-ul pentru acest token`, și atunci doar în Keychain-ul Mac-ului.",
             ],
           },
           {
             t: "p",
-            text: "Pentru semnarea pe site-uri precum msign.gov.md, deschide `Site-uri` din bara laterală și activează `Permite semnarea de pe site-uri`. Instalarea Semna pas cu pas este în [ghidul de instalare pe Mac](@guides/install-mac).",
+            text: "Pentru semnarea pe site-uri precum msign.gov.md, alege `Site-uri` în bara de instrumente și activează `Permite semnarea de pe site-uri` în coloana din dreapta. Instalarea Semna pas cu pas este în [ghidul de instalare pe Mac](@guides/install-mac).",
           },
         ],
       },
@@ -184,10 +184,10 @@ const article: ArticleSet = {
   },
   ru: {
     slug: "bit4id-mac",
-    title: "Токен bit4id на Mac (Apple Silicon): драйвер и подпись",
-    metaTitle: "Токен bit4id на Mac (Apple Silicon): драйвер и подпись",
+    title: "Токен bit4id на Mac: драйвер и подпись",
+    metaTitle: "Токен bit4id на Mac: драйвер и подпись",
     description:
-      "Токены bit4id на Mac с Apple Silicon: драйвер libbit4xpki, куда он устанавливается, как проверить его в Semna, как подписывать и что делать, если токена нет.",
+      "Токены bit4id на Mac с Intel или Apple Silicon: драйвер libbit4xpki, куда он устанавливается, как проверить его в Semna, как подписывать и что делать, если токена нет.",
     lede:
       "Токены bit4id работают с Semna через драйвер производителя, библиотеку libbit4xpki. Semna не содержит драйверов, но сама находит её после установки и показывает в настройках, готова ли она.",
     sections: [
@@ -205,7 +205,7 @@ const article: ArticleSet = {
               "Корпус токена и упаковку: ищите марку bit4id.",
               "Документы, полученные при выпуске сертификата, где указано устройство.",
               "Приложение **Информация о системе** на Mac (найдите его через Spotlight), раздел USB: название продукта и производителя сообщает само устройство.",
-              "В Semna, когда драйвер работает, раздел `Сведения о токене` на экране `Токен` показывает модель, считыватель и используемый драйвер.",
+              "В Semna, когда драйвер работает, раздел `Сведения о токене` в панели токена (кнопка с вашим именем на панели инструментов) показывает модель, считыватель и используемый драйвер.",
             ],
           },
           {
@@ -273,7 +273,7 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Откройте Semna и нажмите ⌘, чтобы открыть настройки. С экрана `Токен` можно также нажать `Проверить драйверы`.",
+              "Откройте настройки Semna: нажмите ⌘, или выберите на панели инструментов `Инструменты`, затем `Драйверы токена…`.",
               "Перейдите на вкладку `Драйверы`.",
               "Найдите строку bit4id с файлом libbit4xpki.dylib и посмотрите состояние справа.",
             ],
@@ -283,7 +283,7 @@ const article: ArticleSet = {
             items: [
               "`Готов`: драйвер загружен. Рядом указаны версия PKCS#11 и число слотов, ниже путь, например `Установлен на этом Mac: /Library/bit4id/pkcs11/libbit4xpki.dylib`.",
               "`Не найден`: файла нет ни по одному из путей выше. Установите драйвер и вставьте токен заново.",
-              "`x86_64` с пометкой `Нет версии для Apple Silicon`: найденный файл собран только для процессоров Intel. Установите актуальную версию из официального источника.",
+              "Пометка `Нет версии для Apple Silicon` на Mac с Apple Silicon: найденный файл собран только для процессоров Intel и загружается, только когда Semna запущена на Mac с Intel. Установите актуальную версию из официального источника.",
               "`Сбой`: файл есть, но использовать его не удалось. Причина указана под строкой.",
             ],
           },
@@ -299,20 +299,20 @@ const article: ArticleSet = {
         blocks: [
           {
             t: "p",
-            text: "Когда драйвер в состоянии `Готов` и токен подключён, Semna находит его за несколько секунд и показывает сертификаты на экране `Токен`.",
+            text: "Когда драйвер в состоянии `Готов` и токен подключён, Semna находит его за несколько секунд и показывает имя владельца в кнопке токена на панели инструментов, а сертификаты в панели токена.",
           },
           {
             t: "steps",
             items: [
-              "Откройте `Подписать` в боковой панели и перетащите документ в окно. PDF получает подпись PAdES, любой другой файл получает XAdES или CAdES.",
+              "Выберите `Подписать` на панели инструментов и перетащите документ на полотно. PDF получает подпись PAdES, любой другой файл получает XAdES или CAdES.",
               "Включите `Добавить метку времени`, чтобы время подписи можно было подтвердить и после истечения сертификата. Для этого нужен интернет.",
               "Для PDF можно включить `Показать штамп на странице` и разместить его щелчком или перетаскиванием.",
-              "Нажмите `Подписать` и введите PIN-код токена. PIN передаётся только токену и не сохраняется.",
+              "Нажмите красную кнопку `Подписать` справа внизу и введите PIN-код токена. PIN передаётся только токену. Semna сохраняет его, только если вы отметите `Запомнить PIN для этого токена`, и тогда только в Связке ключей Mac.",
             ],
           },
           {
             t: "p",
-            text: "Для подписи на сайтах вроде msign.gov.md откройте `Сайты` в боковой панели и включите `Разрешить подпись с сайтов`. Установка Semna по шагам описана в [инструкции по установке на Mac](@guides/install-mac).",
+            text: "Для подписи на сайтах вроде msign.gov.md выберите `Сайты` на панели инструментов и включите `Разрешить подпись с сайтов` в колонке справа. Установка Semna по шагам описана в [инструкции по установке на Mac](@guides/install-mac).",
           },
         ],
       },
@@ -356,10 +356,10 @@ const article: ArticleSet = {
   },
   en: {
     slug: "bit4id-mac",
-    title: "bit4id token on Mac (Apple Silicon): driver and signing",
-    metaTitle: "bit4id token on Mac (Apple Silicon): driver and signing",
+    title: "bit4id token on Mac: driver and signing",
+    metaTitle: "bit4id token on Mac: driver and signing",
     description:
-      "bit4id tokens on an Apple Silicon Mac: the libbit4xpki driver, where it installs, how to check it in Semna, how to sign and what to do if the token is missing.",
+      "bit4id tokens on a Mac, Intel or Apple Silicon: the libbit4xpki driver, where it installs, how to check it in Semna, how to sign and what to do if the token is missing.",
     lede:
       "bit4id tokens talk to Semna through the manufacturer's driver, the libbit4xpki library. Semna ships no drivers, but it finds the library by itself after installation and shows in Settings whether it is ready.",
     sections: [
@@ -377,7 +377,7 @@ const article: ArticleSet = {
               "The token body and its packaging: look for the bit4id brand.",
               "The papers you received when the certificate was issued, which name the device.",
               "The **System Information** app on your Mac (find it with Spotlight), USB section: the product and manufacturer names there come from the device itself.",
-              "In Semna, once the driver works, `Token details` on the `Token` screen shows the model, the reader and the driver in use.",
+              "In Semna, once the driver works, `Token details` in the token panel (the chip with your name in the toolbar) shows the model, the reader and the driver in use.",
             ],
           },
           {
@@ -445,7 +445,7 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Open Semna and press ⌘, to open Settings. From the `Token` screen you can also use the `Check drivers` button.",
+              "Open Semna's Settings: press ⌘, or choose `Tools`, then `Token drivers…` in the toolbar.",
               "Choose the `Drivers` tab.",
               "Find the bit4id row with the libbit4xpki.dylib file and read the status on the right.",
             ],
@@ -455,7 +455,7 @@ const article: ArticleSet = {
             items: [
               "`Ready`: the driver loaded. Next to it you see the PKCS#11 version and the number of slots, and below it the path, for example `Installed on this Mac: /Library/bit4id/pkcs11/libbit4xpki.dylib`.",
               "`Not found`: the file is in none of the paths above. Install the driver and plug the token in again.",
-              "`x86_64` with the note \"No Apple Silicon version\": the file found is built for Intel processors only. Install the current version from the official source.",
+              "The note \"No Apple Silicon version\" on an Apple Silicon Mac: the file found is built for Intel processors only and loads only when Semna runs on an Intel Mac. Install the current version from the official source.",
               "`Failed`: the file exists but could not be used. The reason appears below the row.",
             ],
           },
@@ -471,20 +471,20 @@ const article: ArticleSet = {
         blocks: [
           {
             t: "p",
-            text: "Once the driver is `Ready` and the token is plugged in, Semna finds it within a few seconds and lists its certificates on the `Token` screen.",
+            text: "Once the driver is `Ready` and the token is plugged in, Semna finds it within a few seconds and shows the holder's name in the token chip in the toolbar and the certificates in the token panel.",
           },
           {
             t: "steps",
             items: [
-              "Open `Sign` in the sidebar and drop the document into the window. A PDF gets a PAdES signature, any other file gets XAdES or CAdES.",
+              "Choose `Sign` in the toolbar and drop the document on the cloth. A PDF gets a PAdES signature, any other file gets XAdES or CAdES.",
               "Tick `Add a trusted timestamp` so the signing time can still be proven after the certificate expires. This needs internet.",
               "For a PDF you can turn on `Show stamp on the page` and place it with a click or by dragging.",
-              "Click `Sign` and enter the token's PIN. The PIN goes only to the token and is never stored.",
+              "Click the red `Sign` button at the bottom right and enter the token's PIN. The PIN goes only to the token. Semna keeps it only if you tick `Remember PIN for this token`, and then only in your Mac's Keychain.",
             ],
           },
           {
             t: "p",
-            text: "To sign on websites such as msign.gov.md, open `Websites` in the sidebar and turn on `Allow signing from websites`. Installing Semna step by step is covered in the [Mac install guide](@guides/install-mac).",
+            text: "To sign on websites such as msign.gov.md, choose `Websites` in the toolbar and turn on `Allow signing from websites` in the column on the right. Installing Semna step by step is covered in the [Mac install guide](@guides/install-mac).",
           },
         ],
       },

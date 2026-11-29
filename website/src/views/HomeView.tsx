@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Clock, HardDriveDownload, Laptop, Monitor, PenLine, ShieldCheck, Terminal, Usb } from "lucide-react";
+import { Fragment } from "react";
+import { Clock, FingerprintPattern, Globe, HardDriveDownload, Laptop, Link2, Monitor, MousePointerClick, PenLine, PlugZap, RefreshCw, Search, ShieldCheck, SquareTerminal, Terminal, Usb, Workflow } from "lucide-react";
 import type { Locale } from "@/content/types";
 import { faq } from "@/content/faq";
 import { release } from "@/config/release";
@@ -15,12 +16,16 @@ import { Watermark } from "@/components/Mark";
 import { SCREENS, SignPdfScreen, type ScreenId } from "@/components/app/screens";
 
 const TEASER = ["free", "which-tokens", "legal-validity", "data-storage"];
+const MAC_ICONS: Record<string, typeof Laptop> = {
+  finder: MousePointerClick, shortcuts: Workflow, touchid: FingerprintPattern, token: PlugZap,
+  spotlight: Search, link: Link2, update: RefreshCw, terminal: SquareTerminal,
+};
 
 export function HomeView({ locale }: { locale: Locale }) {
   const t = getDict(locale);
   const h = t.home;
   const stepIcons = [HardDriveDownload, Usb, PenLine];
-  const ledgerIcons = [Clock, ShieldCheck, Laptop];
+  const ledgerIcons = [Clock, ShieldCheck, Laptop, RefreshCw, Globe];
   const allFaq = faq[locale].groups.flatMap((g) => g.items);
   const teaser = TEASER.map((id) => allFaq.find((f) => f.id === id)).filter(Boolean) as typeof allFaq;
   const install = resolveRoute(locale, "@guides/install-mac")?.href ?? href(locale, "guides");
@@ -88,13 +93,13 @@ export function HomeView({ locale }: { locale: Locale }) {
             panels={h.features.items.map((f) => {
               const Screen = SCREENS[f.id as ScreenId];
               return (
-                <>
+                <Fragment key={f.id}>
                   <Screen ui={t.ui} id={f.id} />
                   <div className="feature-copy">
                     <h3>{nb(f.title)}</h3>
                     <p>{nb(f.text)}</p>
                   </div>
-                </>
+                </Fragment>
               );
             })}
           />
@@ -105,6 +110,28 @@ export function HomeView({ locale }: { locale: Locale }) {
               <Link className="btn btn-quiet" href={install}>{h.features.ctaSoon}<span className="dot" aria-hidden="true" /></Link>
             )}
             <Link className="text-link" href={`${href(locale, "guides")}`}>{t.hubs.guides.title}</Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="band band-paper" aria-labelledby="mac-title">
+        <div className="wrap">
+          <h2 id="mac-title">{nb(h.mac.title)}</h2>
+          <p className="lede">{nb(h.mac.lede)}</p>
+          <ul className="mac-list">
+            {h.mac.items.map((m) => {
+              const Icon = MAC_ICONS[m.id] ?? Laptop;
+              return (
+                <li key={m.id}>
+                  <span className="ico"><Icon size={22} strokeWidth={1.7} aria-hidden="true" /></span>
+                  <h3>{m.title}</h3>
+                  <p>{nb(m.text)}</p>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="band-cta">
+            <Link className="text-link" href={`${href(locale, "guides")}#developers`}>{h.mac.cta}</Link>
           </div>
         </div>
       </section>
@@ -121,7 +148,7 @@ export function HomeView({ locale }: { locale: Locale }) {
           <p className="lede">{nb(h.privacy.text)}</p>
           <ul className="ledger">
             {h.privacy.rows.map((r, i) => {
-              const Icon = ledgerIcons[i];
+              const Icon = ledgerIcons[i] ?? ShieldCheck;
               return (
                 <li key={r.what}>
                   <span className="ico"><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></span>

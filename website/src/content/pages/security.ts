@@ -89,7 +89,8 @@ const article: ArticleSet = {
             t: "list",
             items: [
               "Pentru fiecare semnătură se deschide o fereastră Semna cu numele site-ului și documentul: PDF-ul afișat, sau textul pentru alte date, plus formatul, dimensiunea și amprenta SHA-256.",
-              "Codul PIN nu este ținut minte între semnături.",
+              "Implicit, codul PIN nu este ținut minte. Dacă alegi `Ține minte PIN-ul pentru acest token`, el rămâne doar în Keychain-ul Mac-ului, se deschide cu Touch ID sau cu parola de login și nu ajunge niciodată la site.",
+              "Ștampila vizibilă pe PDF-urile semnate pentru site-uri este dezactivată implicit. Dacă o pornești, o așezi tu în fereastra de aprobare, înainte de PIN.",
               "O singură cerere odată, ca un site să nu te poată îngropa în ferestre. Celelalte sunt refuzate cât una așteaptă.",
               "O cerere fără răspuns se închide după 10 minute, ca o fereastră uitată să nu fie aprobată din greșeală mai târziu.",
               "Rezultatul stă doar în memorie, este returnat o singură dată și doar site-ului care l-a cerut.",
@@ -108,12 +109,14 @@ const article: ArticleSet = {
         id: "trafic-retea",
         h: "Ce trafic de rețea face Semna",
         blocks: [
-          { t: "p", text: "În afara adreselor locale, Semna iese în rețea doar pentru mărci temporale și pentru verificarea revocării." },
+          { t: "p", text: "În afara adreselor locale, Semna iese în rețea doar pentru mărci temporale, verificarea revocării, pictogramele site-urilor permise și verificarea actualizărilor." },
           {
             t: "list",
             items: [
               "**Mărci temporale:** Semna încearcă întâi https. Serverul național servește doar portul 80, așa că revine la http. Un răspuns este acceptat doar dacă se potrivește cu amprenta documentului și cu un număr aleator, este semnat corect și vine de la o autoritate de marcare temporală din lista de încredere. Cineva din rețea poate bloca o marcă temporală sau poate vedea că a fost cerută, împreună cu amprenta documentului, dar nu o poate falsifica.",
               "**OCSP și CRL:** adresele vin doar din certificate care duc la lista de încredere, deci un fișier semnat nu poate face Mac-ul să contacteze o adresă aleasă de el.",
+              "**Actualizări:** o dată pe zi, o cerere https către `semna.md/latest.json` aduce cel mai nou număr de versiune. Nu se trimite nimic despre tine, tokenul sau documentele tale. Vercel, care găzduiește semna.md, vede adresa IP, ca la orice vizită pe un site. Semna nu descarcă și nu instalează nimic singură, iar verificarea o oprești în Setări, la `General`, `Actualizări`.",
+              "**Pictogramele site-urilor:** Semna descarcă pictograma fiecărui site permis direct de pe acel site, niciodată printr-un alt serviciu, și o păstrează pe Mac. Pentru site-urile blocate nu face nicio cerere.",
               "**Proxy:** îl setezi în Setări, altfel Semna urmează proxy-ul din macOS.",
             ],
           },
@@ -138,6 +141,22 @@ const article: ArticleSet = {
               "În Setări, `Adaugă un driver…` este pentru cazuri speciale. Adaugă doar drivere de la producătorul tokenului.",
               "Semna nu încarcă automat un driver dacă contul tău poate modifica fișierul sau un dosar de deasupra lui, pentru că alt program l-ar putea înlocui. Setările spun care cale a fost refuzată, iar dacă ai încredere în acel driver, îi alegi dosarul de mână.",
               "Semna construită din codul sursă rulează fără hardened runtime, pentru că verificarea bibliotecilor ar opri încărcarea driverelor producătorilor. O versiune distribuită are nevoie de Developer ID, notarizare și hardened runtime cu o excepție pentru drivere. Prima versiune notarizată nu este încă publicată.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "pe-mac",
+        h: "Ce rămâne pe Mac: PIN salvat, Spotlight, asistentul pentru token, linkuri",
+        blocks: [
+          { t: "p", text: "Câteva funcții opționale lucrează doar local. Toate sunt dezactivate implicit." },
+          {
+            t: "list",
+            items: [
+              "**PIN salvat.** Doar dacă alegi. Stă în Keychain-ul acestui Mac, se deschide cu Touch ID sau cu parola de login și nu este trimis nicăieri. Un PIN respins de token este șters imediat, iar Semna nu îl încearcă a doua oară.",
+              "**Spotlight.** Cu `Afișează documentele semnate în Spotlight`, Semna adaugă în indexul local doar numele fișierului, data semnării și formatul. Când oprești opțiunea, le scoate din Spotlight.",
+              "**Asistentul pentru token.** Cu `Deschide Semna când conectați un token sau un cititor de carduri`, un mic asistent pornește odată cu Mac-ul și așteaptă un dispozitiv USB. Nu folosește rețeaua, nu citește fișiere și nu face nimic altceva decât să deschidă Semna.",
+              "**Finder, Shortcuts și linkurile semna://.** Doar deschid în Semna un ecran cu fișierele. Niciuna dintre aceste căi nu poate semna singură: semnătura cere în continuare verificarea ta în Semna și PIN-ul.",
             ],
           },
         ],
@@ -173,7 +192,7 @@ const article: ArticleSet = {
       },
       {
         q: "Semna îmi păstrează codul PIN sau documentele?",
-        a: "Nu. Codul PIN nu este ținut minte între semnături, iar jurnalul local păstrează doar site-ul, rezultatul și o amprentă a documentului, fără conținutul lui.",
+        a: "Documentele, nu. Jurnalul local păstrează doar site-ul, rezultatul și o amprentă a documentului, fără conținutul lui. Codul PIN nu este ținut minte, decât dacă alegi tu să-l salvezi, iar atunci rămâne doar în Keychain-ul Mac-ului.",
       },
       {
         q: "De ce îmi cere macOS parola pentru certificatul Semna?",
@@ -274,7 +293,8 @@ const article: ArticleSet = {
             t: "list",
             items: [
               "Для каждой подписи открывается окно Semna с именем сайта и документом: показывается PDF или текст для других данных, а также формат, размер и отпечаток SHA-256.",
-              "PIN-код не запоминается между подписями.",
+              "По умолчанию PIN-код не запоминается. Если выбрать `Запомнить PIN для этого токена`, он хранится только в Связке ключей Mac, открывается по Touch ID или паролю входа и никогда не попадает на сайт.",
+              "Видимый штамп на PDF, подписанных для сайтов, по умолчанию выключен. Если его включить, вы сами размещаете его в окне подтверждения перед вводом PIN.",
               "Только один запрос за раз, чтобы сайт не мог завалить вас окнами. Пока один ждёт, остальные отклоняются.",
               "Запрос без ответа закрывается через 10 минут, чтобы забытое окно нельзя было случайно подтвердить позже.",
               "Результат хранится только в памяти, возвращается один раз и только сайту, который его запросил.",
@@ -293,12 +313,14 @@ const article: ArticleSet = {
         id: "trafic-retea",
         h: "Какой сетевой трафик создаёт Semna",
         blocks: [
-          { t: "p", text: "Помимо локальных адресов, Semna выходит в сеть только за метками времени и для проверки отзыва." },
+          { t: "p", text: "Помимо локальных адресов, Semna выходит в сеть только за метками времени, для проверки отзыва, за значками разрешённых сайтов и для проверки обновлений." },
           {
             t: "list",
             items: [
               "**Метки времени:** сначала Semna пробует https. Национальный сервер работает только на порту 80, поэтому она переходит на http. Ответ принимается, только если он совпадает с отпечатком документа и случайным числом, правильно подписан и пришёл от службы меток времени из доверенного списка. Кто-то в сети может заблокировать метку времени или увидеть, что она запрашивалась, вместе с отпечатком документа, но подделать её не может.",
               "**OCSP и CRL:** адреса берутся только из сертификатов, которые ведут к доверенному списку, поэтому подписанный файл не может заставить Mac обратиться по адресу на свой выбор.",
+              "**Обновления:** раз в день запрос https к `semna.md/latest.json` получает номер новой версии. Ничего о вас, вашем токене или документах не передаётся. Vercel, где размещён semna.md, видит IP-адрес, как при любом посещении сайта. Semna ничего не скачивает и не устанавливает сама, а проверку можно отключить в настройках, вкладка `Общие`, раздел `Обновления`.",
+              "**Значки сайтов:** Semna загружает значок каждого разрешённого сайта прямо с этого сайта, никогда через сторонние сервисы, и хранит его на Mac. К заблокированным сайтам запросов нет.",
               "**Прокси:** задаётся в настройках, иначе Semna использует прокси macOS.",
             ],
           },
@@ -323,6 +345,22 @@ const article: ArticleSet = {
               "Кнопка `Добавить драйвер…` в настройках нужна для особых случаев. Добавляйте только драйверы от производителя токена.",
               "Semna не загружает драйвер автоматически, если ваша учётная запись может изменить файл или папку над ним, потому что другая программа могла бы его подменить. В настройках видно, какой путь отклонён, и если вы доверяете этому драйверу, его папку можно выбрать вручную.",
               "Semna, собранная из исходного кода, работает без hardened runtime, потому что проверка библиотек помешала бы загрузке драйверов производителей. Для распространяемой версии нужны Developer ID, нотаризация и hardened runtime с исключением для драйверов. Первая нотаризованная версия ещё не вышла.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "na-mac",
+        h: "Что остаётся на Mac: сохранённый PIN, Spotlight, помощник для токена, ссылки",
+        blocks: [
+          { t: "p", text: "Несколько необязательных функций работают только локально. Все они выключены по умолчанию." },
+          {
+            t: "list",
+            items: [
+              "**Сохранённый PIN.** Только если вы так решите. Хранится в Связке ключей этого Mac, открывается по Touch ID или паролю входа и никуда не передаётся. PIN, который токен отклонил, сразу удаляется, и Semna не пробует его второй раз.",
+              "**Spotlight.** С пунктом `Показывать подписанные документы в Spotlight` Semna добавляет в локальный индекс только имя файла, дату подписи и формат. Если выключить пункт, они удаляются из Spotlight.",
+              "**Помощник для токена.** С пунктом `Открывать Semna при подключении токена или кардридера` небольшой помощник запускается вместе с Mac и ждёт USB-устройство. Он не использует сеть, не читает файлы и ничего не делает, кроме открытия Semna.",
+              "**Finder, Команды и ссылки semna://.** Они только открывают в Semna экран с файлами. Ни один из этих путей не может подписать сам: подпись по-прежнему требует вашей проверки в Semna и PIN-кода.",
             ],
           },
         ],
@@ -358,7 +396,7 @@ const article: ArticleSet = {
       },
       {
         q: "Хранит ли Semna мой PIN-код или документы?",
-        a: "Нет. PIN-код не запоминается между подписями, а локальный журнал хранит только сайт, результат и отпечаток документа, без его содержимого.",
+        a: "Документы нет. Локальный журнал хранит только сайт, результат и отпечаток документа, без его содержимого. PIN-код не запоминается, если вы сами не решите его сохранить, и тогда он хранится только в Связке ключей Mac.",
       },
       {
         q: "Зачем macOS просит пароль для сертификата Semna?",
@@ -459,7 +497,8 @@ const article: ArticleSet = {
             t: "list",
             items: [
               "Each signature opens a Semna window with the website's name and the document: the PDF itself, or the text for other data, plus the format, the size and the SHA-256 fingerprint.",
-              "The PIN is not cached between signatures.",
+              "By default the PIN is not remembered. If you choose `Remember PIN for this token`, it stays only in your Mac's Keychain, opens with Touch ID or your login password, and never reaches the website.",
+              "The visible stamp on PDFs signed for websites is off by default. If you turn it on, you place it yourself in the approval window, before the PIN.",
               "One request at a time, so a website cannot bury you in prompts. Others are refused while one is waiting.",
               "An unanswered request closes after 10 minutes, so a forgotten window cannot be approved by accident later.",
               "The result stays in memory, is returned once, and only to the website that asked.",
@@ -478,12 +517,14 @@ const article: ArticleSet = {
         id: "trafic-retea",
         h: "What network traffic Semna makes",
         blocks: [
-          { t: "p", text: "Apart from the local addresses, Semna goes online only for timestamps and revocation checks." },
+          { t: "p", text: "Apart from the local addresses, Semna goes online only for timestamps, revocation checks, the icons of allowed websites and the update check." },
           {
             t: "list",
             items: [
               "**Timestamps:** https is tried first. The national server only serves port 80, so Semna falls back to http. A reply is accepted only if it matches the document digest and a random nonce, is correctly signed, and comes from a timestamp authority on the trust list. Someone on the network can block a timestamp or see that one was requested and its document hash, but cannot forge one.",
               "**OCSP and CRL:** addresses come only from certificates that chain to the trust list, so a signed file cannot make your Mac call an address of its choosing.",
+              "**Updates:** once a day, an https request to `semna.md/latest.json` fetches the newest version number. Nothing about you, your token or your documents is sent. Vercel, which hosts semna.md, sees the IP address, as with any website visit. Semna never downloads or installs anything by itself, and you can turn the check off in Settings under `General`, `Updates`.",
+              "**Website icons:** Semna downloads each allowed website's icon directly from that website, never through another service, and keeps it on your Mac. It makes no request to blocked websites.",
               "**Proxy:** set in Settings, otherwise Semna follows the macOS proxy.",
             ],
           },
@@ -508,6 +549,22 @@ const article: ArticleSet = {
               "`Add a driver…` in Settings is for special cases. Only add drivers from your token's manufacturer.",
               "Semna does not load a driver automatically if your user account can change the file or a folder above it, because another program could replace it. Settings shows which path was refused, and if you trust that driver, you choose its folder yourself.",
               "Semna built from source runs without the hardened runtime, because its library check would stop the manufacturers' drivers from loading. A distributed build needs a Developer ID, notarization and the hardened runtime with an exception for drivers. The first notarized release is not out yet.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "on-your-mac",
+        h: "What stays on your Mac: saved PIN, Spotlight, the token helper, links",
+        blocks: [
+          { t: "p", text: "A few optional features work only locally. All of them are off by default." },
+          {
+            t: "list",
+            items: [
+              "**Saved PIN.** Only if you choose. It lives in this Mac's Keychain, opens with Touch ID or your login password, and is never sent anywhere. A PIN the token rejects is deleted at once, and Semna never tries it twice.",
+              "**Spotlight.** With `Show signed documents in Spotlight`, Semna adds only the file name, the signing date and the format to the local index. Turning it off removes them from Spotlight.",
+              "**The token helper.** With `Open Semna when a token or card reader is plugged in`, a small helper starts with your Mac and waits for a USB device. It uses no network, reads no files and does nothing but open Semna.",
+              "**Finder, Shortcuts and semna:// links.** They only open a Semna screen with the files. None of them can sign by itself: a signature still needs your review in Semna and your PIN.",
             ],
           },
         ],
@@ -543,7 +600,7 @@ const article: ArticleSet = {
       },
       {
         q: "Does Semna keep my PIN or my documents?",
-        a: "No. The PIN is not kept between signatures, and the local log holds only the website, the outcome and a fingerprint of the document, not its contents.",
+        a: "Not your documents. The local log holds only the website, the outcome and a fingerprint of the document, not its contents. The PIN is not remembered unless you choose to save it, and then it stays only in your Mac's Keychain.",
       },
       {
         q: "Why does macOS ask for my password for Semna's certificate?",

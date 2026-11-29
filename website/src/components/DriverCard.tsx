@@ -1,5 +1,5 @@
 import type { Locale } from "@/content/types";
-import { driverFor, hostOf } from "@/data/drivers";
+import { archClass, driverFor, hostOf } from "@/data/drivers";
 import { getDict } from "@/i18n";
 import { href } from "@/i18n/routes";
 import Link from "next/link";
@@ -16,15 +16,17 @@ export function DriverCard({ device, locale }: { device: string; locale: Locale 
       </div>
     );
   }
-  const arm = d.arm64 === true ? t.arm.yes : d.arm64 === false ? t.arm.no : t.arm.unknown;
-  const armClass = d.arm64 === true ? "arm-yes" : d.arm64 === false ? "arm-no" : "arm-unknown";
+  const armText = (v: boolean | "unknown") => (v === true ? t.arm.yes : v === false ? t.arm.no : t.arm.unknown);
+  const intelText = (v: boolean | "unknown") => (v === true ? t.intel.yes : v === false ? t.intel.no : t.intel.unknown);
   return (
     <div className="driver-card">
       <dl>
         <dt>{t.columns.driver}</dt>
         <dd>{d.vendor.split(" (")[0]}</dd>
         <dt>{t.columns.arm}</dt>
-        <dd className={armClass}>{arm}</dd>
+        <dd className={archClass(d.arm64)}>{armText(d.arm64)}</dd>
+        <dt>{t.columns.intel}</dt>
+        <dd className={archClass(d.x86_64)}>{intelText(d.x86_64)}</dd>
         <dt>{t.columns.path}</dt>
         <dd>
           {d.verified && d.macInstallPaths.length ? (

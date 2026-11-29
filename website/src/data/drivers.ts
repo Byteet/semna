@@ -18,6 +18,8 @@ export type DriverInfo = {
   macInstallPaths: string[];
   officialDownloadUrl: string | null;
   arm64: boolean | "unknown";
+  /** Intel slice. Semna is universal (macOS 15 or later), so on an Intel Mac it loads x86_64 drivers. */
+  x86_64: boolean | "unknown";
   notes?: string;
   verified: boolean;
 };
@@ -48,6 +50,7 @@ function load(): DriverInfo[] {
         macInstallPaths: d.macInstallPaths ?? [],
         officialDownloadUrl: typeof d.officialDownloadUrl === "string" && /^https:\/\//.test(d.officialDownloadUrl) ? d.officialDownloadUrl : null,
         arm64: d.arm64 === true || d.arm64 === false ? d.arm64 : "unknown",
+        x86_64: d.x86_64 === true || d.x86_64 === false ? d.x86_64 : "unknown",
         notes: d.notes,
         verified: d.verified === true,
       }));
@@ -64,6 +67,9 @@ export const driverFor = (deviceId: string): DriverInfo | undefined =>
 /** The MoldSign bundle entry is shown as a note, not as a device row. */
 export const DEVICE_DRIVERS = DRIVERS.filter((d) => d.id !== "moldsign-native-lib");
 export const MOLDSIGN_BUNDLE = DRIVERS.find((d) => d.id === "moldsign-native-lib");
+
+/** CSS class for an architecture value. */
+export const archClass = (v: boolean | "unknown") => (v === true ? "arm-yes" : v === false ? "arm-no" : "arm-unknown");
 
 export const hostOf = (url: string) => {
   try {

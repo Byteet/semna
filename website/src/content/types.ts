@@ -23,7 +23,13 @@ export type Block =
   /** A callout. */
   | { t: "note"; tone: "info" | "caution"; text: string }
   /** Renders the live driver facts for a device from docs/drivers.json (device pages only). */
-  | { t: "driver"; device: string };
+  | { t: "driver"; device: string }
+  /**
+   * A real screenshot of the app, from public/img/app (scripts/cut-app-shots.mjs): `state` is the capture name,
+   * e.g. "03-sign-pdf". Romanian pages show the Romanian interface, the others the English one, light or dark
+   * following the reader's system. `alt` describes what the screenshot shows; `caption` is optional.
+   */
+  | { t: "shot"; state: string; alt: string; caption?: string };
 
 export type Section = {
   /** Anchor id, ASCII kebab case, unique within the article. */

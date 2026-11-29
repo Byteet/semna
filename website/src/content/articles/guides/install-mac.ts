@@ -14,25 +14,25 @@ const article: ArticleSet = {
     title: "Instalare Semna pe Mac: de la descărcare la primul token conectat",
     metaTitle: "Cum instalezi Semna pe Mac pentru tokenul MoldSign",
     description:
-      "Instalezi Semna pe un Mac cu Apple Silicon și macOS 26: descărcare, Gatekeeper, driverul tokenului USB, conectarea tokenului și MoldSign pe același Mac.",
+      "Instalezi Semna pe un Mac cu macOS 15 sau mai nou, Apple Silicon sau Intel: descărcare, Gatekeeper, driverul tokenului USB, conectarea tokenului și MoldSign.",
     lede:
       "Semna se instalează ca orice aplicație Mac: o copiezi în Aplicații, o deschizi o dată prin Gatekeeper, instalezi driverul tokenului de la producător și conectezi tokenul. Mai jos ai pașii în ordine, plus ce faci dacă ai deja MoldSign.",
     howTo: true,
     sections: [
       {
         id: "cerinte",
-        h: "Cerințe: macOS 26 și un Mac cu Apple Silicon",
+        h: "Cerințe: macOS 15 sau mai nou, pe Apple Silicon sau Intel",
         blocks: [
-          { t: "p", text: "Semna rulează pe macOS 26 sau mai nou, doar pe Mac-uri cu Apple Silicon." },
+          { t: "p", text: "Semna rulează pe macOS 15 sau mai nou, pe Mac-uri cu Apple Silicon și cu Intel. Este o aplicație universală, cu cod nativ pentru ambele procesoare." },
           {
             t: "p",
-            text: "Aplicația este nativă, deci nu are nevoie de Java și nici de Rosetta. Apple renunță treptat la Rosetta în versiunile viitoare de macOS, iar Semna nu depinde de ea.",
+            text: "Aplicația nu are nevoie de Java și nici de Rosetta. Pe cel mai nou macOS folosește aspectul Liquid Glass al sistemului, iar pe versiunile mai vechi arată la fel de clar.",
           },
           {
             t: "list",
             items: [
-              "**macOS 26 sau mai nou.** Versiunea o vezi în meniul Apple, la Despre acest Mac.",
-              "**Un Mac cu Apple Silicon.** Mac-urile cu procesor Intel nu sunt acceptate.",
+              "**macOS 15 sau mai nou.** Versiunea o vezi în meniul Apple, la Despre acest Mac.",
+              "**Un Mac cu Apple Silicon sau cu Intel.** Driverul tokenului trebuie să aibă varianta pentru procesorul Mac-ului tău.",
               "**Tokenul USB** emis pentru MoldSign de STISC, cu un certificat valabil. Semna acceptă doar chei RSA.",
               "**Driverul tokenului**, instalat de la producătorul lui. Semna nu include drivere.",
               "**Codul PIN** al tokenului.",
@@ -121,7 +121,7 @@ const article: ArticleSet = {
           },
           {
             t: "p",
-            text: "Dacă Semna arată că un driver nu are versiune pentru Apple Silicon, tokenul care are nevoie de el nu poate funcționa nativ. Verifică la producător dacă există o versiune mai nouă.",
+            text: "Dacă Semna arată că un driver nu are versiune pentru Apple Silicon, acel driver funcționează doar pe un Mac cu Intel. Pe un Mac cu Apple Silicon verifică la producător dacă există o versiune mai nouă. Așa este, de exemplu, driverul ACS ACOS5 pentru CryptoMate64.",
           },
           {
             t: "note",
@@ -134,6 +134,7 @@ const article: ArticleSet = {
         id: "conectare-token",
         h: "Conectează tokenul: Semna îl găsește în câteva secunde",
         blocks: [
+          { t: "shot", state: "02-sign-notoken", alt: "Ecranul Semnează înainte de conectarea tokenului: în bara de instrumente scrie Niciun token, iar pe pânză apar Conectați tokenul și butonul Verifică driverele." },
           {
             t: "p",
             text: "Cu driverul instalat, introduci tokenul în Mac și Semna îl detectează singură, de obicei în câteva secunde.",
@@ -142,19 +143,19 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Introdu tokenul USB, sau cititorul de carduri cu cardul, în Mac. Dacă Mac-ul are doar porturi USB-C și tokenul are mufă USB-A, folosește un adaptor.",
-              "În bara laterală Semna, deschide **Token**.",
-              "Verifică numele titularului, lista de certificate și data de la **Valabil până la**.",
-              "Jos în bara laterală, indicatorul tokenului arată **Conectat**.",
+              "În dreapta barei de instrumente Semna, cipul tokenului arată numele tău și un punct verde. Apasă pe el.",
+              "În panoul tokenului verifică numele titularului, certificatele și data de la **Valabil până la** de pe card.",
+              "Tot acolo găsești **PIN și PUK**, cu **Schimbă PIN** și **Deblochează cu PUK**.",
             ],
           },
           {
             t: "p",
-            text: "Dacă pagina rămâne la **Conectați tokenul**, apasă **Verifică driverele** sau urmează ghidul [tokenul nu este detectat pe Mac](@troubleshooting/token-not-detected-mac).",
+            text: "Dacă cipul arată **Niciun token** și panoul rămâne la **Conectați tokenul**, apasă **Verifică driverele** sau urmează ghidul [tokenul nu este detectat pe Mac](@troubleshooting/token-not-detected-mac).",
           },
           {
             t: "note",
             tone: "info",
-            text: "PIN-ul ajunge doar la token și nu este salvat niciodată. Semna nu ține minte PIN-ul între semnări, așa că îl introduci de fiecare dată când semnezi.",
+            text: "PIN-ul ajunge doar la token. Implicit Semna nu îl ține minte, așa că îl introduci la fiecare semnare. Dacă vrei, în fereastra PIN bifezi **Ține minte PIN-ul pentru acest token**: PIN-ul rămâne doar în Keychain-ul acestui Mac, se deschide cu Touch ID sau cu parola de login și nu este trimis nicăieri.",
           },
         ],
       },
@@ -181,6 +182,29 @@ const article: ArticleSet = {
         ],
       },
       {
+        id: "setari-utile",
+        h: "După instalare: actualizări, pornire cu tokenul, Finder și Shortcuts",
+        blocks: [
+          {
+            t: "p",
+            text: "Câteva opțiuni îți scurtează drumul. Toate sunt dezactivate implicit, în afară de verificarea actualizărilor, și le găsești în setările Semna (Cmd+virgulă).",
+          },
+          {
+            t: "list",
+            items: [
+              "**Actualizări.** O dată pe zi, Semna întreabă semna.md care este cel mai nou număr de versiune. Nu se trimite nimic despre tine, tokenul sau documentele tale. O oprești la **General**, **Actualizări**, cu **Verifică automat dacă există actualizări**.",
+              "**Deschide Semna când conectați un token sau un cititor de carduri.** La **General**, **Pornire**. Un mic asistent pornește odată cu Mac-ul, așteaptă tokenul și nu face nimic altceva. macOS îți poate cere să permiți Semna la Login Items.",
+              "**Afișează documentele semnate în Spotlight.** La **General**. Se adaugă doar numele fișierului, data semnării și formatul, iar indexul rămâne pe Mac.",
+              "**Copie a fiecărui fișier semnat.** La **Semnare**, alegi un dosar în care Semna pune o copie a fiecărui fișier semnat.",
+            ],
+          },
+          {
+            t: "p",
+            text: "Fără să deschizi Semna, poți porni și din alte locuri. În Finder, clic dreapta pe un fișier, apoi **Acțiuni rapide** sau **Servicii**: **Semnează cu Semna** sau **Verifică cu Semna**. În aplicația Shortcuts ai acțiunile **Semnează cu Semna**, **Verifică semnăturile** și **Deschide istoricul semnăturilor**. Linkurile `semna://sign?file=…`, `semna://verify?file=…` și `semna://history` deschid ecranul potrivit. Niciuna dintre aceste căi nu semnează singură: verifici documentul în Semna și introduci PIN-ul.",
+          },
+        ],
+      },
+      {
         id: "limba",
         h: "Limba aplicației: română, rusă sau engleză",
         blocks: [
@@ -190,7 +214,7 @@ const article: ArticleSet = {
           },
           {
             t: "p",
-            text: "Schimbi limba oricând din butonul cu codul limbii de lângă numele Semna, sus în bara laterală, sau din setări, la **General**, **Limbă**. Textul se schimbă imediat, fără repornire, iar documentul la care lucrai rămâne deschis.",
+            text: "Schimbi limba oricând din setări, la **General**, **Limbă**, sau din pictograma Semna din bara de meniu, la **Limbă**. Textul se schimbă imediat, fără repornire, iar documentul la care lucrai rămâne deschis.",
           },
           {
             t: "p",
@@ -206,7 +230,7 @@ const article: ArticleSet = {
       },
       {
         q: "Funcționează pe un Mac cu procesor Intel?",
-        a: "Nu. Semna are nevoie de un Mac cu Apple Silicon și de macOS 26 sau mai nou.",
+        a: "Da. Semna este universală și rulează pe macOS 15 sau mai nou, pe Mac-uri cu Intel și cu Apple Silicon.",
       },
       {
         q: "Trebuie să dezinstalez MoldSign?",
@@ -218,7 +242,7 @@ const article: ArticleSet = {
       },
       {
         q: "De ce cere Semna PIN-ul la fiecare semnare?",
-        a: "Pentru că nu îl păstrează. PIN-ul ajunge doar la token și nu este salvat niciodată.",
+        a: "Pentru că implicit nu îl păstrează. PIN-ul ajunge doar la token. Dacă alegi Ține minte PIN-ul pentru acest token, el rămâne doar în Keychain-ul Mac-ului și îl folosești cu Touch ID.",
       },
     ],
   },
@@ -227,25 +251,25 @@ const article: ArticleSet = {
     title: "Установка Semna на Mac: от загрузки до подключения токена",
     metaTitle: "Как установить Semna на Mac для токена MoldSign",
     description:
-      "Установка Semna на Mac с Apple Silicon и macOS 26: загрузка, Gatekeeper, драйвер USB-токена, подключение токена и работа рядом с MoldSign на одном Mac.",
+      "Установка Semna на Mac с macOS 15 и новее, Apple Silicon или Intel: загрузка, Gatekeeper, драйвер USB-токена, подключение токена и работа рядом с MoldSign.",
     lede:
       "Semna устанавливается как обычное приложение Mac: вы копируете его в папку **Программы**, один раз разрешаете запуск в Gatekeeper, ставите драйвер токена от производителя и подключаете токен. Ниже все шаги по порядку и что делать, если MoldSign уже установлен.",
     howTo: true,
     sections: [
       {
         id: "trebovaniya",
-        h: "Требования: macOS 26 и Mac с Apple Silicon",
+        h: "Требования: macOS 15 или новее, Apple Silicon или Intel",
         blocks: [
-          { t: "p", text: "Semna работает на macOS 26 и новее, только на Mac с Apple Silicon." },
+          { t: "p", text: "Semna работает на macOS 15 и новее, на Mac с Apple Silicon и с Intel. Это универсальное приложение с нативным кодом для обоих процессоров." },
           {
             t: "p",
-            text: "Приложение нативное, поэтому ему не нужны ни Java, ни Rosetta. Apple постепенно отказывается от Rosetta в будущих версиях macOS, а Semna от неё не зависит.",
+            text: "Приложению не нужны ни Java, ни Rosetta. На новейшей macOS оно использует системный стиль Liquid Glass, а на более старых версиях выглядит так же аккуратно.",
           },
           {
             t: "list",
             items: [
-              "**macOS 26 или новее.** Версию можно посмотреть в меню Apple, пункт **Об этом Mac**.",
-              "**Mac с Apple Silicon.** Mac с процессором Intel не поддерживаются.",
+              "**macOS 15 или новее.** Версию можно посмотреть в меню Apple, пункт **Об этом Mac**.",
+              "**Mac с Apple Silicon или Intel.** У драйвера токена должна быть версия для процессора вашего Mac.",
               "**USB-токен**, выданный для MoldSign в STISC, с действующим сертификатом. Semna поддерживает только ключи RSA.",
               "**Драйвер токена** от его производителя. Semna драйверы не содержит.",
               "**PIN-код** токена.",
@@ -334,7 +358,7 @@ const article: ArticleSet = {
           },
           {
             t: "p",
-            text: "Если Semna сообщает, что у драйвера нет версии для Apple Silicon, токен с этим драйвером не сможет работать нативно. Уточните у производителя, есть ли более новая версия.",
+            text: "Если Semna сообщает, что у драйвера нет версии для Apple Silicon, этот драйвер работает только на Mac с Intel. На Mac с Apple Silicon уточните у производителя, есть ли более новая версия. Так обстоит дело, например, с драйвером ACS ACOS5 для CryptoMate64.",
           },
           {
             t: "note",
@@ -347,6 +371,7 @@ const article: ArticleSet = {
         id: "podklyuchenie-tokena",
         h: "Подключите токен: Semna найдёт его за несколько секунд",
         blocks: [
+          { t: "shot", state: "02-sign-notoken", alt: "Экран подписи до подключения токена: в панели инструментов написано, что токена нет, а на полотне видны приглашение подключить токен и кнопка проверки драйверов." },
           {
             t: "p",
             text: "Когда драйвер установлен, вы вставляете токен, и Semna сама его обнаруживает, обычно за несколько секунд.",
@@ -355,19 +380,19 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Вставьте USB-токен или кардридер с картой в Mac. Если у Mac только порты USB-C, а у токена разъём USB-A, понадобится переходник.",
-              "В боковой панели Semna откройте **Токен**.",
-              "Проверьте имя владельца, список сертификатов и дату **Действителен до**.",
-              "Внизу боковой панели индикатор токена показывает **Подключён**.",
+              "Справа на панели инструментов Semna кнопка токена показывает ваше имя и зелёную точку. Нажмите на неё.",
+              "В панели токена проверьте имя владельца, сертификаты и дату **Действителен до** на карточке.",
+              "Там же находится раздел **PIN и PUK** с кнопками **Сменить PIN** и **Разблокировать PUK**.",
             ],
           },
           {
             t: "p",
-            text: "Если страница остаётся на **Подключите токен**, нажмите **Проверить драйверы** или откройте руководство [токен не определяется на Mac](@troubleshooting/token-not-detected-mac).",
+            text: "Если на кнопке написано **Нет токена**, а панель остаётся на **Подключите токен**, нажмите **Проверить драйверы** или откройте руководство [токен не определяется на Mac](@troubleshooting/token-not-detected-mac).",
           },
           {
             t: "note",
             tone: "info",
-            text: "PIN передаётся только токену и никогда не сохраняется. Semna не запоминает PIN-код между подписями, поэтому вы вводите его при каждой подписи.",
+            text: "PIN передаётся только токену. По умолчанию Semna его не запоминает, поэтому вы вводите его при каждой подписи. При желании в окне ввода PIN отметьте **Запомнить PIN для этого токена**: PIN хранится только в Связке ключей этого Mac, открывается по Touch ID или паролю входа и никуда не передаётся.",
           },
         ],
       },
@@ -394,6 +419,29 @@ const article: ArticleSet = {
         ],
       },
       {
+        id: "poleznye-nastrojki",
+        h: "После установки: обновления, запуск по токену, Finder и Команды",
+        blocks: [
+          {
+            t: "p",
+            text: "Несколько настроек сокращают путь. Все они выключены по умолчанию, кроме проверки обновлений, и находятся в настройках Semna (Cmd и запятая).",
+          },
+          {
+            t: "list",
+            items: [
+              "**Обновления.** Раз в день Semna узнаёт у semna.md номер новой версии. Ничего о вас, вашем токене или документах не передаётся. Отключается во вкладке **Общие**, раздел **Обновления**, пункт **Автоматически проверять обновления**.",
+              "**Открывать Semna при подключении токена или кардридера.** Вкладка **Общие**, раздел **Запуск**. Небольшой помощник запускается вместе с Mac, ждёт токен и больше ничего не делает. macOS может попросить разрешить Semna в Login Items.",
+              "**Показывать подписанные документы в Spotlight.** Вкладка **Общие**. Добавляются только имя файла, дата подписи и формат, индекс остаётся на Mac.",
+              "**Копия каждого подписанного файла.** Во вкладке **Подпись** вы выбираете папку, куда Semna кладёт копию каждого подписанного файла.",
+            ],
+          },
+          {
+            t: "p",
+            text: "Начать можно и не открывая Semna. В Finder щёлкните файл правой кнопкой, затем **Быстрые действия** или **Службы**: **Подписать в Semna** или **Проверить в Semna**. В приложении Команды (Shortcuts) есть действия для подписи, проверки подписей и открытия истории подписей. Ссылки `semna://sign?file=…`, `semna://verify?file=…` и `semna://history` открывают нужный экран. Ни один из этих путей не подписывает сам: вы проверяете документ в Semna и вводите PIN.",
+          },
+        ],
+      },
+      {
         id: "yazyk",
         h: "Язык приложения: румынский, русский или английский",
         blocks: [
@@ -403,7 +451,7 @@ const article: ArticleSet = {
           },
           {
             t: "p",
-            text: "Язык можно сменить в любой момент кнопкой с кодом языка рядом с названием Semna вверху боковой панели или в настройках, вкладка **Общие**, пункт **Язык**. Текст меняется сразу, без перезапуска, а открытый документ остаётся на месте.",
+            text: "Язык можно сменить в любой момент в настройках, вкладка **Общие**, пункт **Язык**, или через значок Semna в строке меню, пункт **Язык**. Текст меняется сразу, без перезапуска, а открытый документ остаётся на месте.",
           },
           {
             t: "p",
@@ -419,7 +467,7 @@ const article: ArticleSet = {
       },
       {
         q: "Работает ли Semna на Mac с процессором Intel?",
-        a: "Нет. Semna нужен Mac с Apple Silicon и macOS 26 или новее.",
+        a: "Да. Semna универсальная и работает на macOS 15 и новее, на Mac с Intel и с Apple Silicon.",
       },
       {
         q: "Нужно ли удалять MoldSign?",
@@ -431,7 +479,7 @@ const article: ArticleSet = {
       },
       {
         q: "Почему Semna спрашивает PIN-код при каждой подписи?",
-        a: "Потому что не хранит его. PIN передаётся только токену и никогда не сохраняется.",
+        a: "Потому что по умолчанию не хранит его. PIN передаётся только токену. Если отметить «Запомнить PIN для этого токена», он хранится только в Связке ключей Mac и подставляется по Touch ID.",
       },
     ],
   },
@@ -440,25 +488,25 @@ const article: ArticleSet = {
     title: "Install Semna on a Mac: from download to your first token",
     metaTitle: "How to install Semna on a Mac for a MoldSign token",
     description:
-      "Install Semna on an Apple Silicon Mac with macOS 26: download, Gatekeeper, the USB token driver, plugging in the token, and keeping MoldSign on the same Mac.",
+      "Install Semna on a Mac with macOS 15 or later, Apple Silicon or Intel: download, Gatekeeper, the USB token driver, plugging in the token, and keeping MoldSign.",
     lede:
       "Semna installs like any Mac app: copy it to Applications, allow it once through Gatekeeper, install your token driver from the manufacturer and plug in the token. Here are the steps in order, plus what to do if MoldSign is already installed.",
     howTo: true,
     sections: [
       {
         id: "requirements",
-        h: "Requirements: macOS 26 and an Apple Silicon Mac",
+        h: "Requirements: macOS 15 or later, on Apple Silicon or Intel",
         blocks: [
-          { t: "p", text: "Semna runs on macOS 26 or later, on Apple Silicon Macs only." },
+          { t: "p", text: "Semna runs on macOS 15 or later, on Apple Silicon and Intel Macs. It is a universal app, with native code for both processors." },
           {
             t: "p",
-            text: "The app is native, so it needs neither Java nor Rosetta. Apple is phasing out Rosetta in future versions of macOS, and Semna does not depend on it.",
+            text: "It needs neither Java nor Rosetta. On the latest macOS it uses the system's Liquid Glass look, and on earlier versions it looks just as clean.",
           },
           {
             t: "list",
             items: [
-              "**macOS 26 or later.** You can check in the Apple menu, About This Mac.",
-              "**An Apple Silicon Mac.** Intel Macs are not supported.",
+              "**macOS 15 or later.** You can check in the Apple menu, About This Mac.",
+              "**An Apple Silicon or Intel Mac.** Your token's driver needs a version for your Mac's processor.",
               "**Your USB token** issued for MoldSign by STISC, with a valid certificate. Semna supports RSA keys only.",
               "**The token driver**, installed from its manufacturer. Semna does not include drivers.",
               "**Your token PIN.**",
@@ -547,7 +595,7 @@ const article: ArticleSet = {
           },
           {
             t: "p",
-            text: "If Semna reports that a driver has no Apple Silicon version, tokens that need it cannot work natively. Check with the manufacturer for a newer version.",
+            text: "If Semna reports that a driver has no Apple Silicon version, that driver works only on an Intel Mac. On an Apple Silicon Mac, check with the manufacturer for a newer version. That is the case, for example, with the ACS ACOS5 driver for the CryptoMate64.",
           },
           {
             t: "note",
@@ -560,6 +608,7 @@ const article: ArticleSet = {
         id: "connect-token",
         h: "Plug in the token: Semna finds it within a few seconds",
         blocks: [
+          { t: "shot", state: "02-sign-notoken", alt: "The Sign screen before the token is connected: the toolbar says No token, and the cloth shows Connect your token with a Check drivers button." },
           {
             t: "p",
             text: "With the driver installed, plug in the token and Semna detects it by itself, usually within a few seconds.",
@@ -568,19 +617,19 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Plug the USB token, or the card reader with the card, into your Mac. If your Mac only has USB-C ports and the token has a USB-A plug, use an adapter.",
-              "In Semna's sidebar, open **Token**.",
-              "Check the holder's name, the list of certificates and the **Valid until** date.",
-              "At the bottom of the sidebar, the token indicator shows **Connected**.",
+              "On the right of Semna's toolbar, the token chip shows your name and a green dot. Click it.",
+              "In the token panel, check the holder's name, the certificates and the **Valid until** date on the card.",
+              "The same panel has **PIN and PUK**, with **Change PIN** and **Unblock with PUK**.",
             ],
           },
           {
             t: "p",
-            text: "If the page stays on **Connect your token**, click **Check drivers** or follow [token not detected on Mac](@troubleshooting/token-not-detected-mac).",
+            text: "If the chip reads **No token** and the panel stays on **Connect your token**, click **Check drivers** or follow [token not detected on Mac](@troubleshooting/token-not-detected-mac).",
           },
           {
             t: "note",
             tone: "info",
-            text: "Your PIN goes only to the token and is never stored. Semna does not remember the PIN between signatures, so you enter it each time you sign.",
+            text: "Your PIN goes only to the token. By default Semna does not remember it, so you enter it each time you sign. If you like, tick **Remember PIN for this token** in the PIN window: the PIN stays only in this Mac's Keychain, opens with Touch ID or your login password, and is never sent anywhere.",
           },
         ],
       },
@@ -607,6 +656,29 @@ const article: ArticleSet = {
         ],
       },
       {
+        id: "useful-settings",
+        h: "After installing: updates, opening on token, Finder and Shortcuts",
+        blocks: [
+          {
+            t: "p",
+            text: "A few options save you steps. All are off by default except the update check, and they live in Semna's settings (Cmd+comma).",
+          },
+          {
+            t: "list",
+            items: [
+              "**Updates.** Once a day Semna asks semna.md for the newest version number. Nothing about you, your token or your documents is sent. Turn it off under **General**, **Updates**, with **Check for updates automatically**.",
+              "**Open Semna when a token or card reader is plugged in.** Under **General**, **Startup**. A small helper starts with your Mac, waits for the token and does nothing else. macOS may ask you to allow Semna in Login Items.",
+              "**Show signed documents in Spotlight.** Under **General**. Only the file name, the signing date and the format are added, and the index stays on your Mac.",
+              "**Copy of every signed file.** Under **Signing**, choose a folder where Semna puts a copy of every file it signs.",
+            ],
+          },
+          {
+            t: "p",
+            text: "You can also start without opening Semna. In Finder, right-click a file, then **Quick Actions** or **Services**: **Sign with Semna** or **Verify with Semna**. The Shortcuts app has the actions **Sign with Semna**, **Verify signatures** and **Open signing history**. The links `semna://sign?file=…`, `semna://verify?file=…` and `semna://history` open the right screen. None of these sign by themselves: you review the document in Semna and enter your PIN.",
+          },
+        ],
+      },
+      {
         id: "language",
         h: "App language: Romanian, Russian or English",
         blocks: [
@@ -616,7 +688,7 @@ const article: ArticleSet = {
           },
           {
             t: "p",
-            text: "You can change it at any time with the language code button next to the Semna name at the top of the sidebar, or in settings under **General**, **Language**. The text changes straight away, without a restart, and the document you were working on stays open.",
+            text: "You can change it at any time in settings under **General**, **Language**, or from the Semna icon in the menu bar, under **Language**. The text changes straight away, without a restart, and the document you were working on stays open.",
           },
           {
             t: "p",
@@ -632,7 +704,7 @@ const article: ArticleSet = {
       },
       {
         q: "Does it work on an Intel Mac?",
-        a: "No. Semna needs an Apple Silicon Mac with macOS 26 or later.",
+        a: "Yes. Semna is universal and runs on macOS 15 or later, on Intel and Apple Silicon Macs.",
       },
       {
         q: "Do I have to uninstall MoldSign?",
@@ -644,7 +716,7 @@ const article: ArticleSet = {
       },
       {
         q: "Why does Semna ask for my PIN every time I sign?",
-        a: "Because it never keeps it. Your PIN goes only to the token and is never stored.",
+        a: "Because by default it doesn't keep it. Your PIN goes only to the token. If you choose Remember PIN for this token, it stays only in your Mac's Keychain and you use it with Touch ID.",
       },
     ],
   },

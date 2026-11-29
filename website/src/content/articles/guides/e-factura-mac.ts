@@ -41,7 +41,7 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Instalează Semna și driverul tokenului de la producător. Vezi [instalarea pe Mac](@guides/install-mac) și pagina [Drivere](@drivers).",
-              "Alege `Site-uri` în bara laterală și pornește `Permite semnarea de pe site-uri`.",
+              "Alege `Site-uri` în bara de instrumente și pornește `Permite semnarea de pe site-uri`.",
               "Dacă starea arată `Necesită aprobarea dvs. în macOS`, apasă `Acordă încredere certificatului` și introdu parola Mac-ului.",
               "Dacă starea arată `MoldSign Server folosește această conexiune`, apasă `Înlocuiește MoldSign Server`.",
               "Pornește `Pornește Semna la autentificare`, ca site-ul să găsească Semna oricând.",
@@ -199,7 +199,7 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Установите Semna и драйвер токена от производителя. См. [установку на Mac](@guides/install-mac) и страницу [Драйверы](@drivers).",
-              "Выберите `Сайты` на боковой панели и включите `Разрешить подпись с сайтов`.",
+              "Выберите `Сайты` на панели инструментов и включите `Разрешить подпись с сайтов`.",
               "Если состояние показывает `Нужно ваше подтверждение в macOS`, нажмите `Доверять сертификату` и введите пароль Mac.",
               "Если состояние показывает `MoldSign Server использует это соединение`, нажмите `Заменить MoldSign Server`.",
               "Включите `Запускать Semna при входе`, чтобы сайт всегда находил Semna.",
@@ -357,7 +357,7 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Install Semna and your token's driver from the manufacturer. See [installing on a Mac](@guides/install-mac) and the [Drivers](@drivers) page.",
-              "Choose `Websites` in the sidebar and turn on `Allow signing from websites`.",
+              "Choose `Websites` in the toolbar and turn on `Allow signing from websites`.",
               "If the status reads `Needs your approval in macOS`, click `Trust certificate` and enter your Mac password.",
               "If the status reads `MoldSign Server is using this connection`, click `Replace MoldSign Server`.",
               "Turn on `Start Semna when I log in`, so the website can always find Semna.",

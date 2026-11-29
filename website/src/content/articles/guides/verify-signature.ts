@@ -29,15 +29,15 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Deschide Semna și alege **Verifică** în bara laterală.",
-              "Trage fișierul semnat în fereastră sau apasă **Alege fișier**.",
-              "Citește rezultatul. Fiecare semnătură din fișier are cardul ei, cu semnatarul, organizația, emitentul, data semnării, marca temporală, formatul și algoritmul.",
+              "Deschide Semna și alege **Verifică** în bara de instrumente.",
+              "Trage fișierul semnat pe pânza din stânga, unde scrie **Așezați aici un document semnat**, sau apasă **Alegeți un fișier…**.",
+              "Citește rezultatul. El arată ca un certificat de verificare, cu semnăturile așezate în ordine pe o linie a timpului. Selectează o semnătură ca să vezi în coloana din dreapta semnatarul, organizația, emitentul, data semnării, marca temporală, formatul și algoritmul.",
               "Apasă **Vezi certificatul** dacă vrei toate detaliile certificatului semnatarului.",
             ],
           },
           {
             t: "p",
-            text: "Poți deschide fișiere și direct din Finder sau din Dock. Un PDF semnat, un fișier .p7s sau .p7m și un fișier .xml cu semnătură XAdES ajung direct în **Verifică**. Celelalte fișiere ajung în **Semnează**, iar un fișier cu extensia .xades îl tragi tu în **Verifică**.",
+            text: "Poți deschide fișiere și direct din Finder sau din Dock. Un PDF semnat, un fișier .p7s sau .p7m și un fișier .xml cu semnătură XAdES ajung direct în **Verifică**. Celelalte fișiere ajung în **Semnează**, iar un fișier cu extensia .xades îl tragi tu în **Verifică**. Mai poți da clic dreapta pe fișier în Finder, apoi **Acțiuni rapide** sau **Servicii**, **Verifică cu Semna**. În aplicația Shortcuts, acțiunea **Verifică semnăturile** verifică un fișier pe Mac, fără internet, și întoarce un rezultat scurt.",
           },
         ],
       },
@@ -68,6 +68,7 @@ const article: ArticleSet = {
         id: "rezultate",
         h: "Cele patru rezultate: valabilă, neverificat, modificat, fără semnături",
         blocks: [
+          { t: "shot", state: "07-verify-valid", alt: "Rezultatul verificării unui PDF cu două semnături: Toate semnăturile sunt valabile, fiecare semnătură pe axa timpului și detaliile semnăturii selectate în dreapta." },
           {
             t: "p",
             text: "Rezultatul fiecărei semnături este unul dintre aceste patru.",
@@ -196,15 +197,15 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Откройте Semna и выберите **Проверить** в боковой панели.",
-              "Перетащите подписанный файл в окно или нажмите **Выбрать файл**.",
-              "Посмотрите результат. У каждой подписи в файле своя карточка: подписавший, организация, издатель, дата подписи, метка времени, формат и алгоритм.",
+              "Откройте Semna и выберите **Проверить** на панели инструментов.",
+              "Перетащите подписанный файл на полотно слева, где написано **Положите сюда подписанный документ**, или нажмите **Выбрать файл…**.",
+              "Посмотрите результат. Он выглядит как сертификат проверки, подписи расположены по порядку на линии времени. Выберите подпись, и в колонке справа появятся подписавший, организация, издатель, дата подписи, метка времени, формат и алгоритм.",
               "Нажмите **Показать сертификат**, чтобы увидеть все данные сертификата подписавшего.",
             ],
           },
           {
             t: "p",
-            text: "Файлы можно открывать и прямо из Finder или Dock. Подписанный PDF, файл .p7s или .p7m и файл .xml с подписью XAdES сразу попадают в **Проверить**. Остальные файлы попадают в **Подписать**, а файл с расширением .xades перетащите в **Проверить** сами.",
+            text: "Файлы можно открывать и прямо из Finder или Dock. Подписанный PDF, файл .p7s или .p7m и файл .xml с подписью XAdES сразу попадают в **Проверить**. Остальные файлы попадают в **Подписать**, а файл с расширением .xades перетащите в **Проверить** сами. Можно также щёлкнуть файл в Finder правой кнопкой и выбрать **Быстрые действия** или **Службы**, **Проверить в Semna**. В приложении Команды (Shortcuts) есть действие проверки подписей: оно проверяет файл на Mac без интернета и возвращает короткий результат.",
           },
         ],
       },
@@ -235,6 +236,7 @@ const article: ArticleSet = {
         id: "rezultaty",
         h: "Четыре результата: действительна, не проверен, изменён, подписей нет",
         blocks: [
+          { t: "shot", state: "07-verify-valid", alt: "Результат проверки PDF с двумя подписями: все подписи действительны, каждая подпись на шкале времени, справа подробности выбранной подписи." },
           {
             t: "p",
             text: "Результат каждой подписи будет одним из четырёх.",
@@ -363,15 +365,15 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Open Semna and choose **Verify** in the sidebar.",
-              "Drop the signed file on the window or click **Choose file**.",
-              "Read the result. Each signature in the file gets its own card with the signer, organization, issuer, signing date, timestamp, format and algorithm.",
+              "Open Semna and choose **Verify** in the toolbar.",
+              "Drop the signed file on the cloth on the left, where it says **Lay a signed document here**, or click **Choose a file…**.",
+              "Read the result. It looks like a verification certificate, with the signatures in order on a timeline. Select a signature to see its signer, organization, issuer, signing date, timestamp, format and algorithm in the column on the right.",
               "Click **View certificate** for the full details of the signer's certificate.",
             ],
           },
           {
             t: "p",
-            text: "You can also open files straight from Finder or the Dock. A signed PDF, a .p7s or .p7m file and an .xml file with a XAdES signature go straight to **Verify**. Other files go to **Sign**, so drop a file ending in .xades on **Verify** yourself.",
+            text: "You can also open files straight from Finder or the Dock. A signed PDF, a .p7s or .p7m file and an .xml file with a XAdES signature go straight to **Verify**. Other files go to **Sign**, so drop a file ending in .xades on **Verify** yourself. You can also right-click the file in Finder, then **Quick Actions** or **Services**, **Verify with Semna**. In the Shortcuts app, the **Verify signatures** action checks a file on your Mac, without going online, and returns a short result.",
           },
         ],
       },
@@ -402,6 +404,7 @@ const article: ArticleSet = {
         id: "results",
         h: "The four results: valid, not trusted, changed, no signatures",
         blocks: [
+          { t: "shot", state: "07-verify-valid", alt: "The result for a PDF with two signatures: All signatures are valid, each signature on the timeline, and the details of the selected one on the right." },
           {
             t: "p",
             text: "Each signature gets one of these four results.",

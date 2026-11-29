@@ -40,8 +40,8 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Conectează tokenul și verifică în secțiunea `Token` că Semna îl vede, cu un certificat valabil.",
-              "Alege `Site-uri` în bara laterală și pornește `Permite semnarea de pe site-uri`.",
+              "Conectează tokenul și verifică în cipul tokenului din bara de instrumente că Semna îl vede, cu un certificat valabil.",
+              "Alege `Site-uri` în bara de instrumente și pornește `Permite semnarea de pe site-uri`.",
               "Dacă ți se cere, apasă `Acordă încredere certificatului` și introdu parola Mac-ului.",
               "Dacă MoldSign Server ocupă adresa, apasă `Înlocuiește MoldSign Server`.",
             ],
@@ -197,8 +197,8 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Подключите токен и проверьте в разделе `Токен`, что Semna его видит и сертификат действителен.",
-              "Выберите `Сайты` на боковой панели и включите `Разрешить подпись с сайтов`.",
+              "Подключите токен и проверьте по кнопке токена на панели инструментов, что Semna его видит и сертификат действителен.",
+              "Выберите `Сайты` на панели инструментов и включите `Разрешить подпись с сайтов`.",
               "Если потребуется, нажмите `Доверять сертификату` и введите пароль Mac.",
               "Если адрес занят MoldSign Server, нажмите `Заменить MoldSign Server`.",
             ],
@@ -354,8 +354,8 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Plug in the token and check under `Token` that Semna sees it, with a valid certificate.",
-              "Choose `Websites` in the sidebar and turn on `Allow signing from websites`.",
+              "Plug in the token and check in the token chip in the toolbar that Semna sees it, with a valid certificate.",
+              "Choose `Websites` in the toolbar and turn on `Allow signing from websites`.",
               "If asked, click `Trust certificate` and enter your Mac password.",
               "If MoldSign Server holds the address, click `Replace MoldSign Server`.",
             ],

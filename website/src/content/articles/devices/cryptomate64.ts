@@ -12,12 +12,12 @@ const article: ArticleSet = {
   ],
   ro: {
     slug: "cryptomate64-mac",
-    title: "Token CryptoMate64 pe Mac (Apple Silicon): driver și semnare",
-    metaTitle: "CryptoMate64 pe Mac (Apple Silicon): driver și semnare",
+    title: "Token CryptoMate64 pe Mac: driver și semnare (Intel și Apple Silicon)",
+    metaTitle: "CryptoMate64 pe Mac: driver ACOS5, Intel și Apple Silicon",
     description:
-      "Tokenul ACS CryptoMate64 pe un Mac cu Apple Silicon: driverul ACOS5, de ce lipsește varianta nativă, ce îți arată Semna și ce poți face în continuare.",
+      "Tokenul ACS CryptoMate64 pe Mac: driverul ACOS5 funcționează în Semna pe un Mac cu Intel. Pe Apple Silicon lipsește varianta nativă a driverului, iar Semna îți spune asta clar.",
     lede:
-      "Tokenul ACS CryptoMate64 are nevoie de driverul ACOS5, libacos5pkcs11.dylib. Pe un Mac cu Apple Silicon, tokenul poate funcționa în Semna doar dacă producătorul oferă o versiune a driverului pentru Apple Silicon. Verifică pe pagina oficială ACS dacă există una.",
+      "Tokenul ACS CryptoMate64 are nevoie de driverul ACOS5, libacos5pkcs11.dylib. Pe un Mac cu Intel, Semna îl încarcă la fel ca pe oricare alt driver. Pe un Mac cu Apple Silicon driverul cunoscut nu are versiune nativă, iar Semna îți spune că funcționează pe un Mac cu Intel.",
     sections: [
       {
         id: "recunoaste",
@@ -43,21 +43,25 @@ const article: ArticleSet = {
       },
       {
         id: "driver",
-        h: "Driverul ACOS5 pentru CryptoMate64 și Apple Silicon",
+        h: "Driverul ACOS5: pe Intel da, pe Apple Silicon nu nativ",
         blocks: [
           {
             t: "p",
-            text: "Semna semnează prin driverul PKCS#11 al producătorului. Pentru CryptoMate64 acesta este libacos5pkcs11.dylib, driverul ACOS5 de la ACS. Copia pe care o livrează MoldSign pare să conțină doar cod pentru procesoare Intel, iar o aplicație nativă pentru Apple Silicon, cum este Semna, nu poate încărca un astfel de fișier. Informația nu este confirmată de producător, deci verifică pe pagina oficială ACS.",
+            text: "Semna semnează prin driverul PKCS#11 al producătorului. Pentru CryptoMate64 acesta este libacos5pkcs11.dylib, driverul ACOS5 de la ACS. Copia pe care o livrează MoldSign conține doar cod pentru procesoare Intel. Semna este o aplicație universală pentru macOS 15 sau mai nou, deci pe un Mac cu Intel încarcă acest driver ca pe oricare altul.",
           },
           { t: "driver", device: "cryptomate64" },
           {
             t: "p",
-            text: "Pentru macOS, STISC oferă pentru CryptoMate64 doar programul acsccid, care este driverul de cititor PC/SC, nu un driver PKCS#11. Cu el, macOS vede dispozitivul, dar Semna tot nu are prin ce să semneze. Nu am găsit un program public de instalare care să pună un driver ACOS5 pentru Apple Silicon pe Mac.",
+            text: "Pe un Mac cu Apple Silicon, Semna rulează nativ și nu poate încărca un driver făcut doar pentru Intel. Nu am găsit un program public de instalare care să pună un driver ACOS5 pentru Apple Silicon pe Mac, deci verifică pe pagina oficială ACS dacă a apărut unul.",
+          },
+          {
+            t: "p",
+            text: "Pentru macOS, STISC oferă pentru CryptoMate64 doar programul acsccid, care este driverul de cititor PC/SC, nu un driver PKCS#11. Cu el, macOS vede dispozitivul, dar Semna are nevoie în continuare de driverul ACOS5.",
           },
           {
             t: "note",
             tone: "info",
-            text: "Pe scurt: pe un Mac cu Apple Silicon, CryptoMate64 funcționează în Semna doar dacă ACS publică un driver ACOS5 pentru Apple Silicon. Până atunci, Semna îți spune clar de ce tokenul nu poate fi folosit, în loc să afișeze o eroare de încărcare.",
+            text: "Pe scurt: pe un Mac cu Intel, CryptoMate64 funcționează în Semna cu driverul ACOS5. Pe un Mac cu Apple Silicon funcționează doar dacă ACS publică un driver pentru Apple Silicon. Până atunci, Semna îți spune clar de ce, în loc să afișeze o eroare de încărcare.",
           },
         ],
       },
@@ -67,7 +71,7 @@ const article: ArticleSet = {
         blocks: [
           {
             t: "p",
-            text: "Semna caută automat driverul în locurile de mai jos. Nu am găsit un program public de instalare care să pună driverul ACOS5 în /usr/local/lib, deci verifică pe pagina oficială ACS unde se instalează. Ultima cale este folosită doar dacă ai MoldSign instalat:",
+            text: "Semna caută automat driverul în locurile de mai jos. Nu am găsit un program public de instalare care să pună driverul ACOS5 în /usr/local/lib, deci verifică pe pagina oficială ACS unde se instalează. Ultima cale există doar dacă ai MoldSign instalat:",
           },
           {
             t: "list",
@@ -78,7 +82,7 @@ const article: ArticleSet = {
           },
           {
             t: "p",
-            text: "Un driver găsit automat se încarcă doar dacă nici fișierul, nici dosarele de deasupra lui nu pot fi modificate de contul tău. Pe un cont de administrator dosarul /Applications poate fi modificat, deci copia din MoldSign nu se încarcă singură. Dacă ACS publică un driver nou într-un alt loc, îl poți adăuga în Setări cu `Adaugă un driver…`, doar dacă vine de la producător.",
+            text: "Un driver găsit automat se încarcă doar dacă nici fișierul, nici dosarele de deasupra lui nu pot fi modificate de contul tău. Pe un cont de administrator dosarul /Applications poate fi modificat, deci copia din MoldSign nu se încarcă singură. Dacă ai încredere în ea, alege dosarul ei la `Dosarul driverelor`. Un driver de la ACS aflat în alt loc îl poți adăuga în Setări cu `Adaugă un driver…`, doar dacă vine de la producător.",
           },
         ],
       },
@@ -89,17 +93,16 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Deschide Semna și apasă ⌘, ca să intri în Setări. Din ecranul `Token` poți folosi și butonul `Verifică driverele`.",
-              "Alege fila `Drivere`.",
+              "Deschide Semna și alege, în bara de instrumente, meniul `Instrumente`, apoi `Driverele tokenului…`. Poți apăsa și ⌘, și alege fila `Drivere`.",
               "Caută rândul ACS CryptoMate (ACOS5), cu fișierul libacos5pkcs11.dylib, și citește starea din dreapta.",
             ],
           },
           {
             t: "list",
             items: [
-              "`x86_64`, cu nota „Fără versiune pentru Apple Silicon (…). Tokenurile care au nevoie de el nu pot funcționa nativ.”: Semna a găsit driverul, dar acesta este doar pentru Intel.",
+              "`Pregătit`: driverul s-a încărcat. Pe un Mac cu Intel acesta este rezultatul așteptat. Lângă stare vezi versiunea PKCS#11 și numărul de sloturi.",
+              "Nota „Fără versiune pentru Apple Silicon (…). Acest driver funcționează când Semna rulează pe un Mac cu Intel.”: ești pe un Mac cu Apple Silicon, iar driverul găsit este doar pentru Intel.",
               "`Negăsit`: nu există niciun driver ACOS5 în căile de mai sus.",
-              "`Pregătit`: driverul s-a încărcat, deci ai o versiune pentru Apple Silicon. Lângă stare vezi versiunea PKCS#11 și numărul de sloturi.",
               "`Eșuat`: fișierul există, dar nu a putut fi folosit. Motivul apare sub rând.",
             ],
           },
@@ -111,20 +114,20 @@ const article: ArticleSet = {
       },
       {
         id: "ce-poti-face",
-        h: "Ce poți face dacă ai un CryptoMate64 și un Mac cu Apple Silicon",
+        h: "Ce poți face dacă ai un CryptoMate64",
         blocks: [
           {
             t: "list",
             items: [
-              "Întreabă ACS dacă are un driver ACOS5 pentru macOS pe Apple Silicon.",
-              "Întreabă STISC ce opțiuni ai pentru semnarea pe Mac cu certificatul tău.",
-              "Urmărește pagina [Drivere](@drivers): când apare un driver pentru Apple Silicon, îl trecem acolo, iar Semna îl va arăta cu starea `Pregătit`.",
+              "**Pe un Mac cu Intel:** instalează driverul ACOS5 de la ACS sau folosește copia din MoldSign, apoi verifică starea `Pregătit` la `Drivere`.",
+              "**Pe un Mac cu Apple Silicon:** întreabă ACS dacă are un driver ACOS5 nativ pentru macOS și întreabă STISC ce opțiuni ai pentru semnarea pe Mac cu certificatul tău.",
+              "Urmărește pagina [Drivere](@drivers): când apare un driver pentru Apple Silicon, îl trecem acolo.",
               "Dacă ai și un alt token, vezi pagina lui, de exemplu [SafeNet eToken](@devices/safenet-etoken), al cărui driver are variantă pentru Apple Silicon.",
             ],
           },
           {
             t: "p",
-            text: "Când driverul este `Pregătit`, semnarea merge ca la orice token: deschizi `Semnează`, tragi documentul, apeși `Semnează` și introduci codul PIN, care ajunge doar la token. Instalarea Semna este descrisă în [ghidul de instalare pe Mac](@guides/install-mac).",
+            text: "Când driverul este `Pregătit`, semnarea merge ca la orice token: în bara de instrumente alegi `Semnează`, așezi documentul pe pânză, apeși butonul roșu `Semnează` din dreapta jos și introduci codul PIN, care ajunge doar la token. Instalarea Semna este descrisă în [ghidul de instalare pe Mac](@guides/install-mac).",
           },
         ],
       },
@@ -135,7 +138,7 @@ const article: ArticleSet = {
           {
             t: "list",
             items: [
-              "**Tokenul nu apare în Semna.** Cu driverul doar pentru Intel, acesta este rezultatul așteptat. Verifică starea în `Drivere`. Pentru alte cauze, vezi [tokenul nu este detectat pe Mac](@troubleshooting/token-not-detected-mac).",
+              "**Tokenul nu apare în Semna pe Apple Silicon.** Cu driverul doar pentru Intel, acesta este rezultatul așteptat. Verifică nota din `Drivere`. Pentru alte cauze, vezi [tokenul nu este detectat pe Mac](@troubleshooting/token-not-detected-mac).",
               "**Site-ul nu găsește certificatul.** Fără un driver care se încarcă, nici site-urile nu pot citi certificatul prin Semna. Vezi [nu s-a găsit niciun certificat](@troubleshooting/no-certificate-found).",
               "**Ai instalat acsccid și tot nu merge.** acsccid este doar driverul de cititor. Semna are nevoie de driverul PKCS#11 ACOS5.",
               "**Ai găsit un driver ACOS5 pentru Apple Silicon.** Spune-ne pe [GitHub](https://github.com/Byteet/semna/issues) de unde provine, ca să actualizăm pagina.",
@@ -151,28 +154,27 @@ const article: ArticleSet = {
     ],
     faq: [
       {
-        q: "Funcționează CryptoMate64 cu Semna pe Apple Silicon?",
-        a: "Doar dacă ACS oferă un driver ACOS5 pentru Apple Silicon, deci verifică pe pagina oficială ACS. Un driver doar pentru Intel apare în Semna, la `Drivere`, cu starea `x86_64` și nota „Fără versiune pentru Apple Silicon”.",
+        q: "Funcționează CryptoMate64 cu Semna pe un Mac cu Intel?",
+        a: "Da. Semna este universală și pe un Mac cu Intel încarcă driverul ACOS5, care există doar pentru Intel. Verifică la `Drivere` că starea este `Pregătit`.",
       },
       {
-        q: "Pot rula Semna prin Rosetta ca să folosesc driverul pentru Intel?",
-        a: "Nu. Semna este făcută doar pentru Apple Silicon. În plus, Apple renunță treptat la Rosetta în versiunile viitoare de macOS.",
+        q: "Funcționează CryptoMate64 cu Semna pe Apple Silicon?",
+        a: "Doar dacă ACS oferă un driver ACOS5 pentru Apple Silicon, deci verifică pe pagina oficială ACS. Un driver doar pentru Intel apare în Semna, la `Drivere`, cu nota că funcționează când Semna rulează pe un Mac cu Intel.",
       },
       {
         q: "Ajută programul acsccid de pe pagina STISC?",
-        a: "Este driverul de cititor PC/SC, nu driverul de semnare. Fără driverul PKCS#11 ACOS5 pentru Apple Silicon, Semna nu poate semna cu acest token.",
+        a: "Este driverul de cititor PC/SC, nu driverul de semnare. Semna are nevoie de driverul PKCS#11 ACOS5.",
       },
     ],
-    howTo: false,
   },
   ru: {
     slug: "cryptomate64-mac",
-    title: "Токен CryptoMate64 на Mac (Apple Silicon): драйвер и подпись",
-    metaTitle: "CryptoMate64 на Mac (Apple Silicon): драйвер и подпись",
+    title: "Токен CryptoMate64 на Mac: драйвер и подпись (Intel и Apple Silicon)",
+    metaTitle: "CryptoMate64 на Mac: драйвер ACOS5, Intel и Apple Silicon",
     description:
-      "Токен ACS CryptoMate64 на Mac с Apple Silicon: драйвер ACOS5, почему нет нативной версии, что показывает Semna в настройках и что можно сделать дальше.",
+      "Токен ACS CryptoMate64 на Mac: драйвер ACOS5 работает в Semna на Mac с Intel. Для Apple Silicon нативной версии драйвера нет, и Semna прямо об этом сообщает.",
     lede:
-      "Токену ACS CryptoMate64 нужен драйвер ACOS5, libacos5pkcs11.dylib. На Mac с Apple Silicon токен заработает в Semna, только если производитель предоставит версию драйвера для Apple Silicon. Проверьте на официальной странице ACS, есть ли она.",
+      "Токену ACS CryptoMate64 нужен драйвер ACOS5, libacos5pkcs11.dylib. На Mac с Intel Semna загружает его как любой другой драйвер. На Mac с Apple Silicon у известного драйвера нет нативной версии, и Semna сообщает, что он работает на Mac с Intel.",
     sections: [
       {
         id: "kak-uznat",
@@ -198,21 +200,25 @@ const article: ArticleSet = {
       },
       {
         id: "drajver",
-        h: "Драйвер ACOS5 для CryptoMate64 и Apple Silicon",
+        h: "Драйвер ACOS5: на Intel работает, на Apple Silicon нативно нет",
         blocks: [
           {
             t: "p",
-            text: "Semna подписывает через драйвер PKCS#11 от производителя. Для CryptoMate64 это libacos5pkcs11.dylib, драйвер ACOS5 от ACS. Копия, которая поставляется с MoldSign, судя по всему, содержит код только для процессоров Intel, а нативное приложение для Apple Silicon, такое как Semna, не может загрузить такой файл. Производитель это не подтверждал, поэтому проверьте на официальной странице ACS.",
+            text: "Semna подписывает через драйвер PKCS#11 производителя. Для CryptoMate64 это libacos5pkcs11.dylib, драйвер ACOS5 от ACS. Копия, которую поставляет MoldSign, содержит код только для процессоров Intel. Semna это универсальное приложение для macOS 15 и новее, поэтому на Mac с Intel она загружает этот драйвер как любой другой.",
           },
           { t: "driver", device: "cryptomate64" },
           {
             t: "p",
-            text: "Для macOS STISC предлагает для CryptoMate64 только программу acsccid. Это драйвер считывателя PC/SC, а не драйвер PKCS#11. С ним macOS видит устройство, но подписывать Semna всё равно нечем. Публичного установщика, который ставит на Mac драйвер ACOS5 для Apple Silicon, мы не нашли.",
+            text: "На Mac с Apple Silicon Semna работает нативно и не может загрузить драйвер, собранный только для Intel. Публичного установщика с драйвером ACOS5 для Apple Silicon мы не нашли, поэтому проверьте на официальной странице ACS, не появился ли он.",
+          },
+          {
+            t: "p",
+            text: "Для macOS STISC предлагает для CryptoMate64 только программу acsccid, это драйвер считывателя PC/SC, а не драйвер PKCS#11. С ним macOS видит устройство, но Semna всё равно нужен драйвер ACOS5.",
           },
           {
             t: "note",
             tone: "info",
-            text: "Коротко: на Mac с Apple Silicon CryptoMate64 работает в Semna, только если ACS выпустит драйвер ACOS5 для Apple Silicon. До тех пор Semna прямо сообщает, почему токен нельзя использовать, вместо ошибки загрузки.",
+            text: "Коротко: на Mac с Intel CryptoMate64 работает в Semna с драйвером ACOS5. На Mac с Apple Silicon он заработает, только если ACS выпустит драйвер для Apple Silicon. До тех пор Semna прямо объясняет причину вместо ошибки загрузки.",
           },
         ],
       },
@@ -222,7 +228,7 @@ const article: ArticleSet = {
         blocks: [
           {
             t: "p",
-            text: "Semna автоматически ищет драйвер по путям ниже. Публичного установщика, который кладёт драйвер ACOS5 в /usr/local/lib, мы не нашли, поэтому проверьте на официальной странице ACS, куда он устанавливается. Последний путь используется, только если установлен MoldSign:",
+            text: "Semna автоматически ищет драйвер в местах ниже. Публичного установщика, который кладёт драйвер ACOS5 в /usr/local/lib, мы не нашли, поэтому уточните место установки на официальной странице ACS. Последний путь есть только при установленном MoldSign:",
           },
           {
             t: "list",
@@ -233,53 +239,52 @@ const article: ArticleSet = {
           },
           {
             t: "p",
-            text: "Найденный автоматически драйвер загружается, только если ни файл, ни папки над ним не может изменить ваша учётная запись. У администратора папка /Applications доступна для записи, поэтому копия из MoldSign сама не загрузится. Если ACS выпустит новый драйвер в другом месте, его можно добавить в настройках кнопкой `Добавить драйвер…`, но только если он от производителя.",
+            text: "Автоматически найденный драйвер загружается, только если ни файл, ни папки над ним не может изменить ваша учётная запись. В учётной записи администратора папка /Applications доступна для записи, поэтому копия из MoldSign сама не загружается. Если вы ей доверяете, выберите её папку в поле `Папка драйверов`. Драйвер ACS из другого места можно добавить в настройках кнопкой `Добавить драйвер…`, только если он от производителя.",
           },
         ],
       },
       {
         id: "proverka-v-semna",
-        h: "Что Semna показывает для CryptoMate64",
+        h: "Что показывает Semna для CryptoMate64",
         blocks: [
           {
             t: "steps",
             items: [
-              "Откройте Semna и нажмите ⌘, чтобы открыть настройки. С экрана `Токен` можно также нажать `Проверить драйверы`.",
-              "Перейдите на вкладку `Драйверы`.",
+              "Откройте Semna и выберите на панели инструментов меню `Инструменты`, затем `Драйверы токена…`. Можно также нажать ⌘, и открыть вкладку `Драйверы`.",
               "Найдите строку ACS CryptoMate (ACOS5) с файлом libacos5pkcs11.dylib и посмотрите состояние справа.",
             ],
           },
           {
             t: "list",
             items: [
-              "`x86_64` с пометкой `Нет версии для Apple Silicon (…). Токены с этим драйвером не работают нативно.`: Semna нашла драйвер, но он только для Intel.",
+              "`Готов`: драйвер загрузился. На Mac с Intel это ожидаемый результат. Рядом видны версия PKCS#11 и число слотов.",
+              "Примечание «Нет версии для Apple Silicon (…). Этот драйвер работает, когда Semna запущена на Mac с Intel.»: у вас Mac с Apple Silicon, а найденный драйвер только для Intel.",
               "`Не найден`: драйвера ACOS5 нет ни по одному из путей выше.",
-              "`Готов`: драйвер загружен, значит у вас версия для Apple Silicon. Рядом указаны версия PKCS#11 и число слотов.",
               "`Сбой`: файл есть, но использовать его не удалось. Причина указана под строкой.",
             ],
           },
           {
             t: "p",
-            text: "Если под строкой написано `Не загружен из` и путь, ваша учётная запись может изменить этот файл, поэтому Semna не загрузила его автоматически. Выбирайте его папку в поле `Папка драйверов`, только если знаете, откуда он взялся.",
+            text: "Если под строкой написано `Не загружен из` и путь, ваша учётная запись может изменить этот файл, поэтому Semna не загрузила его автоматически. Выберите его папку в поле `Папка драйверов`, только если знаете, откуда он.",
           },
         ],
       },
       {
         id: "chto-delat",
-        h: "Что делать, если у вас CryptoMate64 и Mac с Apple Silicon",
+        h: "Что делать, если у вас CryptoMate64",
         blocks: [
           {
             t: "list",
             items: [
-              "Спросите ACS, есть ли драйвер ACOS5 для macOS на Apple Silicon.",
-              "Спросите STISC, какие есть варианты подписи на Mac с вашим сертификатом.",
-              "Следите за страницей [Драйверы](@drivers): когда появится драйвер для Apple Silicon, мы добавим его туда, а Semna покажет его в состоянии `Готов`.",
-              "Если у вас есть и другой токен, посмотрите его страницу, например [SafeNet eToken](@devices/safenet-etoken): у его драйвера есть вариант для Apple Silicon.",
+              "**На Mac с Intel:** установите драйвер ACOS5 от ACS или используйте копию из MoldSign, затем проверьте состояние `Готов` во вкладке `Драйверы`.",
+              "**На Mac с Apple Silicon:** спросите ACS, есть ли нативный драйвер ACOS5 для macOS, и уточните в STISC, какие есть варианты подписи на Mac с вашим сертификатом.",
+              "Следите за страницей [Драйверы](@drivers): когда появится драйвер для Apple Silicon, мы добавим его туда.",
+              "Если у вас есть и другой токен, посмотрите его страницу, например [SafeNet eToken](@devices/safenet-etoken), у его драйвера есть версия для Apple Silicon.",
             ],
           },
           {
             t: "p",
-            text: "Когда драйвер в состоянии `Готов`, подпись работает как с любым токеном: откройте `Подписать`, перетащите документ, нажмите `Подписать` и введите PIN-код, который передаётся только токену. Установка Semna описана в [инструкции по установке на Mac](@guides/install-mac).",
+            text: "Когда драйвер `Готов`, подпись работает как с любым токеном: на панели инструментов выберите `Подписать`, положите документ на полотно, нажмите красную кнопку `Подписать` справа внизу и введите PIN-код, он передаётся только токену. Установка Semna описана в [инструкции по установке на Mac](@guides/install-mac).",
           },
         ],
       },
@@ -290,10 +295,10 @@ const article: ArticleSet = {
           {
             t: "list",
             items: [
-              "**Токен не появляется в Semna.** С драйвером только для Intel так и должно быть. Проверьте состояние на вкладке `Драйверы`. Другие причины в статье [токен не определяется на Mac](@troubleshooting/token-not-detected-mac).",
-              "**Сайт не находит сертификат.** Без загружаемого драйвера сайты тоже не могут прочитать сертификат через Semna. См. [сертификат не найден](@troubleshooting/no-certificate-found).",
-              "**Вы установили acsccid, но ничего не изменилось.** acsccid это только драйвер считывателя. Semna нужен драйвер PKCS#11 ACOS5.",
-              "**Вы нашли драйвер ACOS5 для Apple Silicon.** Сообщите на [GitHub](https://github.com/Byteet/semna/issues), откуда он, чтобы мы обновили страницу.",
+              "**Токен не появляется в Semna на Apple Silicon.** С драйвером только для Intel это ожидаемо. Посмотрите примечание во вкладке `Драйверы`. Другие причины описаны в статье [токен не определяется на Mac](@troubleshooting/token-not-detected-mac).",
+              "**Сайт не находит сертификат.** Без загружаемого драйвера сайты тоже не могут прочитать сертификат через Semna. Смотрите [сертификат не найден](@troubleshooting/no-certificate-found).",
+              "**Вы установили acsccid, но не работает.** acsccid это только драйвер считывателя. Semna нужен драйвер PKCS#11 ACOS5.",
+              "**Вы нашли драйвер ACOS5 для Apple Silicon.** Напишите нам на [GitHub](https://github.com/Byteet/semna/issues), откуда он, и мы обновим страницу.",
             ],
           },
           {
@@ -306,28 +311,27 @@ const article: ArticleSet = {
     ],
     faq: [
       {
-        q: "Работает ли CryptoMate64 с Semna на Apple Silicon?",
-        a: "Только если ACS выпустит драйвер ACOS5 для Apple Silicon, поэтому проверьте на официальной странице ACS. Драйвер только для Intel Semna показывает на вкладке `Драйверы` с состоянием `x86_64` и пометкой `Нет версии для Apple Silicon`.",
+        q: "Работает ли CryptoMate64 с Semna на Mac с Intel?",
+        a: "Да. Semna универсальная и на Mac с Intel загружает драйвер ACOS5, который существует только для Intel. Проверьте во вкладке `Драйверы`, что состояние `Готов`.",
       },
       {
-        q: "Можно ли запустить Semna через Rosetta, чтобы использовать драйвер для Intel?",
-        a: "Нет. Semna создана только для Apple Silicon. К тому же Apple постепенно отказывается от Rosetta в будущих версиях macOS.",
+        q: "Работает ли CryptoMate64 с Semna на Apple Silicon?",
+        a: "Только если ACS выпустит драйвер ACOS5 для Apple Silicon, проверьте это на официальной странице ACS. Драйвер только для Intel Semna показывает во вкладке `Драйверы` с примечанием, что он работает на Mac с Intel.",
       },
       {
         q: "Поможет ли программа acsccid со страницы STISC?",
-        a: "Это драйвер считывателя PC/SC, а не драйвер подписи. Без драйвера PKCS#11 ACOS5 для Apple Silicon Semna не сможет подписывать этим токеном.",
+        a: "Это драйвер считывателя PC/SC, а не драйвер подписи. Semna нужен драйвер PKCS#11 ACOS5.",
       },
     ],
-    howTo: false,
   },
   en: {
     slug: "cryptomate64-mac",
-    title: "CryptoMate64 token on Mac (Apple Silicon): driver and signing",
-    metaTitle: "CryptoMate64 on Mac (Apple Silicon): driver and signing",
+    title: "CryptoMate64 token on Mac: driver and signing (Intel and Apple Silicon)",
+    metaTitle: "CryptoMate64 on Mac: ACOS5 driver, Intel and Apple Silicon",
     description:
-      "The ACS CryptoMate64 token on an Apple Silicon Mac: the ACOS5 driver, why there is no native build, what Semna shows and what you can do next.",
+      "The ACS CryptoMate64 token on a Mac: the ACOS5 driver works in Semna on an Intel Mac. There is no native driver for Apple Silicon, and Semna tells you so clearly.",
     lede:
-      "The ACS CryptoMate64 needs the ACOS5 driver, libacos5pkcs11.dylib. On an Apple Silicon Mac, the token can work in Semna only if the manufacturer provides an Apple Silicon version of the driver. Check ACS's official page for one.",
+      "The ACS CryptoMate64 needs the ACOS5 driver, libacos5pkcs11.dylib. On an Intel Mac, Semna loads it like any other driver. On an Apple Silicon Mac the known driver has no native version, and Semna tells you it works on an Intel Mac.",
     sections: [
       {
         id: "recognise",
@@ -353,21 +357,25 @@ const article: ArticleSet = {
       },
       {
         id: "driver",
-        h: "The ACOS5 driver for CryptoMate64 and Apple Silicon",
+        h: "The ACOS5 driver: yes on Intel, not native on Apple Silicon",
         blocks: [
           {
             t: "p",
-            text: "Semna signs through the manufacturer's PKCS#11 driver. For the CryptoMate64 this is libacos5pkcs11.dylib, the ACOS5 driver from ACS. The copy shipped with MoldSign appears to contain code for Intel processors only, and a native Apple Silicon app such as Semna cannot load such a file. The manufacturer has not confirmed this, so check ACS's official page.",
+            text: "Semna signs through the manufacturer's PKCS#11 driver. For the CryptoMate64 that is libacos5pkcs11.dylib, the ACOS5 driver from ACS. The copy MoldSign ships contains code for Intel processors only. Semna is a universal app for macOS 15 or later, so on an Intel Mac it loads this driver like any other.",
           },
           { t: "driver", device: "cryptomate64" },
           {
             t: "p",
-            text: "For macOS, STISC offers only the acsccid program for the CryptoMate64, which is the PC/SC reader driver, not a PKCS#11 driver. With it macOS sees the device, but Semna still has nothing to sign through. We found no public installer that puts an Apple Silicon ACOS5 driver on a Mac.",
+            text: "On an Apple Silicon Mac, Semna runs natively and cannot load a driver built only for Intel. We found no public installer that puts an Apple Silicon ACOS5 driver on a Mac, so check ACS's official page for one.",
+          },
+          {
+            t: "p",
+            text: "For macOS, STISC offers only acsccid for the CryptoMate64, which is the PC/SC reader driver, not a PKCS#11 driver. With it macOS sees the device, but Semna still needs the ACOS5 driver.",
           },
           {
             t: "note",
             tone: "info",
-            text: "In short: on an Apple Silicon Mac, the CryptoMate64 works in Semna only if ACS publishes an ACOS5 driver for Apple Silicon. Until then, Semna tells you plainly why the token cannot be used instead of showing a load error.",
+            text: "In short: on an Intel Mac, the CryptoMate64 works in Semna with the ACOS5 driver. On an Apple Silicon Mac it works only if ACS publishes an Apple Silicon driver. Until then, Semna tells you why plainly instead of showing a load error.",
           },
         ],
       },
@@ -377,7 +385,7 @@ const article: ArticleSet = {
         blocks: [
           {
             t: "p",
-            text: "Semna automatically looks for the driver in the places below. We found no public installer that puts the ACOS5 driver in /usr/local/lib, so check ACS's official page for where it installs. The last path is used only if MoldSign is installed:",
+            text: "Semna looks for the driver automatically in the places below. We found no public installer that puts the ACOS5 driver in /usr/local/lib, so check ACS's official page for where it installs. The last path exists only if MoldSign is installed:",
           },
           {
             t: "list",
@@ -388,67 +396,66 @@ const article: ArticleSet = {
           },
           {
             t: "p",
-            text: "A driver found automatically is loaded only if neither the file nor any folder above it can be changed by your user account. On an administrator account /Applications is writable, so the copy inside MoldSign is not loaded by itself. If ACS publishes a new driver somewhere else, you can add it in Settings with `Add a driver…`, but only if it comes from the manufacturer.",
+            text: "A driver found automatically is loaded only if neither the file nor any folder above it can be changed by your user account. On an administrator account /Applications is writable, so the copy inside MoldSign is not loaded by itself. If you trust it, choose its folder under `Driver folder`. An ACS driver somewhere else can be added in Settings with `Add a driver…`, but only if it comes from the manufacturer.",
           },
         ],
       },
       {
         id: "check-in-semna",
-        h: "What Semna shows for a CryptoMate64",
+        h: "What Semna shows for the CryptoMate64",
         blocks: [
           {
             t: "steps",
             items: [
-              "Open Semna and press ⌘, to open Settings. From the `Token` screen you can also use the `Check drivers` button.",
-              "Choose the `Drivers` tab.",
-              "Find the ACS CryptoMate (ACOS5) row with the libacos5pkcs11.dylib file and read the status on the right.",
+              "Open Semna and choose the `Tools` menu in the toolbar, then `Token drivers…`. You can also press ⌘, and pick the `Drivers` tab.",
+              "Find the ACS CryptoMate (ACOS5) row, with the file libacos5pkcs11.dylib, and read the status on the right.",
             ],
           },
           {
             t: "list",
             items: [
-              "`x86_64` with the note \"No Apple Silicon version (…). Tokens that need it cannot work natively.\": Semna found the driver, but it is Intel only.",
-              "`Not found`: there is no ACOS5 driver in any of the paths above.",
-              "`Ready`: the driver loaded, so you have an Apple Silicon version. Next to it you see the PKCS#11 version and the number of slots.",
-              "`Failed`: the file exists but could not be used. The reason appears below the row.",
+              "`Ready`: the driver loaded. On an Intel Mac this is the expected result. Next to it you see the PKCS#11 version and the number of slots.",
+              "The note “No Apple Silicon version (…). This driver works when Semna runs on an Intel Mac.”: you are on an Apple Silicon Mac and the driver found is Intel only.",
+              "`Not found`: there is no ACOS5 driver in the paths above.",
+              "`Failed`: the file exists but could not be used. The reason appears under the row.",
             ],
           },
           {
             t: "p",
-            text: "If the row says `Not loaded from` followed by a path, your account can change that file, so Semna did not load it automatically. Choose its folder under `Driver folder` only if you know where it came from.",
+            text: "If the row says `Not loaded from` followed by a path, your user account can change that file, so Semna did not load it automatically. Choose its folder under `Driver folder` only if you know where it came from.",
           },
         ],
       },
       {
         id: "what-you-can-do",
-        h: "What to do with a CryptoMate64 and an Apple Silicon Mac",
+        h: "What you can do with a CryptoMate64",
         blocks: [
           {
             t: "list",
             items: [
-              "Ask ACS whether it has an ACOS5 driver for macOS on Apple Silicon.",
-              "Ask STISC which options you have for signing on a Mac with your certificate.",
-              "Keep an eye on the [Drivers](@drivers) page: when an Apple Silicon driver appears we list it there, and Semna will show it as `Ready`.",
+              "**On an Intel Mac:** install the ACOS5 driver from ACS or use the copy inside MoldSign, then check for `Ready` under `Drivers`.",
+              "**On an Apple Silicon Mac:** ask ACS whether it has a native ACOS5 driver for macOS, and ask STISC what options you have for signing on a Mac with your certificate.",
+              "Watch the [Drivers](@drivers) page: when an Apple Silicon driver appears, we add it there.",
               "If you also have another token, see its page, for example [SafeNet eToken](@devices/safenet-etoken), whose driver has an Apple Silicon version.",
             ],
           },
           {
             t: "p",
-            text: "Once the driver is `Ready`, signing works as with any token: open `Sign`, drop the document, click `Sign` and enter your PIN, which goes only to the token. Installing Semna is covered in the [Mac install guide](@guides/install-mac).",
+            text: "When the driver is `Ready`, signing works as with any token: choose `Sign` in the toolbar, lay the document on the cloth, click the red `Sign` button at the bottom right and enter your PIN, which goes only to the token. Installing Semna is covered in the [Mac install guide](@guides/install-mac).",
           },
         ],
       },
       {
         id: "common-problems",
-        h: "Common CryptoMate64 problems on a Mac",
+        h: "Common CryptoMate64 problems on Mac",
         blocks: [
           {
             t: "list",
             items: [
-              "**The token does not appear in Semna.** With an Intel-only driver this is the expected result. Check the status under `Drivers`. For other causes, see [token not detected on Mac](@troubleshooting/token-not-detected-mac).",
-              "**A website cannot find the certificate.** Without a driver that loads, websites cannot read the certificate through Semna either. See [no certificate found](@troubleshooting/no-certificate-found).",
-              "**You installed acsccid and nothing changed.** acsccid is only the reader driver. Semna needs the ACOS5 PKCS#11 driver.",
-              "**You found an ACOS5 driver for Apple Silicon.** Tell us on [GitHub](https://github.com/Byteet/semna/issues) where it comes from, so we can update this page.",
+              "**The token does not show up in Semna on Apple Silicon.** With an Intel only driver, that is expected. Check the note under `Drivers`. For other causes, see [token not detected on Mac](@troubleshooting/token-not-detected-mac).",
+              "**The website does not find the certificate.** Without a driver that loads, websites cannot read the certificate through Semna either. See [no certificate found](@troubleshooting/no-certificate-found).",
+              "**You installed acsccid and it still does not work.** acsccid is only the reader driver. Semna needs the ACOS5 PKCS#11 driver.",
+              "**You found an Apple Silicon ACOS5 driver.** Tell us on [GitHub](https://github.com/Byteet/semna/issues) where it comes from, so we can update this page.",
             ],
           },
           {
@@ -461,19 +468,18 @@ const article: ArticleSet = {
     ],
     faq: [
       {
+        q: "Does the CryptoMate64 work with Semna on an Intel Mac?",
+        a: "Yes. Semna is universal, and on an Intel Mac it loads the ACOS5 driver, which exists for Intel only. Check that the status under `Drivers` is `Ready`.",
+      },
+      {
         q: "Does the CryptoMate64 work with Semna on Apple Silicon?",
-        a: "Only if ACS provides an ACOS5 driver for Apple Silicon, so check ACS's official page. Semna shows an Intel-only driver under `Drivers` with the status `x86_64` and the note \"No Apple Silicon version\".",
+        a: "Only if ACS offers an ACOS5 driver for Apple Silicon, so check ACS's official page. An Intel only driver shows in Semna under `Drivers` with a note that it works when Semna runs on an Intel Mac.",
       },
       {
-        q: "Can I run Semna through Rosetta to use the Intel driver?",
-        a: "No. Semna is built for Apple Silicon only. Apple is also phasing out Rosetta in future versions of macOS.",
-      },
-      {
-        q: "Does the acsccid program on STISC's page help?",
-        a: "It is the PC/SC reader driver, not the signing driver. Without an ACOS5 PKCS#11 driver for Apple Silicon, Semna cannot sign with this token.",
+        q: "Does the acsccid program from STISC's page help?",
+        a: "It is the PC/SC reader driver, not the signing driver. Semna needs the ACOS5 PKCS#11 driver.",
       },
     ],
-    howTo: false,
   },
 };
 

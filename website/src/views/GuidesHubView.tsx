@@ -22,6 +22,23 @@ const SECTIONS: { id: string; guides: string[] }[] = [
   { id: "history", guides: [] },
 ];
 
+/** The developers group: the command line tool and the MCP server for AI assistants. Anchor "#developers". */
+const DEVELOPERS: Record<Locale, { title: string; text: string }> = {
+  ro: {
+    title: "Pentru dezvoltatori și agenți AI",
+    text: "Semnezi și verifici din Terminal cu comanda semna, iar asistenții AI pot verifica documente și ți le pot pregăti pentru semnare, fără acces la PIN.",
+  },
+  ru: {
+    title: "Для разработчиков и ИИ-агентов",
+    text: "Подписывайте и проверяйте из Терминала командой semna, а ИИ-ассистенты могут проверять документы и готовить их к подписи без доступа к PIN.",
+  },
+  en: {
+    title: "For developers and AI agents",
+    text: "Sign and verify from Terminal with the semna command, and let AI assistants check documents and prepare them for you to sign, with no access to your PIN.",
+  },
+};
+const DEVELOPER_GUIDES = ["cli", "mcp"];
+
 export function GuidesHubView({ locale }: { locale: Locale }) {
   const t = getDict(locale);
   const hub = t.hubs.guides;
@@ -31,7 +48,7 @@ export function GuidesHubView({ locale }: { locale: Locale }) {
     const a = findArticle("guides", id);
     return a ? { href: articleHref(locale, "guides", a[locale].slug), title: a[locale].title, desc: a[locale].description, id } : null;
   };
-  const allLinks = ["install-mac", ...SECTIONS.flatMap((s) => s.guides)].filter((v, i, arr) => arr.indexOf(v) === i).map(link).filter(Boolean);
+  const allLinks = ["install-mac", ...SECTIONS.flatMap((s) => s.guides), ...DEVELOPER_GUIDES].filter((v, i, arr) => arr.indexOf(v) === i).map(link).filter(Boolean);
   return (
     <>
       <JsonLd
@@ -80,6 +97,15 @@ export function GuidesHubView({ locale }: { locale: Locale }) {
             </section>
           );
         })}
+        <section className="hub-group" id="developers" aria-labelledby="developers-h" style={{ scrollMarginTop: 96 }}>
+          <h2 id="developers-h">{DEVELOPERS[locale].title}</h2>
+          <p style={{ maxWidth: "46rem", marginBottom: 6 }}>{DEVELOPERS[locale].text}</p>
+          <ul className="hub-list">
+            {DEVELOPER_GUIDES.map(link).filter(Boolean).map((l) => (
+              <li key={l!.id}><Link href={l!.href}><strong>{l!.title}</strong><span>{l!.desc}</span></Link></li>
+            ))}
+          </ul>
+        </section>
       </div>
     </>
   );

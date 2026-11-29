@@ -72,6 +72,10 @@ const README_BG = "data:image/webp;base64," + readFileSync("scripts/assets/readm
 const SLAB = (left) =>
   `<div style="position:absolute;top:0;bottom:0;left:${left};right:0;background:radial-gradient(120% 90% at 20% 0%,#353030 0%,transparent 60%),linear-gradient(160deg,#262222,#121010)">` +
   `<div style="position:absolute;left:0;right:0;top:28px;height:26px;background:url(/brand/stitch.svg) repeat-x left center/auto 26px;opacity:.9"></div></div>`;
+/** README features that use the real app (public/img/app, English, light). */
+const REAL = { "sign-pdf": "03-sign-pdf", batch: "04-sign-queued", "sign-files": "05-sign-progress", verify: "07-verify-valid", token: "14-token-panel", protect: "12-encrypt", history: "10-history" };
+const SHOT = (state, style) =>
+  `<img src="/img/app/${state}-en-light-1600.webp" style="position:absolute;${style};height:auto;border-radius:14px;box-shadow:0 0 0 1px rgba(29,27,27,.12),0 40px 90px -30px rgba(12,10,10,.55),0 10px 26px -10px rgba(12,10,10,.3)">`;
 const ROMB = (size) => `<span style="display:inline-block;width:${size}px;height:${size}px;background:#A3262A;transform:rotate(45deg);margin-left:${Math.round(size * 0.55)}px;vertical-align:${Math.round(size * 0.5)}px"></span>`;
 
 // ---------- README and social: English ----------
@@ -79,34 +83,28 @@ const ROMB = (size) => `<span style="display:inline-block;width:${size}px;height
   const page = await ctx.newPage();
   await page.goto(base + "/en", { waitUntil: "networkidle" });
 
-  // Features: linen, charcoal slab on the right, window centred.
+  // Features: linen, charcoal slab on the right, the real app window (public/img/app, from the app's own capture
+  // with the fictional test certificate). Websites keeps the HTML illustration, so no real site's icon appears.
   for (const id of FEATURES) {
-    const loc = await stage(page, {
-      w: 1200, h: 900, cloneSelector: `[data-shot="${id}"]`, cloneWidth: 1040,
-      html: `<div style="position:absolute;inset:0;background:#F3EEE4"></div>${SLAB("58%")}
-        <div data-slot style="position:absolute;left:80px;top:50%;transform:translateY(-50%)"></div>`,
-    });
-    await save(loc, `../docs/assets/features/${id}.png`, 1200, 900);
+    const real = REAL[id];
+    const loc = await stage(page, real
+      ? { w: 1200, h: 900, html: `<div style="position:absolute;inset:0;background:#F3EEE4"></div>${SLAB("58%")}${SHOT(real, "left:80px;top:50%;transform:translateY(-50%);width:1040px")}` }
+      : { w: 1200, h: 900, cloneSelector: `[data-shot="${id}"]`, cloneWidth: 1040,
+          html: `<div style="position:absolute;inset:0;background:#F3EEE4"></div>${SLAB("58%")}
+            <div data-slot style="position:absolute;left:80px;top:50%;transform:translateY(-50%)"></div>` });
+    await page.waitForFunction(() => [...document.querySelectorAll("#__stage img")].every((i) => i.complete && i.naturalWidth > 0));
+    await save(loc, `../docs/assets/features/${id}.png`, 1200, 900, { photo: Boolean(real) });
   }
 
-  // README hero: the token window over the signing window, on linen with the embroidered sleeve and pen.
+  // README hero: the real Sign window with a PDF, and the token panel over it, on linen with the embroidered sleeve.
   {
     const loc = await stage(page, {
-      w: 1920, h: 1080, cloneSelector: `[data-shot="hero"]`, cloneWidth: 1120,
+      w: 1920, h: 1080,
       html: `<img src="${README_BG}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%">
-        <div data-slot style="position:absolute;left:130px;top:120px"></div>
-        <div data-slot2 style="position:absolute;left:820px;top:430px"></div>`,
+        ${SHOT("03-sign-pdf", "left:110px;top:90px;width:1180px")}
+        ${SHOT("14-token-panel", "left:900px;top:440px;width:820px")}`,
     });
-    await page.evaluate(() => {
-      const src = document.querySelector('[data-shot="token"]');
-      const clone = src.cloneNode(true);
-      clone.style.width = "760px";
-      clone.removeAttribute("hidden");
-      document.querySelector("#__stage [data-slot2]").appendChild(clone);
-      document.querySelector('#__stage [data-slot2] .feature-panel, #__stage [data-slot2]')?.removeAttribute?.("hidden");
-    });
-    await page.waitForTimeout(200);
-    await page.waitForFunction(() => [...document.querySelectorAll("#__stage img")].every((i) => i.complete));
+    await page.waitForFunction(() => [...document.querySelectorAll("#__stage img")].every((i) => i.complete && i.naturalWidth > 0));
     await save(loc, "../docs/assets/readme-hero.png", 1920, 1080, { photo: true });
   }
 

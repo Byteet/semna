@@ -42,7 +42,7 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Conectează tokenul și deschide Semna.",
-              "Alege **Token** în bara laterală.",
+              "Apasă cipul tokenului din dreapta barei de instrumente, cel cu numele tău.",
               "Uită-te la certificat: lângă **Valabil până la** vezi data, iar alături câte zile au rămas sau **Expirat**.",
               "Dacă certificatul expiră în cel mult 60 de zile, Semna afișează mesajul „Acest certificat expiră în X zile. Contactați STISC pentru reînnoire înainte să nu mai funcționeze.”, cu butonul **Scrieți la STISC**.",
               "Dacă a expirat deja, vezi mesajul „Acest certificat a expirat și nu mai poate crea semnături valabile.”",
@@ -91,8 +91,8 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Verifică data de expirare în Semna, la **Token**. Dacă certificatul a expirat, contactează STISC.",
-              "Verifică starea codului PIN în același ecran.",
+              "Verifică data de expirare în Semna, pe cardul din panoul tokenului. Dacă certificatul a expirat, contactează STISC.",
+              "Verifică starea codului PIN în același panou.",
               "În Semna, deschide **Site-uri** și uită-te la **Cereri recente**: vezi dacă cererea de la msign a ajuns, dacă a fost semnată și trimisă site-ului.",
               "Erorile pe care msign le arată doar pe pagina sa nu ajung la Semna. Adaugă-le de mână cu **Adaugă o eroare a site-ului**, ca să ai tot istoricul într-un loc.",
               "Dacă nu găsești cauza, copiază jurnalul cu **Copiază activitatea** și deschide o problemă pe [GitHub](https://github.com/Byteet/semna/issues). Jurnalul nu conține conținutul documentelor.",
@@ -116,7 +116,7 @@ const article: ArticleSet = {
       },
       {
         q: "Cu cât timp înainte mă avertizează Semna că expiră certificatul?",
-        a: "Când au rămas 60 de zile sau mai puțin, Semna afișează un mesaj în ecranul Token, cu numărul de zile rămase.",
+        a: "Când au rămas 60 de zile sau mai puțin, Semna afișează un mesaj în panoul tokenului, cu numărul de zile rămase.",
       },
       {
         q: "Am deblocat PIN-ul cu PUK. Mai trebuie să fac ceva?",
@@ -161,7 +161,7 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Вставьте токен и откройте Semna.",
-              "Выберите **Токен** в боковой панели.",
+              "Нажмите кнопку токена справа на панели инструментов, ту, где ваше имя.",
               "Посмотрите на сертификат: рядом с **Действителен до** указана дата, а также сколько дней осталось или **Истёк**.",
               "Если до окончания срока 60 дней или меньше, Semna показывает сообщение «Срок сертификата истекает через X дн. Обратитесь в STISC для продления.» с кнопкой **Написать в STISC**.",
               "Если срок уже истёк, вы увидите «Срок сертификата истёк, он больше не создаёт действительных подписей.»",
@@ -210,8 +210,8 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Проверьте срок действия в Semna, в разделе **Токен**. Если сертификат истёк, обратитесь в STISC.",
-              "Проверьте состояние PIN-кода на том же экране.",
+              "Проверьте срок действия в Semna, на карточке в панели токена. Если сертификат истёк, обратитесь в STISC.",
+              "Проверьте состояние PIN-кода в той же панели.",
               "В Semna откройте **Сайты** и посмотрите **Последние запросы**: дошёл ли запрос от msign, подписан ли он и отправлен ли сайту.",
               "Ошибки, которые msign показывает только на своей странице, до Semna не доходят. Добавьте их вручную через **Добавить ошибку сайта**, чтобы вся история была в одном месте.",
               "Если причину найти не удалось, скопируйте журнал кнопкой **Скопировать журнал** и создайте обращение на [GitHub](https://github.com/Byteet/semna/issues). Содержимого документов в журнале нет.",
@@ -235,7 +235,7 @@ const article: ArticleSet = {
       },
       {
         q: "За сколько времени Semna предупреждает об окончании срока сертификата?",
-        a: "Когда остаётся 60 дней или меньше, Semna показывает сообщение на экране «Токен» с числом оставшихся дней.",
+        a: "Когда остаётся 60 дней или меньше, Semna показывает сообщение в панели токена с числом оставшихся дней.",
       },
       {
         q: "Я разблокировал PIN-код через PUK. Что дальше?",
@@ -280,7 +280,7 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Plug in your token and open Semna.",
-              "Choose **Token** in the sidebar.",
+              "Click the token chip on the right of the toolbar, the one with your name.",
               "Look at the certificate: next to **Valid until** you see the date, along with the days left or **Expired**.",
               "If the certificate expires within 60 days, Semna shows \"This certificate expires in X days. Contact STISC to renew it before it stops working.\", with an **Email STISC** button.",
               "If it has already expired, you see \"This certificate has expired and can no longer create valid signatures.\"",
@@ -329,8 +329,8 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Check the expiry date in Semna, under **Token**. If the certificate has expired, contact STISC.",
-              "Check the PIN state on the same screen.",
+              "Check the expiry date in Semna, on the card in the token panel. If the certificate has expired, contact STISC.",
+              "Check the PIN state in the same panel.",
               "In Semna, open **Websites** and look at **Recent requests**: whether the request from msign arrived, was signed and was sent to the site.",
               "Errors msign shows only on its own page never reach Semna. Add them by hand with **Add website error**, so the whole history is in one place.",
               "If you can't find the cause, copy the log with **Copy activity** and open an issue on [GitHub](https://github.com/Byteet/semna/issues). The log holds no document contents.",
@@ -354,7 +354,7 @@ const article: ArticleSet = {
       },
       {
         q: "How far ahead does Semna warn that my certificate is expiring?",
-        a: "When 60 days or fewer are left, Semna shows a message on the Token screen with the number of days remaining.",
+        a: "When 60 days or fewer are left, Semna shows a message in the token panel with the number of days remaining.",
       },
       {
         q: "I unblocked my PIN with the PUK. What next?",

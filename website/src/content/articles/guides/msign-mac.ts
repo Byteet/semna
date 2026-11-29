@@ -27,9 +27,9 @@ const article: ArticleSet = {
           {
             t: "list",
             items: [
-              "Un Mac cu Apple Silicon și macOS 26 sau mai nou, cu Semna instalată. Vezi [instalarea Semna pe Mac](@guides/install-mac).",
+              "Un Mac cu macOS 15 sau mai nou, cu Apple Silicon sau Intel, cu Semna instalată. Vezi [instalarea Semna pe Mac](@guides/install-mac).",
               "Driverul tokenului, instalat din sursa oficială a producătorului. Semna nu include drivere, iar pagina [Drivere](@drivers) arată ce driver îți trebuie.",
-              "Tokenul conectat și vizibil în secțiunea `Token` din Semna, cu un certificat care nu a expirat. Un certificat expirat este cel mai des cauza mesajului „Eroare necunoscută” pe msign.",
+              "Tokenul conectat și vizibil în cipul tokenului din bara de instrumente Semna, cu un certificat care nu a expirat. Un certificat expirat este cel mai des cauza mesajului „Eroare necunoscută” pe msign.",
               "msign.gov.md este deja în lista de site-uri permise. Nu trebuie să adaugi nimic pentru el.",
             ],
           },
@@ -48,10 +48,14 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Deschide Semna și alege `Site-uri` în bara laterală.",
+              "Deschide Semna și alege `Site-uri` în bara de instrumente.",
               "Pornește comutatorul `Permite semnarea de pe site-uri`.",
               "Uită-te la starea de sub comutator. `Activ, se așteaptă un site` înseamnă că Semna e gata. Dacă vezi `Necesită aprobarea dvs. în macOS` sau `MoldSign Server folosește această conexiune`, urmează pașii din secțiunile de mai jos.",
             ],
+          },
+          {
+            t: "p",
+            text: "În `Site-uri`, fiecare site permis apare cu pictograma lui. Pictogramele sunt descărcate direct de pe fiecare site, niciodată printr-un alt serviciu, și sunt păstrate pe Mac.",
           },
         ],
       },
@@ -136,7 +140,8 @@ const article: ArticleSet = {
             items: [
               "Semna acceptă o singură cerere odată. O a doua cerere venită cât prima așteaptă este refuzată.",
               "O cerere fără răspuns se închide după 10 minute. Fereastra arată cât timp a mai rămas, iar site-ul poate înceta să aștepte mai devreme.",
-              "Codul PIN nu este ținut minte între semnături. Îl introduci de fiecare dată.",
+              "Implicit, codul PIN nu este ținut minte și îl introduci la fiecare semnătură. Dacă bifezi `Ține minte PIN-ul pentru acest token`, data viitoare îl folosești cu Touch ID. PIN-ul salvat rămâne doar în Keychain-ul Mac-ului.",
+              "Implicit, PDF-urile semnate pentru site-uri nu primesc ștampilă vizibilă, la fel ca la MoldSign. Dacă vrei una, pornește `Afișează o ștampilă pe PDF-urile semnate pentru site-uri` în `Site-uri`, secțiunea `Ștampilă`. O așezi apoi în fereastra de aprobare, înainte de PIN, iar Semna ține minte locul pentru fiecare site.",
               "Dacă serverul de marcă temporală nu răspunde, fereastra îți oferă `Semnează fără marcă temporală`. Semnătura se face tot cu certificatul tău, dar nu mai poate dovedi momentul semnării după ce certificatul expiră.",
               "Dacă ai semnat deja acel document, Semna te avertizează înainte, pentru că de obicei site-urile refuză a doua semnătură a aceleiași persoane.",
             ],
@@ -154,7 +159,7 @@ const article: ArticleSet = {
               "Starea trebuie să fie `Activ, se așteaptă un site`. Dacă nu e, reia pașii de mai sus.",
               "Lista `Activitatea site-urilor` arată fiecare cerere și rezultatul ei, de exemplu `Semnătură trimisă site-ului` sau `PIN incorect`. Dacă lista rămâne goală când apeși pe msign, cererea nu a ajuns la Semna.",
               "Erorile afișate doar în pagina msign nu ajung la Semna. Le poți nota cu `Adaugă o eroare a site-ului`, ca să le ai lângă celelalte cereri.",
-              "Pentru „Eroare necunoscută”, verifică întâi data de expirare a certificatului în secțiunea `Token`. Vezi [Eroare necunoscută pe msign](@troubleshooting/msign-unknown-error).",
+              "Pentru „Eroare necunoscută”, verifică întâi data de expirare a certificatului în panoul tokenului (apasă cipul tokenului din bara de instrumente). Vezi [Eroare necunoscută pe msign](@troubleshooting/msign-unknown-error).",
             ],
           },
           {
@@ -171,7 +176,7 @@ const article: ArticleSet = {
       },
       {
         q: "Semna îmi ține minte codul PIN?",
-        a: "Nu. Codul PIN se cere la fiecare semnătură și nu este păstrat între semnături.",
+        a: "Doar dacă alegi. Implicit PIN-ul se cere la fiecare semnătură. Cu `Ține minte PIN-ul pentru acest token`, rămâne în Keychain-ul Mac-ului și îl folosești cu Touch ID.",
       },
       {
         q: "De ce îmi cere macOS parola când pornesc semnarea pe site-uri?",
@@ -179,7 +184,7 @@ const article: ArticleSet = {
       },
       {
         q: "Merge și pe un Mac cu procesor Intel?",
-        a: "Nu. Semna este făcută pentru Mac cu Apple Silicon și cere macOS 26 sau mai nou.",
+        a: "Da. Semna este o aplicație universală și rulează pe macOS 15 sau mai nou, pe Mac-uri cu Intel și cu Apple Silicon. Driverul tokenului trebuie să aibă și el varianta pentru procesorul Mac-ului tău, iar Semna îți arată asta la `Drivere`.",
       },
       {
         q: "Semnătura făcută prin Semna este valabilă juridic?",
@@ -205,9 +210,9 @@ const article: ArticleSet = {
           {
             t: "list",
             items: [
-              "Mac с Apple Silicon и macOS 26 или новее, на котором установлена Semna. См. [установку Semna на Mac](@guides/install-mac).",
+              "Mac с macOS 15 или новее, с Apple Silicon или Intel, на котором установлена Semna. См. [установку Semna на Mac](@guides/install-mac).",
               "Драйвер токена, установленный из официального источника производителя. Semna не содержит драйверов, нужный драйвер указан на странице [Драйверы](@drivers).",
-              "Токен подключён и виден в разделе `Токен` в Semna, сертификат не просрочен. Просроченный сертификат чаще всего и вызывает «Eroare necunoscută» на msign.",
+              "Токен подключён и виден в кнопке токена на панели инструментов Semna, сертификат не просрочен. Просроченный сертификат чаще всего и вызывает «Eroare necunoscută» на msign.",
               "msign.gov.md уже есть в списке разрешённых сайтов. Добавлять его не нужно.",
             ],
           },
@@ -226,10 +231,14 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Откройте Semna и выберите `Сайты` на боковой панели.",
+              "Откройте Semna и выберите `Сайты` на панели инструментов.",
               "Включите переключатель `Разрешить подпись с сайтов`.",
               "Посмотрите на состояние под переключателем. `Включено, ожидание сайта` значит, что Semna готова. Если видите `Нужно ваше подтверждение в macOS` или `MoldSign Server использует это соединение`, выполните шаги из разделов ниже.",
             ],
+          },
+          {
+            t: "p",
+            text: "В разделе `Сайты` каждый разрешённый сайт показан со своим значком. Значки загружаются с самих сайтов, никогда через сторонние сервисы, и хранятся на этом Mac.",
           },
         ],
       },
@@ -314,7 +323,8 @@ const article: ArticleSet = {
             items: [
               "Semna принимает только один запрос за раз. Второй запрос, пришедший, пока первый ждёт, отклоняется.",
               "Запрос без ответа закрывается через 10 минут. Окно показывает оставшееся время, а сайт может перестать ждать раньше.",
-              "PIN-код не запоминается между подписями. Вы вводите его каждый раз.",
+              "По умолчанию PIN-код не запоминается, его нужно вводить при каждой подписи. Если отметить `Запомнить PIN для этого токена`, в следующий раз можно использовать Touch ID. Сохранённый PIN хранится только в Связке ключей Mac.",
+              "По умолчанию PDF, подписанные для сайтов, не получают видимого штампа, как и в MoldSign. Если он нужен, включите `Показывать штамп на PDF, подписанных для сайтов` в разделе `Сайты`, группа `Штамп`. Тогда штамп размещается в окне подтверждения перед вводом PIN, и Semna запоминает место для каждого сайта.",
               "Если сервер меток времени не отвечает, окно предложит `Подписать без метки времени`. Подпись всё равно делается вашим сертификатом, но после истечения сертификата уже не докажет момент подписания.",
               "Если вы уже подписали этот документ, Semna заранее предупредит, потому что сайты обычно отклоняют вторую подпись того же лица.",
             ],
@@ -332,7 +342,7 @@ const article: ArticleSet = {
               "Состояние должно быть `Включено, ожидание сайта`. Если нет, повторите шаги выше.",
               "Список `Активность сайтов` показывает каждый запрос и его результат, например `Подпись отправлена на сайт` или `Неверный PIN`. Если список пуст после нажатия кнопки на msign, запрос до Semna не дошёл.",
               "Ошибки, которые msign показывает только на своей странице, до Semna не доходят. Их можно записать кнопкой `Добавить ошибку сайта`, чтобы они были рядом с остальными запросами.",
-              "При «Eroare necunoscută» сначала проверьте срок действия сертификата в разделе `Токен`. См. [Eroare necunoscută на msign](@troubleshooting/msign-unknown-error).",
+              "При «Eroare necunoscută» сначала проверьте срок действия сертификата в панели токена (нажмите кнопку токена на панели инструментов). См. [Eroare necunoscută на msign](@troubleshooting/msign-unknown-error).",
             ],
           },
           {
@@ -349,7 +359,7 @@ const article: ArticleSet = {
       },
       {
         q: "Semna запоминает PIN-код?",
-        a: "Нет. PIN-код запрашивается при каждой подписи и не сохраняется между подписями.",
+        a: "Только если вы так решите. По умолчанию PIN запрашивается при каждой подписи. С `Запомнить PIN для этого токена` он хранится в Связке ключей Mac и подставляется по Touch ID.",
       },
       {
         q: "Почему macOS просит пароль при включении подписи на сайтах?",
@@ -357,7 +367,7 @@ const article: ArticleSet = {
       },
       {
         q: "Работает ли это на Mac с процессором Intel?",
-        a: "Нет. Semna сделана для Mac с Apple Silicon и требует macOS 26 или новее.",
+        a: "Да. Semna это универсальное приложение для macOS 15 и новее, оно работает на Mac с Intel и с Apple Silicon. Драйверу токена тоже нужна версия для процессора вашего Mac, Semna показывает это во вкладке `Драйверы`.",
       },
       {
         q: "Имеет ли подпись через Semna юридическую силу?",
@@ -383,9 +393,9 @@ const article: ArticleSet = {
           {
             t: "list",
             items: [
-              "A Mac with Apple Silicon and macOS 26 or later, with Semna installed. See [installing Semna on a Mac](@guides/install-mac).",
+              "A Mac with macOS 15 or later, Apple Silicon or Intel, with Semna installed. See [installing Semna on a Mac](@guides/install-mac).",
               "Your token's driver, installed from the manufacturer's official source. Semna does not include drivers, and the [Drivers](@drivers) page shows which one you need.",
-              "The token plugged in and visible under `Token` in Semna, with a certificate that has not expired. An expired certificate is the most common cause of \"Eroare necunoscută\" on msign.",
+              "The token plugged in and visible in the token chip in Semna's toolbar, with a certificate that has not expired. An expired certificate is the most common cause of \"Eroare necunoscută\" on msign.",
               "msign.gov.md is already on the allowed websites list. You don't need to add it.",
             ],
           },
@@ -404,10 +414,14 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Open Semna and choose `Websites` in the sidebar.",
+              "Open Semna and choose `Websites` in the toolbar.",
               "Turn on `Allow signing from websites`.",
               "Look at the status under the toggle. `On, waiting for a website` means Semna is ready. If you see `Needs your approval in macOS` or `MoldSign Server is using this connection`, follow the sections below.",
             ],
+          },
+          {
+            t: "p",
+            text: "In `Websites`, each allowed website shows with its own icon. Icons are downloaded from each website itself, never through another service, and kept on your Mac.",
           },
         ],
       },
@@ -492,7 +506,8 @@ const article: ArticleSet = {
             items: [
               "Semna handles one request at a time. A second request that arrives while the first is waiting is refused.",
               "An unanswered request closes after 10 minutes. The window shows the time left, and the website may stop waiting sooner.",
-              "The PIN is not remembered between signatures. You type it every time.",
+              "By default the PIN is not remembered, and you type it for every signature. If you tick `Remember PIN for this token`, you can use Touch ID next time. A saved PIN stays only in your Mac's Keychain.",
+              "By default, PDFs signed for websites get no visible stamp, as with MoldSign. If you want one, turn on `Show a stamp on PDFs signed for websites` in `Websites`, under `Stamp`. You then place it in the approval window before the PIN, and Semna remembers the spot for each website.",
               "If the timestamp server does not answer, the window offers `Sign without timestamp`. The signature is still made with your certificate, but it cannot prove when you signed once the certificate expires.",
               "If you already signed that document, Semna warns you first, because websites usually refuse a second signature from the same person.",
             ],
@@ -510,7 +525,7 @@ const article: ArticleSet = {
               "The status should be `On, waiting for a website`. If not, go through the steps above again.",
               "The `Website activity` list shows each request and its outcome, such as `Signature sent to the website` or `Incorrect PIN`. If the list stays empty after you click on msign, the request never reached Semna.",
               "Errors that msign shows only on its own page never reach Semna. You can note them with `Add website error`, so they sit next to the other requests.",
-              "For \"Eroare necunoscută\", check the certificate's expiry date under `Token` first. See [Unknown error on msign](@troubleshooting/msign-unknown-error).",
+              "For \"Eroare necunoscută\", check the certificate's expiry date in the token panel first (click the token chip in the toolbar). See [Unknown error on msign](@troubleshooting/msign-unknown-error).",
             ],
           },
           {
@@ -527,7 +542,7 @@ const article: ArticleSet = {
       },
       {
         q: "Does Semna remember my PIN?",
-        a: "No. The PIN is asked for every signature and is not kept between signatures.",
+        a: "Only if you choose. By default the PIN is asked for every signature. With `Remember PIN for this token`, it stays in your Mac's Keychain and you use it with Touch ID.",
       },
       {
         q: "Why does macOS ask for my password when I turn on website signing?",
@@ -535,7 +550,7 @@ const article: ArticleSet = {
       },
       {
         q: "Does it work on an Intel Mac?",
-        a: "No. Semna is made for Macs with Apple Silicon and needs macOS 26 or later.",
+        a: "Yes. Semna is a universal app for macOS 15 or later and runs on Intel and Apple Silicon Macs. The token's driver needs a version for your Mac's processor too, and Semna shows this under `Drivers`.",
       },
       {
         q: "Is a signature made through Semna legally valid?",

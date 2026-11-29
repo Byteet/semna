@@ -11,7 +11,7 @@ export const faq: Record<
     description:
       "Răspunsuri despre Semna: e gratuită și open source, ce tokenuri merg pe Mac, valabilitatea semnăturii, semnarea pe site-uri, PIN, date personale și conexiuni.",
     lede:
-      "Semna este o aplicație gratuită și open source pentru Mac-uri cu Apple Silicon, cu care semnezi și verifici documente folosind tokenul emis pentru MoldSign. Mai jos găsești răspunsuri scurte la ce ne întreabă oamenii cel mai des.",
+      "Semna este o aplicație gratuită și open source pentru Mac, pe macOS 15 sau mai nou, cu Apple Silicon sau Intel, cu care semnezi și verifici documente folosind tokenul emis pentru MoldSign. Mai jos găsești răspunsuri scurte la ce ne întreabă oamenii cel mai des.",
     groups: [
       {
         id: "about",
@@ -35,12 +35,17 @@ export const faq: Record<
           {
             id: "intel",
             q: "Merge Semna pe un Mac cu procesor Intel?",
-            a: "Nu. Semna este o aplicație nativă pentru Mac-uri cu Apple Silicon și nu rulează pe Mac-uri cu Intel.",
+            a: "Da. Semna este o aplicație universală, cu cod nativ pentru Apple Silicon și pentru Intel. Pe un Mac cu Intel funcționează și tokenurile ACS ACOS5, de exemplu CryptoMate64, al căror driver există doar pentru Intel.",
           },
           {
             id: "macos-version",
             q: "Merge pe o versiune mai veche de macOS?",
-            a: "Nu. Semna are nevoie de macOS 26 sau mai nou.",
+            a: "Semna are nevoie de macOS 15 sau mai nou. Pe cel mai nou macOS folosește aspectul Liquid Glass al sistemului, iar pe versiunile mai vechi arată la fel de clar.",
+          },
+          {
+            id: "updates",
+            q: "Cum aflu că a apărut o versiune nouă?",
+            a: "O dată pe zi, Semna întreabă semna.md care este cel mai nou număr de versiune și, dacă există una, îți arată butonul `Descarcă`. Nu se trimite nimic despre tine, tokenul sau documentele tale. Ca la orice vizită pe un site, Vercel, care găzduiește semna.md, vede adresa IP a cererii. Verificarea o oprești în Setări, la `General`, `Actualizări`.",
           },
           {
             id: "windows-linux",
@@ -61,7 +66,7 @@ export const faq: Record<
           {
             id: "which-tokens",
             q: "Ce tokenuri funcționează cu Semna?",
-            a: "Tokenurile emise pentru MoldSign al căror producător oferă un driver pentru macOS pe Apple Silicon. Semna caută driverele pentru Feitian ePass2003, SafeNet eToken și Thales IDPrime, bit4id și ACS CryptoMate64. Vezi [dispozitivele](@devices) pentru fiecare model și [driverele](@drivers) pentru sursele oficiale. Pentru CryptoMate64 nu se cunoaște încă un driver pentru Apple Silicon.",
+            a: "Tokenurile emise pentru MoldSign al căror producător oferă un driver pentru macOS. Semna caută driverele pentru Feitian ePass2003, SafeNet eToken și Thales IDPrime, bit4id și ACS CryptoMate64. Vezi [dispozitivele](@devices) pentru fiecare model și [driverele](@drivers) pentru sursele oficiale. Driverul pentru CryptoMate64 există doar pentru Intel, deci acest token funcționează pe un Mac cu Intel, nu și pe Apple Silicon.",
           },
           {
             id: "eid",
@@ -76,12 +81,17 @@ export const faq: Record<
           {
             id: "pin-storage",
             q: "Semna îmi salvează codul PIN?",
-            a: "Nu. PIN-ul ajunge doar la token și nu este salvat niciodată. Semna nu îl ține minte nici între semnături, deci fiecare semnare îl cere din nou. Un lot de PDF-uri se semnează cu o singură introducere a PIN-ului.",
+            a: "Implicit, nu. PIN-ul ajunge doar la token și îl introduci la fiecare semnare. Dacă vrei, în fereastra PIN bifezi `Ține minte PIN-ul pentru acest token`: PIN-ul rămâne doar în Keychain-ul acestui Mac, se deschide cu Touch ID sau cu parola de login și nu este trimis nicăieri. Un PIN pe care tokenul îl respinge este șters imediat. PIN-urile salvate le ștergi oricând din Setări, fila `PIN`. Un lot de PDF-uri se semnează cu o singură introducere a PIN-ului.",
+          },
+          {
+            id: "open-on-token",
+            q: "Se poate deschide Semna singură când conectez tokenul?",
+            a: "Da, dacă vrei. În Setări, la `General`, `Pornire`, pornește `Deschide Semna când conectați un token sau un cititor de carduri`. Un mic asistent pornește odată cu Mac-ul, așteaptă tokenul aproape fără să consume resurse și nu face nimic altceva. Opțiunea este dezactivată implicit.",
           },
           {
             id: "forgot-pin",
             q: "Am uitat PIN-ul sau PUK-ul este blocat. Ce fac?",
-            a: "Un PIN uitat nu poate fi citit de pe token, dar poți seta unul nou cu PUK-ul: în ecranul `Token` apasă `Deblochează cu PUK`. Același buton ajută când PIN-ul s-a blocat după prea multe încercări greșite. Semna te avertizează când mai ai puține încercări. Dacă și PUK-ul este blocat, doar STISC te mai poate ajuta cu acest token.",
+            a: "Un PIN uitat nu poate fi citit de pe token, dar poți seta unul nou cu PUK-ul: apasă cipul tokenului din bara de instrumente și, în panoul tokenului, apasă `Deblochează cu PUK`. Același buton ajută când PIN-ul s-a blocat după prea multe încercări greșite. Semna te avertizează când mai ai puține încercări. Dacă și PUK-ul este blocat, doar STISC te mai poate ajuta cu acest token.",
           },
           {
             id: "renewal",
@@ -114,6 +124,16 @@ export const faq: Record<
             q: "Pot verifica o semnătură fără internet? Ce fac cu fișierele de peste 15 MB?",
             a: "Da. Verificarea rulează pe Mac: integritatea fișierului, lista de încredere din Moldova inclusă în aplicație și mărcile temporale. Verificarea online a revocării este opțională, cu `Verifică revocarea online la verificare`. Verificarea online MSign are o limită de 15 MB pe fișier, iar Semna nu are altă limită decât memoria Mac-ului, pentru că procesează fișierele în memorie.",
           },
+          {
+            id: "finder-shortcuts",
+            q: "Pot semna din Finder, din Shortcuts sau dintr-un link?",
+            a: "Da. În Finder, clic dreapta pe un fișier, apoi `Acțiuni rapide` sau `Servicii`: `Semnează cu Semna` sau `Verifică cu Semna`. În Shortcuts ai acțiunile `Semnează cu Semna`, `Verifică semnăturile` și `Deschide istoricul semnăturilor`. Linkurile `semna://sign?file=…`, `semna://verify?file=…` și `semna://history` deschid ecranul potrivit. Niciuna dintre aceste căi nu semnează singură: verifici documentul în Semna și introduci PIN-ul.",
+          },
+          {
+            id: "copies-spotlight",
+            q: "Pot păstra o copie a fiecărui fișier semnat sau să-l găsesc în Spotlight?",
+            a: "Da, ambele sunt opționale. În Setări, la `Semnare`, `Copie a fiecărui fișier semnat` pune o copie a fiecărui fișier semnat într-un dosar ales de tine. La `General`, `Afișează documentele semnate în Spotlight` adaugă în Spotlight doar numele fișierului, data semnării și formatul, iar indexul rămâne pe Mac.",
+          },
         ],
       },
       {
@@ -144,12 +164,12 @@ export const faq: Record<
           {
             id: "data-storage",
             q: "Semna îmi stochează datele?",
-            a: "Nu. Totul rulează pe Mac-ul tău. Nu există conturi și nu există telemetrie. Semna păstrează local un istoric al semnăturilor, fără conținutul documentelor, pe care îl poți opri în Setări cu `Păstrează istoricul documentelor semnate`. Cererile site-urilor se înregistrează tot local și tot fără conținutul documentelor.",
+            a: "Nu. Totul rulează pe Mac-ul tău. Nu există conturi și nu există telemetrie. Semna păstrează local un istoric al semnăturilor, fără conținutul documentelor, pe care îl poți opri în Setări cu `Păstrează istoricul documentelor semnate`. Cererile site-urilor se înregistrează tot local și tot fără conținutul documentelor. Ce alegi tu rămâne tot pe Mac: PIN-urile salvate stau în Keychain, iar indexul Spotlight al documentelor semnate este local.",
           },
           {
             id: "network",
             q: "Ce conexiuni la rețea face Semna?",
-            a: "Doar cele de care are nevoie: serverul de marcă temporală când adaugi o marcă temporală, serviciile OCSP și CRL din certificatele de pe lista de încredere când verifică revocarea, și legătura locală pentru site-uri, care ascultă pe 127.0.0.1 și primește conexiuni doar de pe acest Mac. Semna nu are actualizare automată. Poți seta un proxy în Setări.",
+            a: "Doar cele de care are nevoie: serverul de marcă temporală când adaugi o marcă temporală, serviciile OCSP și CRL din certificatele de pe lista de încredere când verifică revocarea, pictogramele site-urilor permise, descărcate direct de pe fiecare site, și o dată pe zi întrebarea către semna.md despre cea mai nouă versiune, pe care o poți opri. Legătura locală pentru site-uri ascultă pe 127.0.0.1 și primește conexiuni doar de pe acest Mac. Poți seta un proxy în Setări.",
           },
           {
             id: "stisc-terms",
@@ -171,7 +191,7 @@ export const faq: Record<
     description:
       "Ответы о Semna: бесплатна и с открытым кодом, какие токены работают на Mac, юридическая сила подписи, подпись на сайтах, PIN-код, данные и сетевые соединения.",
     lede:
-      "Semna это бесплатное приложение с открытым исходным кодом для Mac с Apple Silicon, которое подписывает и проверяет документы токеном, выпущенным для MoldSign. Ниже короткие ответы на самые частые вопросы.",
+      "Semna это бесплатное приложение с открытым исходным кодом для Mac с macOS 15 и новее, на Apple Silicon или Intel, которое подписывает и проверяет документы токеном, выпущенным для MoldSign. Ниже короткие ответы на самые частые вопросы.",
     groups: [
       {
         id: "about",
@@ -195,12 +215,17 @@ export const faq: Record<
           {
             id: "intel",
             q: "Работает ли Semna на Mac с процессором Intel?",
-            a: "Нет. Semna это нативное приложение для Mac с Apple Silicon, на Mac с Intel оно не запускается.",
+            a: "Да. Semna это универсальное приложение с нативным кодом для Apple Silicon и для Intel. На Mac с Intel работают и токены ACS ACOS5, например CryptoMate64, драйвер которых существует только для Intel.",
           },
           {
             id: "macos-version",
             q: "Работает ли Semna на старых версиях macOS?",
-            a: "Нет. Для Semna нужна macOS 26 или новее.",
+            a: "Semna нужна macOS 15 или новее. На новейшей macOS приложение использует системный стиль Liquid Glass, а на более старых версиях выглядит так же аккуратно.",
+          },
+          {
+            id: "updates",
+            q: "Как узнать, что вышла новая версия?",
+            a: "Раз в день Semna узнаёт у semna.md номер новой версии и, если она есть, показывает кнопку `Скачать`. Ничего о вас, вашем токене или документах не передаётся. Как при любом посещении сайта, Vercel, где размещён semna.md, видит IP-адрес запроса. Проверку можно отключить в настройках, вкладка `Общие`, раздел `Обновления`.",
           },
           {
             id: "windows-linux",
@@ -221,7 +246,7 @@ export const faq: Record<
           {
             id: "which-tokens",
             q: "Какие токены работают с Semna?",
-            a: "Токены, выпущенные для MoldSign, для которых производитель выпускает драйвер для macOS на Apple Silicon. Semna ищет драйверы Feitian ePass2003, SafeNet eToken и Thales IDPrime, bit4id и ACS CryptoMate64. Подробности по моделям на странице [устройства](@devices), официальные источники на странице [драйверы](@drivers). Для CryptoMate64 драйвер для Apple Silicon пока неизвестен.",
+            a: "Токены, выпущенные для MoldSign, если их производитель выпускает драйвер для macOS. Semna ищет драйверы для Feitian ePass2003, SafeNet eToken и Thales IDPrime, bit4id и ACS CryptoMate64. Смотрите [устройства](@devices) по каждой модели и [драйверы](@drivers) с официальными источниками. Драйвер CryptoMate64 существует только для Intel, поэтому этот токен работает на Mac с Intel, но не на Apple Silicon.",
           },
           {
             id: "eid",
@@ -236,12 +261,17 @@ export const faq: Record<
           {
             id: "pin-storage",
             q: "Сохраняет ли Semna мой PIN-код?",
-            a: "Нет. PIN передаётся только токену и никогда не сохраняется. Semna не запоминает его и между подписями, поэтому каждая подпись запрашивает его заново. Пакет PDF подписывается с одним вводом PIN-кода.",
+            a: "По умолчанию нет. PIN передаётся только токену, и вы вводите его при каждой подписи. При желании в окне ввода PIN отметьте `Запомнить PIN для этого токена`: PIN хранится только в Связке ключей этого Mac, открывается по Touch ID или паролю входа и никуда не передаётся. PIN, который токен отклонил, сразу удаляется. Сохранённые PIN можно удалить в любой момент в настройках, вкладка `PIN`. Пакет PDF подписывается с одним вводом PIN-кода.",
+          },
+          {
+            id: "open-on-token",
+            q: "Может ли Semna открываться сама, когда я подключаю токен?",
+            a: "Да, если хотите. В настройках, вкладка `Общие`, раздел `Запуск`, включите `Открывать Semna при подключении токена или кардридера`. Небольшой помощник запускается вместе с Mac, ждёт токен, почти не расходуя ресурсы, и больше ничего не делает. По умолчанию настройка выключена.",
           },
           {
             id: "forgot-pin",
             q: "Я забыл PIN-код или заблокирован PUK-код. Что делать?",
-            a: "Забытый PIN нельзя прочитать с токена, но можно задать новый с помощью PUK-кода: на экране `Токен` нажмите `Разблокировать PUK`. Эта же кнопка помогает, если PIN заблокирован после слишком многих неверных попыток. Semna предупреждает, когда попыток остаётся мало. Если заблокирован и PUK-код, с этим токеном может помочь только STISC.",
+            a: "Забытый PIN нельзя прочитать с токена, но можно задать новый с помощью PUK-кода: нажмите кнопку токена на панели инструментов и в панели токена нажмите `Разблокировать PUK`. Та же кнопка помогает, когда PIN заблокирован после неверных попыток. Semna предупреждает, когда попыток остаётся мало. Если заблокирован и PUK-код, помочь с этим токеном может только STISC.",
           },
           {
             id: "renewal",
@@ -274,6 +304,16 @@ export const faq: Record<
             q: "Можно ли проверить подпись без интернета? Что делать с файлами больше 15 МБ?",
             a: "Да. Проверка выполняется на Mac: целостность файла, встроенный в приложение молдавский список доверия и метки времени. Онлайн-проверка отзыва необязательна и включается параметром `Проверять отзыв онлайн при проверке`. У онлайн-проверки MSign ограничение 15 МБ на файл, а у Semna нет других ограничений, кроме памяти Mac, потому что файлы обрабатываются в памяти.",
           },
+          {
+            id: "finder-shortcuts",
+            q: "Можно ли подписывать из Finder, из Команд или по ссылке?",
+            a: "Да. В Finder щёлкните файл правой кнопкой, затем `Быстрые действия` или `Службы`: `Подписать в Semna` или `Проверить в Semna`. В приложении Команды (Shortcuts) есть действия для подписи, проверки подписей и открытия истории подписей. Ссылки `semna://sign?file=…`, `semna://verify?file=…` и `semna://history` открывают нужный экран. Ни один из этих путей не подписывает сам: вы проверяете документ в Semna и вводите PIN.",
+          },
+          {
+            id: "copies-spotlight",
+            q: "Можно ли сохранять копию каждого подписанного файла или искать его в Spotlight?",
+            a: "Да, и то и другое по желанию. В настройках, вкладка `Подпись`, пункт `Копия каждого подписанного файла` кладёт копию каждого подписанного файла в выбранную вами папку. Во вкладке `Общие` пункт `Показывать подписанные документы в Spotlight` добавляет в Spotlight только имя файла, дату подписи и формат, индекс остаётся на Mac.",
+          },
         ],
       },
       {
@@ -304,12 +344,12 @@ export const faq: Record<
           {
             id: "data-storage",
             q: "Хранит ли Semna мои данные?",
-            a: "Нет. Всё работает на вашем Mac. Учётных записей нет, телеметрии нет. Semna ведёт локальную историю подписей без содержимого документов, её можно отключить в настройках параметром `Вести историю подписанных документов`. Запросы сайтов тоже записываются локально и тоже без содержимого документов.",
+            a: "Нет. Всё работает на вашем Mac. Нет учётных записей и нет телеметрии. Semna хранит локально историю подписей без содержимого документов, её можно отключить в настройках пунктом `Вести историю подписанных документов`. Запросы сайтов тоже записываются локально и тоже без содержимого документов. То, что вы включаете сами, тоже остаётся на Mac: сохранённые PIN хранятся в Связке ключей, а индекс Spotlight подписанных документов локальный.",
           },
           {
             id: "network",
             q: "Какие сетевые соединения устанавливает Semna?",
-            a: "Только необходимые: сервер меток времени, когда вы добавляете метку времени, службы OCSP и CRL из сертификатов списка доверия при проверке отзыва и локальный мост для сайтов, который слушает 127.0.0.1 и принимает соединения только с этого Mac. Автообновления в Semna нет. Прокси можно задать в настройках.",
+            a: "Только нужные: сервер меток времени, когда вы добавляете метку времени, службы OCSP и CRL из сертификатов списка доверия при проверке отзыва, значки разрешённых сайтов, которые загружаются прямо с каждого сайта, и раз в день вопрос к semna.md о новой версии, его можно отключить. Локальная связь для сайтов слушает 127.0.0.1 и принимает соединения только с этого Mac. В настройках можно задать прокси.",
           },
           {
             id: "stisc-terms",
@@ -331,7 +371,7 @@ export const faq: Record<
     description:
       "Answers about Semna: free and open source, which tokens work on a Mac, legal validity of signatures, website signing, your PIN, your data and network traffic.",
     lede:
-      "Semna is a free, open source app for Apple Silicon Macs that signs and verifies documents with the token issued for MoldSign. Below are short answers to the questions people ask most.",
+      "Semna is a free, open source app for Macs with macOS 15 or later, Apple Silicon or Intel, that signs and verifies documents with the token issued for MoldSign. Below are short answers to the questions people ask most.",
     groups: [
       {
         id: "about",
@@ -355,12 +395,17 @@ export const faq: Record<
           {
             id: "intel",
             q: "Does Semna work on an Intel Mac?",
-            a: "No. Semna is a native app for Apple Silicon Macs and does not run on Intel Macs.",
+            a: "Yes. Semna is a universal app, with native code for Apple Silicon and for Intel. On an Intel Mac, ACS ACOS5 tokens such as the CryptoMate64 work too, since their driver exists for Intel only.",
           },
           {
             id: "macos-version",
             q: "Does it work on older versions of macOS?",
-            a: "No. Semna needs macOS 26 or later.",
+            a: "Semna needs macOS 15 or later. On the latest macOS it uses the system's Liquid Glass look, and on earlier versions it looks just as clean.",
+          },
+          {
+            id: "updates",
+            q: "How do I hear about a new version?",
+            a: "Once a day Semna asks semna.md for the newest version number and, if there is one, shows a `Download` button. Nothing about you, your token or your documents is sent. As with any website visit, Vercel, which hosts semna.md, sees the request's IP address. Turn the check off in Settings under `General`, `Updates`.",
           },
           {
             id: "windows-linux",
@@ -381,7 +426,7 @@ export const faq: Record<
           {
             id: "which-tokens",
             q: "Which tokens work with Semna?",
-            a: "Tokens issued for MoldSign whose manufacturer provides a macOS driver for Apple Silicon. Semna looks for the drivers of the Feitian ePass2003, SafeNet eToken and Thales IDPrime, bit4id and ACS CryptoMate64. See [devices](@devices) for each model and [drivers](@drivers) for the official sources. No Apple Silicon driver is known yet for the CryptoMate64.",
+            a: "Tokens issued for MoldSign whose manufacturer provides a macOS driver. Semna looks for drivers for the Feitian ePass2003, SafeNet eToken and Thales IDPrime, bit4id and ACS CryptoMate64. See [devices](@devices) for each model and [drivers](@drivers) for the official sources. The CryptoMate64 driver exists for Intel only, so that token works on an Intel Mac, not on Apple Silicon.",
           },
           {
             id: "eid",
@@ -396,12 +441,17 @@ export const faq: Record<
           {
             id: "pin-storage",
             q: "Does Semna store my PIN?",
-            a: "No. Your PIN goes only to the token and is never stored. Semna does not keep it between signatures either, so each signature asks for it again. A batch of PDFs is signed with one PIN entry.",
+            a: "Not by default. Your PIN goes only to the token and you enter it each time you sign. If you like, tick `Remember PIN for this token` in the PIN window: the PIN then stays only in this Mac's Keychain, opens with Touch ID or your login password, and is never sent anywhere. A PIN the token rejects is deleted at once. Delete saved PINs at any time in Settings, `PIN` tab. A batch of PDFs is signed with one PIN entry.",
+          },
+          {
+            id: "open-on-token",
+            q: "Can Semna open by itself when I plug in my token?",
+            a: "Yes, if you want. In Settings under `General`, `Startup`, turn on `Open Semna when a token or card reader is plugged in`. A small helper starts with your Mac, waits for the token using almost no resources, and does nothing else. It is off by default.",
           },
           {
             id: "forgot-pin",
             q: "I forgot my PIN, or my PUK is locked. What now?",
-            a: "A forgotten PIN cannot be read from the token, but you can set a new one with your PUK: on the `Token` screen, click `Unblock with PUK`. The same button helps when the PIN locked after too many wrong attempts. Semna warns you when few attempts remain. If the PUK is locked too, only STISC can help with this token.",
+            a: "A forgotten PIN can't be read from the token, but you can set a new one with your PUK: click the token chip in the toolbar and, in the token panel, click `Unblock with PUK`. The same button helps when the PIN locked after too many wrong attempts. Semna warns you when few attempts are left. If the PUK is locked too, only STISC can help with that token.",
           },
           {
             id: "renewal",
@@ -434,6 +484,16 @@ export const faq: Record<
             q: "Can I verify a signature offline? What about files over 15 MB?",
             a: "Yes. Verification runs on your Mac: file integrity, the Moldovan trust list built into the app, and timestamps. Online revocation checking is optional, with `Check revocation online when verifying`. MSign's online verification has a 15 MB limit per file, while Semna has no limit other than your Mac's memory, because it processes files in memory.",
           },
+          {
+            id: "finder-shortcuts",
+            q: "Can I sign from Finder, from Shortcuts or from a link?",
+            a: "Yes. In Finder, right-click a file, then `Quick Actions` or `Services`: `Sign with Semna` or `Verify with Semna`. The Shortcuts app has the actions `Sign with Semna`, `Verify signatures` and `Open signing history`. The links `semna://sign?file=…`, `semna://verify?file=…` and `semna://history` open the right screen. None of these sign by themselves: you review the document in Semna and enter your PIN.",
+          },
+          {
+            id: "copies-spotlight",
+            q: "Can I keep a copy of every signed file, or find it in Spotlight?",
+            a: "Yes, both are optional. In Settings under `Signing`, `Copy of every signed file` puts a copy of every file Semna signs in a folder you choose. Under `General`, `Show signed documents in Spotlight` adds only the file name, the signing date and the format to Spotlight, and the index stays on your Mac.",
+          },
         ],
       },
       {
@@ -464,12 +524,12 @@ export const faq: Record<
           {
             id: "data-storage",
             q: "Does Semna store my data?",
-            a: "No. Everything runs on your Mac. There are no accounts and no telemetry. Semna keeps a local history of signatures without document contents, which you can turn off in Settings with `Keep a history of signed documents`. Website requests are also logged locally, again without document contents.",
+            a: "No. Everything runs on your Mac. There are no accounts and no telemetry. Semna keeps a local history of signatures, without document contents, which you can turn off in Settings with `Keep a history of signed documents`. Website requests are also logged locally, again without document contents. What you turn on yourself stays on your Mac too: saved PINs live in the Keychain, and the Spotlight index of signed documents is local.",
           },
           {
             id: "network",
             q: "What network connections does Semna make?",
-            a: "Only the ones the work needs: the timestamp server when you add a timestamp, the OCSP and CRL services named in trust-list certificates when it checks revocation, and the local bridge for websites, which listens on 127.0.0.1 and accepts connections from this Mac only. Semna has no auto-update. You can set a proxy in Settings.",
+            a: "Only what it needs: the timestamp server when you add a timestamp, the OCSP and CRL services named in trust-list certificates when it checks revocation, the icons of allowed websites, downloaded straight from each website, and once a day a question to semna.md about the newest version, which you can turn off. The local link for websites listens on 127.0.0.1 and accepts connections from this Mac only. You can set a proxy in Settings.",
           },
           {
             id: "stisc-terms",

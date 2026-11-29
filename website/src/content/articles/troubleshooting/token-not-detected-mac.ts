@@ -75,17 +75,17 @@ const article: ArticleSet = {
           },
           {
             t: "error",
-            text: "Fără versiune pentru Apple Silicon (x86_64). Tokenurile care au nevoie de el nu pot funcționa nativ.",
+            text: "Fără versiune pentru Apple Silicon (x86_64). Acest driver funcționează când Semna rulează pe un Mac cu Intel.",
             source: "Semna",
           },
           {
             t: "p",
-            text: "Soluția este o versiune mai nouă a driverului, cu suport pentru Apple Silicon, de la producătorul tokenului. Rosetta nu e o soluție pe termen lung: Apple renunță treptat la ea în versiunile viitoare de macOS.",
+            text: "Pe un Mac cu Apple Silicon, soluția este o versiune mai nouă a driverului, cu suport pentru Apple Silicon, de la producătorul tokenului. Pe un Mac cu Intel, Semna este universală și încarcă driverul fără probleme.",
           },
           {
             t: "note",
             tone: "caution",
-            text: "**CryptoMate64:** potrivit informațiilor disponibile, driverul său pentru macOS, `libacos5pkcs11.dylib`, nu are versiune pentru Apple Silicon. Funcționarea pe un Mac cu cip M depinde deci de o versiune nouă de la producător. Detalii pe pagina [CryptoMate64](@devices/cryptomate64).",
+            text: "**CryptoMate64:** driverul său pentru macOS, `libacos5pkcs11.dylib`, există doar pentru Intel. Pe un Mac cu Intel funcționează în Semna, iar pe un Mac cu cip M depinde de o versiune nouă de la producător. Detalii pe pagina [CryptoMate64](@devices/cryptomate64).",
           },
         ],
       },
@@ -130,8 +130,8 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Deschide setările Semna cu tastele Cmd și virgulă sau cu butonul **Verifică driverele** din ecranul **Token**, apoi alege **Drivere**.",
-              "Citește starea fiecărui driver: **Pregătit** cu numărul de sloturi, **Negăsit**, **Eșuat** sau x86_64 când nu are versiune pentru Apple Silicon. Sub fiecare driver găsit vezi și locul din care a fost încărcat.",
+              "Deschide setările Semna cu tastele Cmd și virgulă, apoi alege **Drivere**. Același loc îl găsești în bara de instrumente, la **Instrumente**, **Driverele tokenului…**, sau cu butonul **Verifică driverele** din panoul tokenului, când cipul arată **Niciun token**.",
+              "Citește starea fiecărui driver: **Pregătit** cu numărul de sloturi, **Negăsit**, **Eșuat** sau nota „Fără versiune pentru Apple Silicon” când driverul este doar pentru Intel. Sub fiecare driver găsit vezi și locul din care a fost încărcat.",
               "Apasă **Copiază raportul**. Raportul conține versiunea Semna și macOS, numărul de tokenuri văzute și starea fiecărui driver. Nu conține codul PIN și nici date din certificat.",
               "Deschide o problemă pe [GitHub](https://github.com/Byteet/semna/issues), lipește raportul și scrie ce model de token ai.",
             ],
@@ -153,12 +153,12 @@ const article: ArticleSet = {
         a: "Nu. Instalezi driverul producătorului tokenului din sursa oficială, iar Semna îl găsește singură. Pagina cu driverele îți arată ce driver îi trebuie fiecărui model.",
       },
       {
-        q: "Merge un driver pentru Intel prin Rosetta?",
-        a: "Semna rulează nativ pe Apple Silicon și nu poate încărca un driver făcut doar pentru Intel. Ai nevoie de o versiune a driverului pentru Apple Silicon de la producător.",
+        q: "Merge un driver făcut doar pentru Intel?",
+        a: "Pe un Mac cu Intel, da: Semna este universală și îl încarcă. Pe un Mac cu Apple Silicon, Semna rulează nativ și nu poate încărca un driver făcut doar pentru Intel, deci ai nevoie de o versiune pentru Apple Silicon de la producător.",
       },
       {
         q: "Funcționează CryptoMate64 pe un Mac cu cip M?",
-        a: "Potrivit informațiilor disponibile, driverul său pentru macOS nu are versiune pentru Apple Silicon, deci depinde de producător să ofere una.",
+        a: "Driverul său pentru macOS există doar pentru Intel. Pe un Mac cu Intel funcționează în Semna, iar pe un Mac cu cip M depinde de producător să ofere o versiune nativă.",
       },
     ],
     howTo: true,
@@ -226,17 +226,17 @@ const article: ArticleSet = {
           },
           {
             t: "error",
-            text: "Нет версии для Apple Silicon (x86_64). Токены с этим драйвером не работают нативно.",
+            text: "Нет версии для Apple Silicon (x86_64). Этот драйвер работает, когда Semna запущена на Mac с Intel.",
             source: "Semna",
           },
           {
             t: "p",
-            text: "Решение: более новая версия драйвера с поддержкой Apple Silicon от производителя токена. Rosetta не решает вопрос надолго: Apple постепенно отказывается от неё в будущих версиях macOS.",
+            text: "На Mac с Apple Silicon решение одно: более новая версия драйвера с поддержкой Apple Silicon от производителя токена. На Mac с Intel Semna универсальная и загружает такой драйвер без проблем.",
           },
           {
             t: "note",
             tone: "caution",
-            text: "**CryptoMate64:** по имеющимся данным, его драйвер для macOS, `libacos5pkcs11.dylib`, не имеет версии для Apple Silicon. Поэтому работа на Mac с чипом M зависит от того, выпустит ли производитель такую версию. Подробнее на странице [CryptoMate64](@devices/cryptomate64).",
+            text: "**CryptoMate64:** его драйвер для macOS, `libacos5pkcs11.dylib`, существует только для Intel. На Mac с Intel он работает в Semna, а на Mac с чипом M всё зависит от того, выпустит ли производитель новую версию. Подробнее на странице [CryptoMate64](@devices/cryptomate64).",
           },
         ],
       },
@@ -281,8 +281,8 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Откройте настройки Semna клавишами Cmd и запятая или кнопкой **Проверить драйверы** на экране **Токен**, затем выберите **Драйверы**.",
-              "Посмотрите состояние каждого драйвера: **Готов** с числом слотов, **Не найден**, **Сбой** или x86_64, если нет версии для Apple Silicon. Под каждым найденным драйвером указано, откуда он загружен.",
+              "Откройте настройки Semna клавишами Cmd и запятая, затем выберите **Драйверы**. То же место открывается с панели инструментов: **Инструменты**, **Драйверы токена…**, или кнопкой **Проверить драйверы** в панели токена, когда на кнопке написано **Нет токена**.",
+              "Посмотрите состояние каждого драйвера: **Готов** с числом слотов, **Не найден**, **Сбой** или пометка «Нет версии для Apple Silicon», если драйвер только для Intel. Под каждым найденным драйвером указано, откуда он загружен.",
               "Нажмите **Скопировать отчёт**. В отчёте версия Semna и macOS, число видимых токенов и состояние каждого драйвера. PIN-кода и данных сертификата в нём нет.",
               "Создайте обращение на [GitHub](https://github.com/Byteet/semna/issues), вставьте отчёт и укажите модель токена.",
             ],
@@ -304,12 +304,12 @@ const article: ArticleSet = {
         a: "Нет. Установите драйвер производителя токена из официального источника, и Semna найдёт его сама. Страница драйверов показывает, какой драйвер нужен каждой модели.",
       },
       {
-        q: "Заработает ли драйвер для Intel через Rosetta?",
-        a: "Semna работает нативно на Apple Silicon и не может загрузить драйвер, собранный только для Intel. Нужна версия драйвера для Apple Silicon от производителя.",
+        q: "Заработает ли драйвер, собранный только для Intel?",
+        a: "На Mac с Intel да: Semna универсальная и загружает его. На Mac с Apple Silicon Semna работает нативно и не может загрузить драйвер только для Intel, поэтому нужна версия для Apple Silicon от производителя.",
       },
       {
         q: "Работает ли CryptoMate64 на Mac с чипом M?",
-        a: "По имеющимся данным, у его драйвера для macOS нет версии для Apple Silicon, так что всё зависит от того, выпустит ли её производитель.",
+        a: "Его драйвер для macOS существует только для Intel. На Mac с Intel он работает в Semna, а на Mac с чипом M всё зависит от того, выпустит ли производитель нативную версию.",
       },
     ],
     howTo: true,
@@ -377,17 +377,17 @@ const article: ArticleSet = {
           },
           {
             t: "error",
-            text: "No Apple Silicon version (x86_64). Tokens that need it cannot work natively.",
+            text: "No Apple Silicon version (x86_64). This driver works when Semna runs on an Intel Mac.",
             source: "Semna",
           },
           {
             t: "p",
-            text: "The fix is a newer version of the driver with Apple Silicon support from the token's manufacturer. Rosetta is not a long-term answer: Apple is phasing it out in future versions of macOS.",
+            text: "On an Apple Silicon Mac, the fix is a newer version of the driver with Apple Silicon support from the token's manufacturer. On an Intel Mac, Semna is universal and loads the driver without trouble.",
           },
           {
             t: "note",
             tone: "caution",
-            text: "**CryptoMate64:** its macOS driver, `libacos5pkcs11.dylib`, reportedly has no Apple Silicon version. Support on a Mac with an M chip therefore depends on the manufacturer providing one. Details on the [CryptoMate64](@devices/cryptomate64) page.",
+            text: "**CryptoMate64:** its macOS driver, `libacos5pkcs11.dylib`, exists for Intel only. On an Intel Mac it works in Semna, and on a Mac with an M chip it depends on the manufacturer providing a new version. Details on the [CryptoMate64](@devices/cryptomate64) page.",
           },
         ],
       },
@@ -432,8 +432,8 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Open Semna's settings with Cmd and comma, or with the **Check drivers** button on the **Token** screen, then choose **Drivers**.",
-              "Read each driver's state: **Ready** with its number of slots, **Not found**, **Failed**, or x86_64 when it has no Apple Silicon version. Under each driver found you also see where it was loaded from.",
+              "Open Semna's settings with Cmd and comma, then choose **Drivers**. You get to the same place from the toolbar with **Tools**, **Token drivers…**, or with the **Check drivers** button in the token panel while the chip reads **No token**.",
+              "Read each driver's state: **Ready** with its number of slots, **Not found**, **Failed**, or the note \"No Apple Silicon version\" when the driver is Intel only. Under each driver found you also see where it was loaded from.",
               "Press **Copy report**. The report holds the Semna and macOS versions, the number of tokens seen and the state of each driver. It contains no PIN and no certificate details.",
               "Open an issue on [GitHub](https://github.com/Byteet/semna/issues), paste the report and say which token model you have.",
             ],
@@ -455,12 +455,12 @@ const article: ArticleSet = {
         a: "No. You install the driver from your token's manufacturer, from its official source, and Semna finds it on its own. The drivers page shows which driver each model needs.",
       },
       {
-        q: "Will an Intel driver work through Rosetta?",
-        a: "Semna runs natively on Apple Silicon and can't load a driver built only for Intel. You need an Apple Silicon version of the driver from the manufacturer.",
+        q: "Will a driver built only for Intel work?",
+        a: "On an Intel Mac, yes: Semna is universal and loads it. On an Apple Silicon Mac, Semna runs natively and can't load an Intel only driver, so you need an Apple Silicon version from the manufacturer.",
       },
       {
         q: "Does CryptoMate64 work on a Mac with an M chip?",
-        a: "Its macOS driver reportedly has no Apple Silicon version, so it depends on the manufacturer providing one.",
+        a: "Its macOS driver exists for Intel only. On an Intel Mac it works in Semna, and on a Mac with an M chip it depends on the manufacturer providing a native version.",
       },
     ],
     howTo: true,

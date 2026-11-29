@@ -88,13 +88,13 @@ const article: ArticleSet = {
         blocks: [
           {
             t: "p",
-            text: "Semna este o aplicație nativă pentru Apple Silicon, fără Java și fără Rosetta. Când pornești semnarea pe site-uri, răspunde pe `https://localhost.cts.md:18443` și pe `http://localhost.cts.md:18480`, acolo unde site-urile așteaptă MoldSign Server. Cele două nu pot rula împreună, așa că Semna poate opri elementul de login al MoldSign Server și îl mută deoparte, fără să șteargă ceva. Tot Semna îl poate restaura.",
+            text: "Semna este o aplicație nativă pentru Mac, universală pentru Apple Silicon și Intel, fără Java și fără Rosetta. Când pornești semnarea pe site-uri, răspunde pe `https://localhost.cts.md:18443` și pe `http://localhost.cts.md:18480`, acolo unde site-urile așteaptă MoldSign Server. Cele două nu pot rula împreună, așa că Semna poate opri elementul de login al MoldSign Server și îl mută deoparte, fără să șteargă ceva. Tot Semna îl poate restaura.",
           },
           {
             t: "steps",
             items: [
               "Instalează Semna după [ghidul de instalare](@guides/install-mac) și driverul tokenului din sursa oficială a producătorului, vezi [driverele](@drivers).",
-              "Deschide Semna, alege **Site-uri** în bara laterală și pornește **Permite semnarea de pe site-uri**.",
+              "Deschide Semna, alege **Site-uri** în bara de instrumente și pornește **Permite semnarea de pe site-uri**.",
               "Dacă starea arată „Necesită aprobarea dvs. în macOS”, apasă **Acordă încredere certificatului** și introdu parola Mac-ului. Certificatul este al Semna, valabil doar pentru localhost.cts.md, și nu poate garanta pentru alt site.",
               "Dacă starea arată „MoldSign Server folosește această conexiune”, apasă **Înlocuiește MoldSign Server**. Dacă Semna spune că MoldSign Server încă rulează, închide-l din pictograma lui din bara de meniu și încearcă din nou.",
               "Așteaptă starea „Activ, se așteaptă un site” și pornește **Pornește Semna la autentificare**, ca site-urile să o găsească și după o repornire.",
@@ -124,7 +124,7 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Deschide Semna și alege **Site-uri** în bara laterală.",
+              "Deschide Semna și alege **Site-uri** în bara de instrumente.",
               "Apasă **Restaurează MoldSign Server**. Semna își oprește semnarea pe site-uri, pune elementul de login înapoi la locul lui și pornește serviciul.",
               "Verifică pictograma MoldSign Server din bara de meniu și reîncarcă pagina site-ului.",
             ],
@@ -230,13 +230,13 @@ const article: ArticleSet = {
         blocks: [
           {
             t: "p",
-            text: "Semna это нативное приложение для Apple Silicon, без Java и без Rosetta. Когда вы включаете подпись на сайтах, она отвечает на `https://localhost.cts.md:18443` и на `http://localhost.cts.md:18480`, там, где сайты ждут MoldSign Server. Работать одновременно они не могут, поэтому Semna умеет остановить объект входа MoldSign Server и переместить его в сторону, ничего не удаляя. Вернуть его Semna тоже умеет.",
+            text: "Semna это нативное приложение для Mac, универсальное для Apple Silicon и Intel, без Java и без Rosetta. Когда вы включаете подпись на сайтах, она отвечает на `https://localhost.cts.md:18443` и на `http://localhost.cts.md:18480`, там, где сайты ждут MoldSign Server. Работать одновременно они не могут, поэтому Semna умеет остановить объект входа MoldSign Server и переместить его в сторону, ничего не удаляя. Вернуть его Semna тоже умеет.",
           },
           {
             t: "steps",
             items: [
               "Установите Semna по [инструкции по установке](@guides/install-mac) и драйвер токена из официального источника производителя, см. [драйверы](@drivers).",
-              "Откройте Semna, выберите **Сайты** в боковой панели и включите **Разрешить подпись с сайтов**.",
+              "Откройте Semna, выберите **Сайты** на панели инструментов и включите **Разрешить подпись с сайтов**.",
               "Если статус «Нужно ваше подтверждение в macOS», нажмите **Доверять сертификату** и введите пароль от Mac. Это сертификат Semna, он действует только для localhost.cts.md и не может подтверждать другие сайты.",
               "Если статус «MoldSign Server использует это соединение», нажмите **Заменить MoldSign Server**. Если Semna сообщает, что MoldSign Server всё ещё работает, закройте его через значок в строке меню и повторите.",
               "Дождитесь статуса «Включено, ожидание сайта» и включите **Запускать Semna при входе**, чтобы сайты находили её и после перезагрузки.",
@@ -266,7 +266,7 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Откройте Semna и выберите **Сайты** в боковой панели.",
+              "Откройте Semna и выберите **Сайты** на панели инструментов.",
               "Нажмите **Восстановить MoldSign Server**. Semna выключит свою подпись на сайтах, вернёт объект входа на место и запустит службу.",
               "Проверьте значок MoldSign Server в строке меню и обновите страницу сайта.",
             ],
@@ -372,13 +372,13 @@ const article: ArticleSet = {
         blocks: [
           {
             t: "p",
-            text: "Semna is a native Apple Silicon app with no Java and no Rosetta. When you turn on website signing, it answers on `https://localhost.cts.md:18443` and `http://localhost.cts.md:18480`, where sites expect MoldSign Server. The two can't run together, so Semna can stop MoldSign Server's login item and move it aside without deleting anything. Semna can also restore it.",
+            text: "Semna is a native Mac app, universal for Apple Silicon and Intel, with no Java and no Rosetta. When you turn on website signing, it answers on `https://localhost.cts.md:18443` and `http://localhost.cts.md:18480`, where sites expect MoldSign Server. The two can't run together, so Semna can stop MoldSign Server's login item and move it aside without deleting anything. Semna can also restore it.",
           },
           {
             t: "steps",
             items: [
               "Install Semna following the [install guide](@guides/install-mac), and your token's driver from the manufacturer's official source, see [drivers](@drivers).",
-              "Open Semna, choose **Websites** in the sidebar and turn on **Allow signing from websites**.",
+              "Open Semna, choose **Websites** in the toolbar and turn on **Allow signing from websites**.",
               "If the status reads \"Needs your approval in macOS\", press **Trust certificate** and enter your Mac password. The certificate is Semna's own, valid only for localhost.cts.md, and cannot vouch for any other site.",
               "If the status reads \"MoldSign Server is using this connection\", press **Replace MoldSign Server**. If Semna says MoldSign Server is still running, quit it from its menu bar icon and try again.",
               "Wait for \"On, waiting for a website\" and turn on **Start Semna when I log in**, so sites can reach it after a restart.",
@@ -408,7 +408,7 @@ const article: ArticleSet = {
           {
             t: "steps",
             items: [
-              "Open Semna and choose **Websites** in the sidebar.",
+              "Open Semna and choose **Websites** in the toolbar.",
               "Press **Restore MoldSign Server**. Semna turns off its own website signing, puts the login item back where it was and starts the service.",
               "Check for the MoldSign Server icon in the menu bar and reload the site's page.",
             ],

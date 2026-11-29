@@ -67,7 +67,7 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Instalează Semna și driverul cheii USB de la producător. Vezi [instalarea pe Mac](@guides/install-mac) și pagina [Drivere](@drivers).",
-              "Deschide Semna, alege `Site-uri` în bara laterală și pornește `Permite semnarea de pe site-uri`.",
+              "Deschide Semna, alege `Site-uri` în bara de instrumente și pornește `Permite semnarea de pe site-uri`.",
               "Dacă starea arată `Necesită aprobarea dvs. în macOS`, apasă `Acordă încredere certificatului` și introdu parola Mac-ului. Semna nu deschide nicio adresă, nici pe cea pentru maib, până nu faci acest pas.",
               "Dacă starea arată `MoldSign Server folosește această conexiune`, apasă `Înlocuiește MoldSign Server`. Semna oprește elementul de pornire al MoldSign Server și îl mută deoparte, iar MoldSign Desktop nu mai funcționează până apeși `Restaurează MoldSign Server`.",
               "Pornește `Pornește Semna la autentificare`, ca site-ul să găsească Semna și după repornirea Mac-ului.",
@@ -121,7 +121,7 @@ const article: ArticleSet = {
             t: "list",
             items: [
               "Semna răspunde la o singură cerere odată, iar o cerere fără răspuns se închide după 10 minute.",
-              "Codul PIN nu este ținut minte. Îl introduci la fiecare semnătură.",
+              "Implicit, codul PIN nu este ținut minte și îl introduci la fiecare semnătură. Dacă bifezi `Ține minte PIN-ul pentru acest token`, data viitoare îl folosești cu Touch ID. PIN-ul salvat rămâne doar în Keychain-ul Mac-ului.",
               "Semnătura se întoarce doar la site-ul care a cerut-o.",
             ],
           },
@@ -245,7 +245,7 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Установите Semna и драйвер USB-ключа от производителя. См. [установку на Mac](@guides/install-mac) и страницу [Драйверы](@drivers).",
-              "Откройте Semna, выберите `Сайты` на боковой панели и включите `Разрешить подпись с сайтов`.",
+              "Откройте Semna, выберите `Сайты` на панели инструментов и включите `Разрешить подпись с сайтов`.",
               "Если состояние показывает `Нужно ваше подтверждение в macOS`, нажмите `Доверять сертификату` и введите пароль Mac. Пока этот шаг не сделан, Semna не открывает ни один адрес, в том числе адрес для maib.",
               "Если состояние показывает `MoldSign Server использует это соединение`, нажмите `Заменить MoldSign Server`. Semna останавливает элемент автозапуска MoldSign Server и переносит его в сторону, а MoldSign Desktop не работает, пока вы не нажмёте `Восстановить MoldSign Server`.",
               "Включите `Запускать Semna при входе`, чтобы сайт находил Semna и после перезагрузки Mac.",
@@ -299,7 +299,7 @@ const article: ArticleSet = {
             t: "list",
             items: [
               "Semna обрабатывает только один запрос за раз, а запрос без ответа закрывается через 10 минут.",
-              "PIN-код не запоминается. Его нужно вводить при каждой подписи.",
+              "По умолчанию PIN-код не запоминается, его нужно вводить при каждой подписи. Если отметить `Запомнить PIN для этого токена`, в следующий раз можно использовать Touch ID. Сохранённый PIN хранится только в Связке ключей Mac.",
               "Подпись возвращается только тому сайту, который её запросил.",
             ],
           },
@@ -423,7 +423,7 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Install Semna and your USB key's driver from the manufacturer. See [installing on a Mac](@guides/install-mac) and the [Drivers](@drivers) page.",
-              "Open Semna, choose `Websites` in the sidebar and turn on `Allow signing from websites`.",
+              "Open Semna, choose `Websites` in the toolbar and turn on `Allow signing from websites`.",
               "If the status reads `Needs your approval in macOS`, click `Trust certificate` and enter your Mac password. Semna opens no address at all, including the one maib uses, until you do this.",
               "If the status reads `MoldSign Server is using this connection`, click `Replace MoldSign Server`. Semna stops MoldSign Server's login item and moves it aside, and MoldSign Desktop does not work until you click `Restore MoldSign Server`.",
               "Turn on `Start Semna when I log in`, so the website finds Semna after a restart too.",
@@ -477,7 +477,7 @@ const article: ArticleSet = {
             t: "list",
             items: [
               "Semna handles one request at a time, and an unanswered request closes after 10 minutes.",
-              "The PIN is not remembered. You type it for every signature.",
+              "By default the PIN is not remembered, and you type it for every signature. If you tick `Remember PIN for this token`, you can use Touch ID next time. A saved PIN stays only in your Mac's Keychain.",
               "The signature goes back only to the site that asked for it.",
             ],
           },

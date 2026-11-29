@@ -71,8 +71,8 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Pune fișierul .xades în același dosar cu fișierele semnate, dacă le ai.",
-              "Deschide Semna și alege **Verifică** în bara laterală.",
-              "Trage fișierul .xades în fereastră sau apasă **Alege fișier**.",
+              "Deschide Semna și alege **Verifică** în bara de instrumente.",
+              "Trage fișierul .xades pe pânza din stânga sau apasă **Alegeți un fișier…**.",
               "Dacă semnătura este separată și Semna nu găsește documentul, apare **Este necesar fișierul semnat**. Apasă **Adaugă fișier** și alege documentul cu numele indicat.",
               "Citește rezultatul pentru fiecare semnătură: **Semnătură valabilă**, **Semnatar neverificat**, **Modificat după semnare** sau **Nu s-au găsit semnături**.",
             ],
@@ -108,6 +108,7 @@ const article: ArticleSet = {
         id: "creare-xades",
         h: "Cum creezi un fișier XAdES în Semna",
         blocks: [
+          { t: "shot", state: "05-sign-progress", alt: "Un fișier XML și un fișier text acoperite de aceeași semnătură XAdES, în timp ce etapele semnării arată că tokenul semnează." },
           {
             t: "p",
             text: "Orice fișier care nu este PDF primește implicit o semnătură XAdES, iar un PDF o poate primi dacă alegi formatul XAdES.",
@@ -233,8 +234,8 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Положите файл .xades в ту же папку, что и подписанные файлы, если они у вас есть.",
-              "Откройте Semna и выберите **Проверить** в боковой панели.",
-              "Перетащите файл .xades в окно или нажмите **Выбрать файл**.",
+              "Откройте Semna и выберите **Проверить** на панели инструментов.",
+              "Перетащите файл .xades на полотно слева или нажмите **Выбрать файл…**.",
               "Если подпись отдельная и Semna не находит документ, появится **Нужен подписанный файл**. Нажмите **Добавить файл** и выберите документ с указанным именем.",
               "Посмотрите результат для каждой подписи: **Подпись действительна**, **Подписавший не проверен**, **Изменён после подписи** или **Подписи не найдены**.",
             ],
@@ -270,6 +271,7 @@ const article: ArticleSet = {
         id: "sozdat-xades",
         h: "Как создать файл XAdES в Semna",
         blocks: [
+          { t: "shot", state: "05-sign-progress", alt: "Файл XML и текстовый файл под одной подписью XAdES, а этапы подписания показывают, что токен подписывает." },
           {
             t: "p",
             text: "Любой файл, кроме PDF, по умолчанию получает подпись XAdES, а PDF может получить её, если выбрать формат XAdES.",
@@ -395,8 +397,8 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Put the .xades file in the same folder as the signed files, if you have them.",
-              "Open Semna and choose **Verify** in the sidebar.",
-              "Drop the .xades file on the window or click **Choose file**.",
+              "Open Semna and choose **Verify** in the toolbar.",
+              "Drop the .xades file on the cloth on the left or click **Choose a file…**.",
               "If the signature is detached and Semna cannot find the document, you see **Needs the signed file**. Click **Add file** and choose the document with the name shown.",
               "Read the result for each signature: **Valid signature**, **Signer not trusted**, **Changed after signing** or **No signatures found**.",
             ],
@@ -432,6 +434,7 @@ const article: ArticleSet = {
         id: "create-xades",
         h: "How to create a XAdES file in Semna",
         blocks: [
+          { t: "shot", state: "05-sign-progress", alt: "An XML file and a text file covered by one XAdES signature, while the signing steps show the token at work." },
           {
             t: "p",
             text: "Any file that is not a PDF gets a XAdES signature by default, and a PDF can get one if you pick the XAdES format.",

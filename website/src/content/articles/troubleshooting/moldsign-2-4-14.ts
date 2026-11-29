@@ -62,7 +62,7 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Instalează Semna după [ghidul de instalare](@guides/install-mac) și driverul tokenului din sursa oficială, vezi [driverele](@drivers).",
-              "În Semna, alege **Site-uri** în bara laterală și pornește **Permite semnarea de pe site-uri**.",
+              "În Semna, alege **Site-uri** în bara de instrumente și pornește **Permite semnarea de pe site-uri**.",
               "În **Site-uri permise**, adaugă `business.maib.md`. Semna acceptă doar adrese https exacte, fără metacaractere.",
               "Intră pe business.maib.md și semnează. Semna îți arată site-ul și documentul, iar tu confirmi cu codul PIN.",
             ],
@@ -157,7 +157,7 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Установите Semna по [инструкции по установке](@guides/install-mac) и драйвер токена из официального источника, см. [драйверы](@drivers).",
-              "В Semna выберите **Сайты** в боковой панели и включите **Разрешить подпись с сайтов**.",
+              "В Semna выберите **Сайты** на панели инструментов и включите **Разрешить подпись с сайтов**.",
               "В списке **Разрешённые сайты** добавьте `business.maib.md`. Semna принимает только точные адреса https, без шаблонов.",
               "Зайдите на business.maib.md и подпишите. Semna покажет сайт и документ, а вы подтвердите PIN-кодом.",
             ],
@@ -252,7 +252,7 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Install Semna following the [install guide](@guides/install-mac), and your token's driver from its official source, see [drivers](@drivers).",
-              "In Semna, choose **Websites** in the sidebar and turn on **Allow signing from websites**.",
+              "In Semna, choose **Websites** in the toolbar and turn on **Allow signing from websites**.",
               "Under **Allowed websites**, add `business.maib.md`. Semna only accepts exact https addresses, with no wildcards.",
               "Go to business.maib.md and sign. Semna shows you the site and the document, and you confirm with your PIN.",
             ],

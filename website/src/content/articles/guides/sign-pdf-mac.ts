@@ -23,6 +23,7 @@ const article: ArticleSet = {
         id: "pasi-semnare-pdf",
         h: "Cum semnezi un PDF pe Mac cu tokenul",
         blocks: [
+          { t: "shot", state: "03-sign-pdf", alt: "Semna cu un PDF pregătit de semnare: pagina cu ștampila în stânga, iar în dreapta certificatul, formatul PAdES, marca temporală, ștampila și butonul roșu Semnează." },
           {
             t: "p",
             text: "Semnătura PAdES se păstrează în PDF, deci documentul semnat se deschide în orice cititor PDF. Este formatul pe care MoldSign îl folosește pentru PDF-uri.",
@@ -31,13 +32,21 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Conectează tokenul și deschide Semna. Dacă tokenul nu apare, vezi [instalarea pe Mac](@guides/install-mac).",
-              "În bara laterală, deschide **Semnează**.",
-              "Trage PDF-ul în fereastră sau apasă **Alege fișier**.",
-              "Dacă tokenul are mai multe certificate, alege-l pe cel cu care semnezi la **Certificat**.",
+              "În bara de instrumente, alege **Semnează**.",
+              "Trage PDF-ul pe pânza din stânga, unde scrie **Așezați documentele aici**, sau apasă **Alegeți fișiere…**. PDF-ul apare ca o foaie, cu previzualizarea paginii.",
+              "Opțiunile sunt în coloana din dreapta. Dacă tokenul are mai multe certificate, alege-l pe cel cu care semnezi la **Certificat**.",
               "Lasă **Format** pe **PAdES** și setează marca temporală și ștampila, explicate mai jos.",
-              "Apasă **Semnează**, alege numele și locul fișierului semnat, apoi introdu PIN-ul și apasă **Continuă**.",
+              "Apasă butonul roșu **Semnează** din josul coloanei din dreapta, alege numele și locul fișierului semnat, apoi introdu PIN-ul și apasă **Continuă**.",
               "Când apare **Semnat**, apasă **Arată în Finder** ca să găsești fișierul.",
             ],
+          },
+          {
+            t: "p",
+            text: "În timpul semnării, coloana din dreapta arată **Etapele semnării** pe rând: **Conectarea la token**, **Verificarea PIN-ului**, **Semnarea pe token**, **Marca temporală**, **Datele de validare pe termen lung** și **Salvarea fișierului semnat**. Dacă o etapă nu reușește, vezi exact unde s-a oprit.",
+          },
+          {
+            t: "p",
+            text: "Poți porni și din Finder: clic dreapta pe PDF, apoi **Acțiuni rapide** sau **Servicii**, **Semnează cu Semna**. Fișierul se deschide în Semna, gata de semnat, iar PIN-ul îl introduci tot acolo.",
           },
           {
             t: "p",
@@ -128,6 +137,7 @@ const article: ArticleSet = {
         id: "semnare-lot",
         h: "Semnare în lot: mai multe PDF-uri cu un singur PIN",
         blocks: [
+          { t: "shot", state: "04-sign-queued", alt: "Trei PDF-uri pe pânză, fiecare cu propria semnătură, și butonul Semnează 3 care le semnează cu o singură introducere a PIN-ului." },
           {
             t: "p",
             text: "Poți semna mai multe PDF-uri deodată, fiecare cu semnătura lui, introducând PIN-ul o singură dată.",
@@ -159,6 +169,10 @@ const article: ArticleSet = {
           {
             t: "p",
             text: "La semnare se deschide fereastra de salvare, cu numele propus `nume-signed.pdf` în același dosar. Poți schimba numele și dosarul. Dacă alegi chiar fișierul original, Semna îți cere: „Alegeți alt nume. Fișierul original rămâne neschimbat.”",
+          },
+          {
+            t: "p",
+            text: "Dacă vrei o copie a fiecărui fișier semnat într-un singur loc, alege un dosar în setări, la **Semnare**, **Copie a fiecărui fișier semnat**. Originalele rămân unde sunt, iar un nume deja folosit primește un număr în loc să fie înlocuit.",
           },
           {
             t: "p",
@@ -226,6 +240,7 @@ const article: ArticleSet = {
         id: "kak-podpisat-pdf",
         h: "Как подписать PDF на Mac токеном",
         blocks: [
+          { t: "shot", state: "03-sign-pdf", alt: "Semna с PDF, готовым к подписи: страница со штампом слева, справа сертификат, формат PAdES, метка времени, штамп и красная кнопка подписи." },
           {
             t: "p",
             text: "Подпись PAdES хранится внутри PDF, поэтому подписанный документ открывается в любой программе для чтения PDF. Этот формат MoldSign использует для PDF.",
@@ -234,13 +249,21 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Подключите токен и откройте Semna. Если токен не появляется, смотрите [установку на Mac](@guides/install-mac).",
-              "В боковой панели откройте **Подписать**.",
-              "Перетащите PDF в окно или нажмите **Выбрать файл**.",
-              "Если на токене несколько сертификатов, выберите нужный в поле **Сертификат**.",
+              "На панели инструментов выберите **Подписать**.",
+              "Перетащите PDF на полотно слева, где написано **Положите документы сюда**, или нажмите **Выбрать файлы…**. PDF появится как лист с превью страницы.",
+              "Параметры находятся в колонке справа. Если на токене несколько сертификатов, выберите нужный в поле **Сертификат**.",
               "Оставьте **Формат** на **PAdES** и настройте метку времени и штамп, о них ниже.",
-              "Нажмите **Подписать**, выберите имя и место для подписанного файла, затем введите PIN и нажмите **Продолжить**.",
+              "Нажмите красную кнопку **Подписать** внизу колонки справа, выберите имя и место для подписанного файла, затем введите PIN и нажмите **Продолжить**.",
               "Когда появится **Подписано**, нажмите **Показать в Finder**, чтобы найти файл.",
             ],
+          },
+          {
+            t: "p",
+            text: "Во время подписи колонка справа по очереди показывает **Этапы подписания**: **Подключение к токену**, **Проверка PIN**, **Подпись на токене**, **Метка времени**, **Данные долгосрочной проверки** и **Сохранение подписанного файла**. Если какой-то этап не удался, видно, где именно всё остановилось.",
+          },
+          {
+            t: "p",
+            text: "Начать можно и из Finder: щёлкните PDF правой кнопкой, затем **Быстрые действия** или **Службы**, **Подписать в Semna**. Файл откроется в Semna, готовый к подписи, а PIN вы введёте там же.",
           },
           {
             t: "p",
@@ -331,6 +354,7 @@ const article: ArticleSet = {
         id: "paketnaya-podpis",
         h: "Пакетная подпись: несколько PDF с одним вводом PIN",
         blocks: [
+          { t: "shot", state: "04-sign-queued", alt: "Три PDF на полотне, у каждого своя подпись, и кнопка подписи трёх файлов с одним вводом PIN." },
           {
             t: "p",
             text: "Можно подписать сразу несколько PDF, каждый своей подписью, и ввести PIN-код только один раз.",
@@ -362,6 +386,10 @@ const article: ArticleSet = {
           {
             t: "p",
             text: "При подписи открывается окно сохранения с предложенным именем `имя-signed.pdf` в той же папке. Имя и папку можно изменить. Если выбрать сам исходный файл, Semna попросит: Выберите другое имя. Исходный файл не изменяется.",
+          },
+          {
+            t: "p",
+            text: "Если нужна копия каждого подписанного файла в одном месте, выберите папку в настройках, вкладка **Подпись**, пункт **Копия каждого подписанного файла**. Оригиналы остаются на месте, а если имя занято, к копии добавляется номер, ничего не перезаписывается.",
           },
           {
             t: "p",
@@ -429,6 +457,7 @@ const article: ArticleSet = {
         id: "sign-pdf-steps",
         h: "How to sign a PDF on a Mac with your token",
         blocks: [
+          { t: "shot", state: "03-sign-pdf", alt: "Semna with a PDF ready to sign: the page with its stamp on the left, and on the right the certificate, the PAdES format, the timestamp, the stamp and the red Sign button." },
           {
             t: "p",
             text: "A PAdES signature is stored inside the PDF, so the signed document opens in any PDF reader. It is the format MoldSign uses for PDFs.",
@@ -437,13 +466,21 @@ const article: ArticleSet = {
             t: "steps",
             items: [
               "Plug in your token and open Semna. If the token does not appear, see [installing on a Mac](@guides/install-mac).",
-              "In the sidebar, open **Sign**.",
-              "Drop the PDF on the window or click **Choose file**.",
-              "If the token holds several certificates, pick the one to sign with under **Certificate**.",
+              "In the toolbar, choose **Sign**.",
+              "Drop the PDF on the cloth on the left, where it says **Lay the documents here**, or click **Choose files…**. The PDF appears as a sheet with a preview of its page.",
+              "The options are in the column on the right. If the token holds several certificates, pick the one to sign with under **Certificate**.",
               "Leave **Format** on **PAdES** and set the timestamp and stamp, explained below.",
-              "Click **Sign**, choose a name and location for the signed file, then enter your PIN and click **Continue**.",
+              "Click the red **Sign** button at the bottom of the right column, choose a name and location for the signed file, then enter your PIN and click **Continue**.",
               "When **Signed** appears, click **Show in Finder** to find the file.",
             ],
+          },
+          {
+            t: "p",
+            text: "While signing, the right column shows the **Signing steps** one by one: **Token connection**, **PIN check**, **Signature on the token**, **Trusted timestamp**, **Long-term validation data** and **Saving the signed file**. If a step fails, you see exactly where it stopped.",
+          },
+          {
+            t: "p",
+            text: "You can also start from Finder: right-click the PDF, then **Quick Actions** or **Services**, **Sign with Semna**. The file opens in Semna ready to sign, and you enter the PIN there.",
           },
           {
             t: "p",
@@ -534,6 +571,7 @@ const article: ArticleSet = {
         id: "batch-signing",
         h: "Batch signing: several PDFs with one PIN entry",
         blocks: [
+          { t: "shot", state: "04-sign-queued", alt: "Three PDFs on the cloth, each getting its own signature, and the Sign 3 button that signs them with one PIN entry." },
           {
             t: "p",
             text: "You can sign several PDFs at once, each with its own signature, and enter your PIN only once.",
@@ -565,6 +603,10 @@ const article: ArticleSet = {
           {
             t: "p",
             text: "When you sign, a save window opens with `name-signed.pdf` suggested in the same folder. You can change the name and folder. If you pick the original file itself, Semna asks you to choose a different name, because the original file stays untouched.",
+          },
+          {
+            t: "p",
+            text: "If you want a copy of every signed file in one place, choose a folder in Settings under **Signing**, **Copy of every signed file**. The originals stay where they are, and a name already taken gets a number instead of being replaced.",
           },
           {
             t: "p",

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Locale } from "@/content/types";
-import { DEVICE_DRIVER, DEVICE_DRIVERS, MOLDSIGN_BUNDLE, hostOf } from "@/data/drivers";
+import { DEVICE_DRIVER, DEVICE_DRIVERS, MOLDSIGN_BUNDLE, archClass, hostOf } from "@/data/drivers";
 import { getDict } from "@/i18n";
 import { articleHref } from "@/i18n/routes";
 import { findArticle } from "@/lib/content";
@@ -9,6 +9,8 @@ import { Info, TriangleAlert } from "lucide-react";
 
 export function DriversView({ locale }: { locale: Locale }) {
   const t = getDict(locale).drivers;
+  const armText = (v: boolean | "unknown") => (v === true ? t.arm.yes : v === false ? t.arm.no : t.arm.unknown);
+  const intelText = (v: boolean | "unknown") => (v === true ? t.intel.yes : v === false ? t.intel.no : t.intel.unknown);
   const deviceOf = (driverId: string) => {
     const dev = Object.entries(DEVICE_DRIVER).find(([, v]) => v === driverId)?.[0];
     const a = dev ? findArticle("devices", dev) : undefined;
@@ -31,6 +33,7 @@ export function DriversView({ locale }: { locale: Locale }) {
                 <th scope="col">{t.columns.device}</th>
                 <th scope="col">{t.columns.driver}</th>
                 <th scope="col">{t.columns.arm}</th>
+                <th scope="col">{t.columns.intel}</th>
                 <th scope="col">{t.columns.path}</th>
                 <th scope="col">{t.columns.source}</th>
               </tr>
@@ -48,9 +51,8 @@ export function DriversView({ locale }: { locale: Locale }) {
                       {d.vendor.split(" (")[0]}
                       <div>{d.libraryFiles.slice(0, 2).map((f) => <code key={f} style={{ marginRight: 6 }}>{f}</code>)}</div>
                     </td>
-                    <td data-label={t.columns.arm} className={d.arm64 === true ? "arm-yes" : d.arm64 === false ? "arm-no" : "arm-unknown"}>
-                      {d.arm64 === true ? t.arm.yes : d.arm64 === false ? t.arm.no : t.arm.unknown}
-                    </td>
+                    <td data-label={t.columns.arm} className={archClass(d.arm64)}>{armText(d.arm64)}</td>
+                    <td data-label={t.columns.intel} className={archClass(d.x86_64)}>{intelText(d.x86_64)}</td>
                     <td data-label={t.columns.path}>
                       {d.verified ? d.macInstallPaths.slice(0, 2).map((p) => <div key={p}><code>{p}</code></div>) : t.verifyOfficial}
                     </td>

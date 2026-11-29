@@ -35,7 +35,7 @@ export function ArticleView({ set, locale, collection, path }: { set: ArticleSet
       mainEntityOfPage: abs(path),
       author: { "@type": "Organization", name: SITE.org.name, url: SITE.org.url },
       publisher: { "@type": "Organization", name: SITE.org.name, url: SITE.org.url },
-      about: { "@type": "SoftwareApplication", name: "Semna", operatingSystem: "macOS 26", applicationCategory: "UtilitiesApplication" },
+      about: { "@type": "SoftwareApplication", name: "Semna", operatingSystem: "macOS 15 or later", applicationCategory: "UtilitiesApplication" },
     },
   ];
   if (a.howTo) {
