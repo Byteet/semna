@@ -761,7 +761,10 @@ struct AttentionLine: View {
         case .failed: return tr("link.state.failed")
         default: break
         }
-        return link.unseenProblems > 0 ? tr("layout.attention.problems", link.unseenProblems) : nil
+        let n = link.unseenProblems
+        guard n > 0 else { return nil }
+        if n == 1 { return tr("layout.attention.problems.one") }
+        return tr(n % 100 == 0 || n % 100 >= 20 ? "layout.attention.problems.many" : "layout.attention.problems", n)
     }
 
     /// Signing in the background of a screen other than Sign (a counter-signature in Verify, for example).

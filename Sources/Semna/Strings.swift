@@ -601,7 +601,10 @@ enum Strings {
         "layout.tool.protect": ["Encrypt or decrypt", "Criptează sau decriptează", "Зашифровать или расшифровать"],
         "layout.tool.shred": ["Secure delete", "Ștergere sigură", "Надёжное удаление"],
         "layout.tool.drivers": ["Token drivers…", "Driverele tokenului…", "Драйверы токена…"],
+        "layout.attention.problems.one": ["A website request needs your attention", "O cerere de la un site are nevoie de atenția dvs.", "Запрос сайта требует внимания"],
         "layout.attention.problems": ["%d website requests need your attention", "%d cereri de la site-uri au nevoie de atenția dvs.", "Запросов сайтов, требующих внимания: %d"],
+        // Romanian puts "de" after 20 or more (and after 100, 120…): "20 de cereri".
+        "layout.attention.problems.many": ["%d website requests need your attention", "%d de cereri de la site-uri au nevoie de atenția dvs.", "Запросов сайтов, требующих внимания: %d"],
         "layout.attention.openSites": ["Open Websites", "Deschide Site-uri", "Открыть Сайты"],
         "layout.token.show": ["Show token", "Arată tokenul", "Показать токен"],
         "layout.token.help": ["Your token: certificate, PIN and details (Shift-Command-T)", "Tokenul dvs.: certificat, PIN și detalii (Shift-Command-T)", "Ваш токен: сертификат, PIN и сведения (Shift-Command-T)"],
