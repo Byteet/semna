@@ -209,7 +209,20 @@ struct MenuBarContent: View {
             NSApp.activate()
             openWindow(id: "main")
         }
-        Button(tr("menu.quit")) { NSApp.terminate(nil) }
+        Button(tr("menu.quit")) { AppQuit.now() }
+    }
+}
+
+/// Quitting from the menu bar item. AppKit ignores a quit request while a window shows a sheet (the PIN sheet, a
+/// confirmation), and from the menu bar there is no sheet in sight to explain why nothing happened, so the sheets are
+/// closed first. A signature still running is cut off like any quit; the signed file is written in one step, so no
+/// half-written file is left behind.
+enum AppQuit {
+    @MainActor static func now() {
+        AppModel.shared.pinRequest = nil
+        AppModel.shared.tokenSheet = nil
+        for window in NSApp.windows { if let sheet = window.attachedSheet { window.endSheet(sheet) } }
+        DispatchQueue.main.async { NSApp.terminate(nil) }
     }
 }
 

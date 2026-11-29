@@ -186,6 +186,11 @@ enum QADriver {
             return NSScreen.screens.map { "frame \($0.frame) visible \($0.visibleFrame)" }.joined(separator: "\n") + "\nmouse \(NSEvent.mouseLocation) main \(NSScreen.main?.frame ?? .zero)"
         case "panels":
             return NSApp.windows.filter { $0 is NSPanel && $0.isVisible }.map { "\(type(of: $0)) '\($0.title)' \(Int($0.frame.width))x\(Int($0.frame.height))" }.joined(separator: "\n")
+        case "cancelpanels":
+            // Cancels open or save panels that a run left open (they run modally).
+            var n = 0
+            for w in NSApp.windows where w.isVisible { if let p = w as? NSSavePanel { p.cancel(nil); n += 1 } }
+            return "cancelled \(n)"
         case "closewin":
             NSApp.windows.first { $0.isVisible && $0.title == a.joined(separator: " ") }?.performClose(nil)
             return ""
