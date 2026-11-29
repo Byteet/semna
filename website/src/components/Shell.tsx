@@ -5,7 +5,6 @@ import type { PageKey } from "@/i18n/routes";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { LangCurtain } from "./LangCurtain";
-import { Mark } from "./Mark";
 import type { Alternates } from "./LangSwitch";
 
 /** Header, main and footer. Pages render it so the language switch knows each page's translations. */
@@ -17,7 +16,6 @@ export function Shell({ locale, alternates, current, children }: { locale: Local
       <Header locale={locale} alternates={alternates} current={current} />
       <main id="main">{children}</main>
       <Footer locale={locale} alternates={alternates} />
-      <div className="curtain" aria-hidden="true"><Mark detail animated /></div>
       <LangCurtain />
     </div>
   );

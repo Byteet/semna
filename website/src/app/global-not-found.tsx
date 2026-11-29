@@ -16,7 +16,7 @@ export default function GlobalNotFound() {
       <body>
         <main className="nf">
           <div>
-            <Mark className="seal" detail animated />
+            <Mark className="seal" detail />
             <span className="stitch-band" aria-hidden="true" />
             <h1>{ro.title}<span className="stop">.</span></h1>
             <p>{ro.text}</p>

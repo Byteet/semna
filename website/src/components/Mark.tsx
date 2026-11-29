@@ -8,8 +8,6 @@ type Props = {
    */
   tone?: "tile" | "glyph" | "mono";
   className?: string;
-  /** Lets CSS write the thread in (class "sig", stroke-dashoffset 1 to 0). */
-  animated?: boolean;
   title?: string;
   /** Full detail (stitched knot, slim thread, two loops) for large sizes. Small sizes use the simplified mark. */
   detail?: boolean;
@@ -19,7 +17,7 @@ const RED = "#A3262A";
 const GOLD = "#C99A2E";
 
 /** The Semna mark from scripts/gen-brand.mjs: a crimson thread signed from a stitched rhombus through a gold needle. */
-export function Mark({ tone = "tile", className, animated, title, detail = false }: Props) {
+export function Mark({ tone = "tile", className, title, detail = false }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const g = detail ? MARK.full : MARK.small;
   const viewBox = tone === "tile" ? "100 100 824 824" : g.glyph.join(" ");
@@ -44,14 +42,12 @@ export function Mark({ tone = "tile", className, animated, title, detail = false
       {/* On the plate the mark is scaled into the safe area (gen-brand.mjs PLATE_FIT), clear of the corners. */}
       <g transform={tone === "tile" ? g.fit : undefined}>
       <path
-        className={animated ? "sig" : undefined}
         d={g.thread}
         fill="none"
         stroke={red}
         strokeWidth={g.width}
         strokeLinecap="round"
         strokeLinejoin="round"
-        pathLength={animated ? 1 : undefined}
       />
       <path d={`${g.needle} ${g.eye}`} fill={gold} fillRule="evenodd" />
       {knot.redStitches ? (

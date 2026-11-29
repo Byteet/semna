@@ -186,12 +186,11 @@ and the time used is bare thread (linen at 16%).
 
 ## On the website
 
-- Type: Source Serif 4 for headings (weight 450 to 520), the system sans for text.
-- The full stop of a headline is a small red rhombus (the romb's heart). Active nav items and tabs carry the
-  same rhombus. Primary buttons are red with linen text; on hover a gold rhombus is stitched in after the label.
-- The stitched divider (`public/brand/stitch.svg`) appears at the top of the hero's charcoal slab, the top of
-  the footer and on the 404, nowhere else. Steps are joined by a running stitch (dashed red line).
-- The header mark signs itself again on hover (the thread is redrawn from the knot to the needle); the
-  language curtain and the 404 write the thread in the same way.
-- Photographs: charcoal linen with a red and gold sleeve band, undyed linen with an embroidered band and a
-  fountain pen. Generated, no people, no logos, no text.
+- Type: the system sans (SF Pro on a Mac) for headings and text, as in the app's interface. Source Serif 4 only for
+  the wordmark, as in the app's toolbar.
+- The product is the picture: every image is a real capture of the app (fictional test certificate, example
+  websites). No photographs, no generated or stock images, no animated logo.
+- The home page opens on a walkthrough of every task, played on the real captures. It is the one place with motion:
+  a ring on what the step is about, a pointer, a file dropped on the window. Language switches fade.
+- The stitched divider (`public/brand/stitch.svg`) appears at the top of the footer and on the 404, nowhere else.
+- Red stays the one accent: the primary button, the selected chapter, the ring in the walkthrough.

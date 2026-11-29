@@ -54,10 +54,13 @@ The guides hub carries the anchors the repository README links to: `#sign-pdf`, 
 - App screenshots are real captures in `public/img/app` (cut by `scripts/cut-app-shots.mjs`), with a fictional test
   certificate only. Pages refer to them by state name (`03-sign-pdf`, `14-token-panel`, ...) through `AppShot` in
   `src/components/Media.tsx`, so new captures replace them by file name.
-- The four photographs in `public/img/photo` (`desk`, `hands`, `linen`, `pen`) are generated images in one art direction
-  (documentary still life, natural light, worn oak and linen), with no faces, text or logos. Each is used once.
-  `Photo` in `src/components/Media.tsx` serves them in AVIF and WebP at 640, 1080 and 1600 px with a blur placeholder.
-- The embroidery appears in two places only: the stitched band at the top of the footer (and the 404) and the linen
-  photograph in the privacy section of the home page. The red rhombus full stop is used once, on the home headline.
-- The README hero background is `scripts/assets/readme-linen.webp`, generated the same way.
+- Separate windows (the website approval windows, Settings) are cut by the same script at their own size
+  (`<state>-<lang>-<scheme>-{sm,lg}`), with their sizes in `src/data/app-windows.json`. Captures that show the wrong
+  screen are listed as `BROKEN` in `scripts/app-captures.mjs` and are not published.
+- Close-ups (the token card) are cut by `scripts/cut-app-crops.mjs` from the same captures, served by `AppCrop`.
+- The home page walkthrough (`src/content/walkthrough.ts`, `src/components/Walkthrough.tsx`) lists every task as
+  chapters of steps on those captures. A step whose capture is not published yet falls back or is left out, so new
+  captures appear after `node scripts/cut-app-shots.mjs <folder>` and a build.
+- There are no photographs on the site and in the README images: everything shown is the app.
+- The embroidery appears as the stitched band at the top of the footer (and the 404).
 - The Byteet logo in `public/brand` comes from the Byteet brand assets.

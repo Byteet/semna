@@ -1,8 +1,7 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
+import { Check, Clock3, Globe, Image as ImageIcon, RefreshCw, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { AppClip } from "@/components/AppClip";
 import type { Locale } from "@/content/types";
+import { WALKTHROUGH } from "@/content/walkthrough";
 import { release } from "@/config/release";
 import { SITE } from "@/config/site";
 import { getDict } from "@/i18n";
@@ -11,205 +10,187 @@ import { resolveRoute } from "@/lib/content";
 import { Compat } from "@/components/Compat";
 import { Download } from "@/components/Download";
 import { nb } from "@/components/Inline";
-import { AppShot, Photo } from "@/components/Media";
-import { SignFlow } from "@/components/SignFlow";
+import { AppCrop, shotPublished, shotSources, windowSources, type ShotSources } from "@/components/Media";
+import { Walkthrough, type WalkChapterView, type WalkStepView } from "@/components/Walkthrough";
 
-/**
- * When a real screen recording of the app is added as public/video/app-nav.webm, app-nav.mp4 and app-nav-poster.webp
- * (about 1600 x 1086, muted, a few seconds, looping), the hero shows it instead of the still screenshot.
- */
-const CLIP = ["app-nav.webm", "app-nav.mp4", "app-nav-poster.webp"].every((f) => existsSync(path.join(process.cwd(), "public", "video", f)));
+const LEDGER_ICONS = [Clock3, ShieldCheck, Globe, RefreshCw, ImageIcon];
+
+/** The walkthrough for one language: only steps whose capture is published, each chapter with its guide link. */
+function walkthrough(locale: Locale): WalkChapterView[] {
+  const t = getDict(locale);
+  const guides = href(locale, "guides");
+  const out: WalkChapterView[] = [];
+  for (const c of WALKTHROUGH) {
+    const shots: Record<string, ShotSources> = {};
+    const steps: WalkStepView[] = [];
+    for (const s of c.steps) {
+      const [title, text] = s.t[locale];
+      if (s.term) {
+        steps.push({ title, text, term: s.term });
+        continue;
+      }
+      const real = s.state && shotPublished(s.state, locale);
+      const state = real ? s.state : s.fallback && shotPublished(s.fallback, locale) ? s.fallback : undefined;
+      if (!state) continue;
+      const sheet = s.sheet ? windowSources(s.sheet, locale) : undefined;
+      if (s.sheet && !sheet) continue;
+      const box = real ? s.box : s.fallbackBox ?? s.box;
+      const pre = s.pre && shotPublished(s.pre, locale) ? s.pre : undefined;
+      for (const k of [state, pre]) if (k && !shots[k]) shots[k] = shotSources(k, locale);
+      steps.push({ title, text, state, pre, box, sheet: sheet ?? undefined, cursor: Boolean(s.cursor && (box || s.at)), at: real ? s.at : undefined, drop: pre ? s.drop : undefined });
+    }
+    if (!steps.length) continue;
+    const r = c.guide.startsWith("@") ? resolveRoute(locale, c.guide) : null;
+    const guide = c.guide.startsWith("#")
+      ? { href: `${guides}${c.guide}`, label: t.nav.guides }
+      : { href: r?.href ?? guides, label: r?.title ?? (c.guide === "@privacy" ? t.privacy.title : t.nav.guides) };
+    out.push({ id: c.id, icon: c.icon, label: c.t[locale], guide, shots, steps });
+  }
+  return out;
+}
 
 export function HomeView({ locale }: { locale: Locale }) {
   const t = getDict(locale);
   const h = t.home;
   const to = (ref: string) => resolveRoute(locale, ref)?.href ?? href(locale, "guides");
-  const guides = href(locale, "guides");
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
-        <div className="wrap hero-grid">
-          <div className="hero-copy" id="download">
-            <h1 id="hero-title">
-              {nb(h.hero.title)}
-              <span className="stop">.</span>
-            </h1>
-            <p className="hero-lede">{nb(h.hero.lede)}</p>
-            <Download locale={locale} requirements={false} />
-            <ul className="hero-facts">
-              {h.hero.facts.map((f) => <li key={f}>{f}</li>)}
-            </ul>
-          </div>
-          <figure className="hero-photo">
-            <Photo id="desk" alt={h.hero.photoAlt} sizes="(min-width: 1024px) 42vw, 100vw" eager />
-          </figure>
-          <figure className="hero-shot">
-            {CLIP ? (
-              <picture><AppClip base="/video/app-nav" poster="/video/app-nav-poster.webp" label={h.hero.shotAlt} width={1600} height={1086} /></picture>
-            ) : (
-              <AppShot state="03-sign-pdf" alt={h.hero.shotAlt} locale={locale} sizes="(min-width: 1400px) 1080px, (min-width: 1024px) 78vw, 100vw" />
-            )}
-            <figcaption>{h.hero.shotCaption}</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <section className="sec sec-paper" aria-labelledby="audience-title">
-        <div className="wrap">
-          <h2 id="audience-title" className="sec-title">{nb(h.audience.title)}</h2>
-          <div className="runin">
-            {h.audience.items.map((a) => (
-              <p key={a.who}>
-                <strong>{a.who}.</strong> {nb(a.text)}{" "}
-                <span className="runin-links">
-                  {a.links.map((l) => <Link key={l.ref} className="text-link" href={to(l.ref)}>{l.label}</Link>)}
-                </span>
-              </p>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="sec sec-canvas" aria-labelledby="flow-title">
-        <div className="wrap">
-          <h2 id="flow-title" className="sec-title">{h.flow.title}</h2>
-          <SignFlow
-            label={h.flow.title}
-            steps={h.flow.steps.map((s) => ({ title: s.title, text: s.text }))}
-            shots={h.flow.steps.map((s) => (
-              <AppShot key={s.state} state={s.state} alt={s.alt} locale={locale} sizes="(min-width: 1024px) 56vw, 100vw" />
-            ))}
-          />
-          <p className="sec-cta">
-            <Link className="btn btn-quiet" href={to("@guides/sign-pdf-mac")}>{h.flow.cta}</Link>
-            <Link className="text-link" href={to("@guides/install-mac")}>{t.hubs.guides.groups.start}</Link>
-          </p>
-        </div>
-      </section>
-
-      <section className="sec sec-paper" aria-labelledby="features-title">
-        <div className="wrap">
-          <h2 id="features-title" className="sec-title">{h.features.title}</h2>
-          <ul className="index">
-            {h.features.items.map((f) => (
-              <li key={f.id}>
-                <Link href={`${guides}#${f.id}`}>
-                  <span className="index-name">{f.name}</span>
-                  <span className="index-line">{f.title}</span>
-                </Link>
-              </li>
-            ))}
+        <div className="wrap hero-head" id="download">
+          <h1 id="hero-title">{nb(h.hero.title)}</h1>
+          <p className="hero-lede">{nb(h.hero.lede)}</p>
+          <Download locale={locale} requirements={false} />
+          <ul className="hero-facts">
+            {h.hero.facts.map((f) => <li key={f}><Check size={16} strokeWidth={2.2} aria-hidden="true" />{f}</li>)}
           </ul>
-          <div className="mac-note">
-            <h3>{h.features.macTitle}</h3>
-            <p>{nb(h.features.macText)}</p>
+        </div>
+        <div className="hero-stage" aria-labelledby="walk-title">
+          <div className="wrap">
+            <h2 id="walk-title" className="visually-hidden">{h.walk.title}</h2>
+            <Walkthrough
+              chapters={walkthrough(locale)}
+              labels={h.walk}
+              sizes="(min-width: 1260px) 1180px, calc(100vw - 2 * var(--gutter))"
+            />
+            <p className="hero-note">{h.hero.shotNote}</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="sec sec-canvas tokens-sec" aria-labelledby="tokens-title">
+        <div className="wrap tokens-grid">
+          <figure className="tokens-figure">
+            <AppCrop name="token" alt={h.tokens.alt} locale={locale} sizes="(min-width: 1024px) 460px, calc(100vw - 2 * var(--gutter))" />
+          </figure>
+          <div className="tokens-body">
+            <h2 id="tokens-title" className="sec-title">{nb(h.tokens.heading)}</h2>
+            <p className="sec-lede">{nb(h.tokens.lede)}</p>
+            <Compat locale={locale} />
+            <p className="tokens-note">{nb(h.tokens.eid)}</p>
             <p className="sec-cta">
-              <Link className="text-link" href={`${guides}#developers`}>{h.features.macCta}</Link>
-              <Link className="text-link" href={guides}>{h.features.cta}</Link>
+              <Link className="text-link" href={href(locale, "devices")}>{h.tokens.cta}</Link>
+              <Link className="text-link" href={href(locale, "drivers")}>{h.tokens.ctaDrivers}</Link>
             </p>
           </div>
         </div>
       </section>
 
-      <section className="sec sec-ink switch" aria-labelledby="switch-title">
-        <figure className="switch-photo">
-          <Photo id="hands" alt="" sizes="100vw" />
-        </figure>
-        <div className="wrap switch-body">
-          <h2 id="switch-title" className="sec-title">{nb(h.switch.title)}</h2>
-          <p className="sec-lede">{nb(h.switch.lede)}</p>
-          <table className="compare">
+      <section className="sec sec-paper compare-sec" aria-labelledby="switch-title">
+        <div className="wrap">
+          <div className="compare-head">
+            <h2 id="switch-title" className="sec-title">{nb(h.switch.title)}</h2>
+            <p className="sec-lede">{nb(h.switch.lede)}</p>
+          </div>
+          <table className="vs">
             <thead>
               <tr>
                 <td />
-                <th scope="col">{h.switch.cols[1]}</th>
-                <th scope="col" className="semna">{h.switch.cols[2]}</th>
+                <th scope="col" className="vs-old">{h.switch.cols[1]}</th>
+                <th scope="col" className="vs-new">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/brand/app-icon-256.webp" alt="" width={40} height={40} loading="lazy" />
+                  {h.switch.cols[2]}
+                </th>
               </tr>
             </thead>
             <tbody>
               {h.switch.rows.map((r) => (
                 <tr key={r[0]}>
                   <th scope="row">{r[0]}</th>
-                  <td>{r[1]}</td>
-                  <td className="semna">{r[2]}</td>
+                  <td className="vs-old">{r[1]}</td>
+                  <td className="vs-new"><Check size={16} strokeWidth={2.4} aria-hidden="true" />{r[2]}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="switch-note">{nb(h.switch.note)} {nb(t.independence)}</p>
+          <p className="compare-note">{nb(h.switch.note)} {nb(t.independence)}</p>
           <p className="sec-cta">
-            <Link className="btn btn-light" href={href(locale, "moldsign")}>{h.switch.cta}</Link>
+            <Link className="btn btn-primary" href={href(locale, "moldsign")}>{h.switch.cta}</Link>
           </p>
         </div>
       </section>
 
-      <section className="sec sec-canvas" aria-labelledby="tokens-title">
-        <div className="wrap tokens">
-          <div className="tokens-head">
-            <h2 id="tokens-title" className="sec-title">{h.tokens.title}</h2>
-            <p className="sec-lede">{nb(h.tokens.lede)}</p>
-          </div>
-          <Compat locale={locale} />
-          <p className="tokens-note">{nb(h.tokens.eid)}</p>
-          <p className="sec-cta">
-            <Link className="text-link" href={href(locale, "devices")}>{h.tokens.cta}</Link>
-            <Link className="text-link" href={href(locale, "drivers")}>{h.tokens.ctaDrivers}</Link>
-          </p>
-        </div>
-      </section>
-
-      <section className="sec sec-paper" aria-labelledby="privacy-title">
-        <div className="wrap privacy">
-          <figure className="privacy-photo">
-            <Photo id="linen" alt={h.privacy.photoAlt} sizes="(min-width: 1024px) 34vw, 100vw" />
-          </figure>
-          <div className="privacy-body">
+      <section className="sec sec-ink privacy-sec" aria-labelledby="privacy-title">
+        <div className="wrap">
+          <div className="privacy-head">
             <h2 id="privacy-title" className="sec-title">{nb(h.privacy.title)}</h2>
             <p className="sec-lede">{nb(h.privacy.text)}</p>
-            <dl className="ledger">
-              {h.privacy.rows.map((r) => (
-                <div key={r.what}>
-                  <dt>{r.what}</dt>
-                  <dd><span>{nb(r.where)}</span> {nb(r.why)}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="sec-cta">
-              <Link className="text-link" href={href(locale, "privacy")}>{h.privacy.cta}</Link>
-              <Link className="text-link" href={href(locale, "security")}>{h.privacy.ctaSecurity}</Link>
+          </div>
+          <ul className="ledger">
+            {h.privacy.rows.map((r, i) => {
+              const Icon = LEDGER_ICONS[i] ?? Globe;
+              return (
+                <li key={r.what}>
+                  <Icon size={20} strokeWidth={1.6} aria-hidden="true" />
+                  <h3>{r.what}</h3>
+                  <p className="ledger-where">{nb(r.where)}</p>
+                  <p className="ledger-why">{nb(r.why)}</p>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="privacy-sites">
+            <h3>{h.privacy.sitesTitle}</h3>
+            <p>{nb(h.privacy.sitesText)}</p>
+            <p className="privacy-links">
+              <span>{h.privacy.sitesLabel}</span>
+              {h.privacy.sitesLinks.map((l) => <Link key={l.ref} href={to(l.ref)}>{l.label}</Link>)}
             </p>
           </div>
+          <p className="sec-cta">
+            <Link className="btn btn-light" href={href(locale, "privacy")}>{h.privacy.cta}</Link>
+            <Link className="text-link on-ink" href={href(locale, "security")}>{h.privacy.ctaSecurity}</Link>
+          </p>
         </div>
       </section>
 
-      <section className="sec sec-canvas" aria-label={`${h.legal.title}. ${h.open.title}`}>
-        <div className="wrap spread">
+      <section className="sec sec-paper trust-sec" aria-label={`${h.open.title}. ${h.legal.title}`}>
+        <div className="wrap trust">
           <div>
-            <h2 className="spread-title">{nb(h.legal.title)}</h2>
-            <p>{nb(h.legal.text)}</p>
-            <p className="sec-cta"><Link className="text-link" href={href(locale, "signature")}>{h.legal.cta}</Link></p>
-          </div>
-          <div>
-            <h2 className="spread-title">{nb(h.open.title)}</h2>
+            <h2 className="trust-title">{nb(h.open.title)}</h2>
             <p>{nb(h.open.text)}</p>
-            <pre className="cmd"><code>shasum -a 256 Semna.dmg</code></pre>
+            <pre className="cmd"><code><span aria-hidden="true">% </span>shasum -a 256 Semna.dmg</code></pre>
             <p className="sec-cta">
               <Link className="text-link" href={href(locale, "opensource")}>{h.open.cta}</Link>
               <a className="text-link" href={SITE.repo} rel="noopener">{h.open.ctaRepo}</a>
             </p>
           </div>
+          <div>
+            <h2 className="trust-title">{nb(h.legal.title)}</h2>
+            <p>{nb(h.legal.text)}</p>
+            <p className="sec-cta"><Link className="text-link" href={href(locale, "signature")}>{h.legal.cta}</Link></p>
+          </div>
         </div>
       </section>
 
-      <section className="sec sec-paper closing" aria-labelledby="closing-title">
-        <div className="wrap closing-grid">
-          <figure className="closing-photo">
-            <Photo id="pen" alt={h.closing.photoAlt} sizes="(min-width: 1024px) 50vw, 100vw" />
-          </figure>
+      <section className="sec sec-canvas closing" aria-labelledby="closing-title">
+        <div className="wrap closing-inner">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="closing-icon" src="/brand/app-icon-256.webp" alt="" width={256} height={256} loading="lazy" />
           <div className="closing-body">
             <h2 id="closing-title" className="sec-title">{release ? h.closing.titleReady : h.closing.title}</h2>
             <p>{release ? h.closing.textReady : h.closing.text}</p>
-            <Download locale={locale} compact />
+            <Download locale={locale} />
             <p className="closing-links">
               <Link className="text-link" href={href(locale, "windows")}>Windows</Link>
               <Link className="text-link" href={href(locale, "linux")}>Linux</Link>

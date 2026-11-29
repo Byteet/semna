@@ -45,54 +45,20 @@ export const en: Dict = {
   home: {
     hero: {
       title: "Electronic signatures with your USB token, on a Mac",
-      lede: "Semna is a free macOS app. It signs PDFs and files with the token STISC issued you, verifies signatures, and answers websites like msign.gov.md in place of MoldSign Server. Everything runs on your Mac.",
+      lede: "Semna signs PDFs and any other file with the token STISC issued you, verifies signatures and answers websites like msign.gov.md in place of MoldSign Server. Free, open source, and everything runs on your Mac.",
       facts: ["macOS 15 or later", "Apple Silicon and Intel", "Free, open source MIT"],
-      photoAlt: "A black USB token plugged into a silver laptop on an old oak desk by a window with a linen curtain",
-      shotAlt: "The Semna window with a PDF contract ready to sign and the format, timestamp and stamp options",
-      shotCaption: "A contract ready to sign. The certificate in the picture is a test one.",
+      shotNote: "Real Semna screenshots, with a test certificate.",
     },
-    audience: {
-      title: "For people who sign every day",
-      items: [
-        {
-          who: "Accountants",
-          text: "e-Factura asks for the token's signature from the local program that is usually MoldSign Server. Semna can be that program, and you see the document before you enter the PIN. The guide also says what has been tested so far.",
-          links: [{ label: "e-Factura on a Mac", ref: "@guides/e-factura-mac" }],
-        },
-        {
-          who: "Lawyers and notaries",
-          text: "Contracts and powers of attorney signed PAdES, with a visible stamp placed where you want it, a timestamp and several signatures on the same PDF. Check what you receive offline and export a report.",
-          links: [{ label: "Signing a PDF", ref: "@guides/sign-pdf-mac" }, { label: "Verifying a signature", ref: "@guides/verify-signature" }],
-        },
-        {
-          who: "Procurement and tenders",
-          text: "When a platform asks for a separately signed file, Semna makes XAdES and CAdES signatures for any kind of file, as .xades, .p7s or .p7m, and can check them before you send them.",
-          links: [{ label: "The .xades file", ref: "@guides/xades-file" }, { label: "The .p7s file", ref: "@guides/p7s-file" }],
-        },
-        {
-          who: "MSign, MPass and your bank",
-          text: "Semna answers websites that look for MoldSign Server. It is tested on msign.gov.md, and for MPass and maib business the guides show the steps. You approve each request in a window that shows the website and the document.",
-          links: [{ label: "msign.gov.md", ref: "@guides/msign-mac" }, { label: "MPass", ref: "@guides/mpass-mac" }, { label: "maib business", ref: "@guides/maib-business-mac" }],
-        },
-        {
-          who: "Companies on new Macs",
-          text: "On an Apple Silicon Mac you no longer need Java and two apps. Your token and PIN stay the same, and MoldSign can stay installed until you are sure.",
-          links: [{ label: "Switching from MoldSign", ref: "@moldsign" }],
-        },
-      ],
-    },
-    flow: {
-      title: "What a signature looks like",
-      steps: [
-        { state: "14-token-panel", title: "Plug in your token", text: "Semna finds it on its own and shows the holder, the issuer and how many days the certificate has left. This is also where you change the PIN or unblock it with the PUK.", alt: "The token panel in Semna with the holder's name, the expiry date and the days left" },
-        { state: "04-sign-queued", title: "Drop your documents in the window", text: "Each PDF gets its own signature, with one PIN for all of them. On the right you choose the timestamp, validation data and stamp.", alt: "Three PDFs ready to sign in Semna, with the timestamp and stamp options" },
-        { state: "05-sign-progress", title: "The token signs", text: "For any other file, Semna makes XAdES or CAdES. The stages show what is happening: the token, the PIN, the signature, the timestamp, saving.", alt: "The XAdES signing stages shown in Semna while the token signs" },
-        { state: "07-verify-valid", title: "Check what you signed or received", text: "The file is unchanged, who signed and when, whether the certificate is on Moldova's trusted list. Export a PDF report.", alt: "The verification result in Semna: all signatures valid, the signers on a timeline" },
-      ],
-      cta: "The PDF signing guide",
+    walk: {
+      title: "Everything Semna does, step by step",
+      chapters: "What you want to do",
+      pause: "Pause the walkthrough",
+      play: "Play the walkthrough",
+      prev: "Previous step",
+      next: "Next step",
     },
     features: {
-      title: "What else it does",
+      title: "What Semna does",
       indexLabel: "Features",
       items: [
         { id: "sign-pdf", name: "PDF signing", title: "PAdES signed PDFs with a visible stamp", text: "Add a trusted timestamp and a neutral, configurable stamp you place with a click. The signing stages show what the token is doing, and the same document can carry several signatures." },
@@ -125,7 +91,9 @@ export const en: Dict = {
     },
     tokens: {
       title: "The tokens it works with",
-      lede: "Semna uses the driver from your token's maker, installed from its official source. Semna does not include drivers.",
+      heading: "The token you already have",
+      lede: "Semna finds your token on its own and shows the holder, the issuer and how many days the certificate has left. This is where you change the PIN or unblock it with the PUK. The driver comes from your token's maker, from its official source.",
+      alt: "The token panel in Semna: the test certificate card with the holder, the expiry date and the days left, then the PIN and PUK options",
       device: "Token",
       eid: "The electronic ID card (eID) is not supported. Semna is made for USB tokens issued by STISC and only works with RSA keys.",
       cta: "All tokens",
@@ -141,7 +109,11 @@ export const en: Dict = {
         { what: "Update check", where: "semna.md, once a day", why: "It asks only for the newest version number. You can turn it off." },
         { what: "Website icons", where: "Straight from each allowed website", why: "Downloaded from that website and kept on your Mac." },
       ],
-      photoAlt: "Hand-woven undyed linen with a band of red, black and gold cross-stitch, next to a few white sheets and a USB token",
+      sitesTitle: "Signing on websites, with your approval",
+      sitesText: "A website can ask for a signature only if you allowed it. You approve each request in a window that shows the website and the document, and the activity stays on your Mac.",
+      sitesAlt: "The allowed websites in Semna and their activity: accepted, sent, failed and cancelled requests, on example websites",
+      sitesLabel: "Guides",
+      sitesLinks: [{ label: "msign.gov.md", ref: "@guides/msign-mac" }, { label: "MPass", ref: "@guides/mpass-mac" }, { label: "maib business", ref: "@guides/maib-business-mac" }, { label: "e-Factura", ref: "@guides/e-factura-mac" }],
       cta: "Privacy policy",
       ctaSecurity: "How security works",
     },
@@ -161,7 +133,6 @@ export const en: Dict = {
       titleReady: "Download Semna",
       text: "Until then, you can build Semna from source. Windows and Linux are next.",
       textReady: "Free, for macOS 15 or later, on Macs with Apple Silicon and Intel. Windows and Linux are next.",
-      photoAlt: "A fountain pen with a steel nib on a sheet of cream paper next to a USB token, on an oak desk in afternoon light",
     },
     platforms: {
       title: "On the Mac now. Windows and Linux are next.",

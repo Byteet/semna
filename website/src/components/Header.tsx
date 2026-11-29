@@ -17,7 +17,7 @@ export function Header({ locale, alternates, current }: { locale: Locale; altern
     <header className="site-header" data-qa-allow="overlap">
       <div className="wrap bar">
         <Link className="brand" href={href(locale, "home")} aria-label={t.nav.home}>
-          <Mark className="brand-mark" animated />
+          <Mark className="brand-mark" />
           <span className="brand-name">Semna</span>
         </Link>
         <nav className="primary-nav" aria-label={t.nav.menu}>

@@ -45,54 +45,20 @@ export const ro = {
   home: {
     hero: {
       title: "Semnătură electronică cu tokenul USB, pe Mac",
-      lede: "Semna este o aplicație gratuită pentru macOS. Semnează PDF-uri și fișiere cu tokenul emis de STISC, verifică semnături și răspunde site-urilor precum msign.gov.md în locul MoldSign Server. Totul rulează pe Mac-ul tău.",
+      lede: "Semna semnează PDF-uri și orice fișier cu tokenul emis de STISC, verifică semnături și răspunde site-urilor precum msign.gov.md în locul MoldSign Server. Gratuită, cu cod deschis, și totul rulează pe Mac-ul tău.",
       facts: ["macOS 15 sau mai nou", "Apple Silicon și Intel", "Gratuită, cod deschis MIT"],
-      photoAlt: "Un token USB negru introdus într-un laptop argintiu, pe un birou vechi de stejar, lângă o fereastră cu perdea de in",
-      shotAlt: "Fereastra Semna cu un contract PDF pregătit pentru semnare și opțiunile de format, marcă temporală și ștampilă",
-      shotCaption: "Un contract pregătit pentru semnare. Certificatul din imagine este unul de test.",
+      shotNote: "Capturi reale din Semna, cu un certificat de test.",
     },
-    audience: {
-      title: "Pentru oamenii care semnează în fiecare zi",
-      items: [
-        {
-          who: "Contabili",
-          text: "e-Factura cere semnătura tokenului de la programul local care de obicei este MoldSign Server. Semna poate fi acel program, iar tu vezi documentul înainte să introduci PIN-ul. Ghidul spune și ce s-a testat până acum.",
-          links: [{ label: "e-Factura pe Mac", ref: "@guides/e-factura-mac" }],
-        },
-        {
-          who: "Juriști și notari",
-          text: "Contracte și procuri semnate PAdES, cu ștampilă vizibilă așezată unde vrei, marcă temporală și mai multe semnături pe același PDF. Verifici offline ce ai primit și exporți un raport.",
-          links: [{ label: "Semnarea PDF", ref: "@guides/sign-pdf-mac" }, { label: "Verificarea semnăturii", ref: "@guides/verify-signature" }],
-        },
-        {
-          who: "Achiziții și licitații",
-          text: "Când platforma cere un fișier semnat separat, Semna face semnături XAdES și CAdES pentru orice tip de fișier, în .xades, .p7s sau .p7m, și le poate verifica înainte să le trimiți.",
-          links: [{ label: "Fișierul .xades", ref: "@guides/xades-file" }, { label: "Fișierul .p7s", ref: "@guides/p7s-file" }],
-        },
-        {
-          who: "MSign, MPass și banca",
-          text: "Semna răspunde site-urilor care caută MoldSign Server. Pe msign.gov.md este testată, iar pentru MPass și maib business ghidurile arată pașii. Aprobi fiecare cerere într-o fereastră care arată site-ul și documentul.",
-          links: [{ label: "msign.gov.md", ref: "@guides/msign-mac" }, { label: "MPass", ref: "@guides/mpass-mac" }, { label: "maib business", ref: "@guides/maib-business-mac" }],
-        },
-        {
-          who: "Firme care trec pe Mac-uri noi",
-          text: "Pe un Mac cu Apple Silicon nu mai ai nevoie de Java și de două aplicații. Tokenul și PIN-ul rămân aceleași, iar MoldSign poate rămâne instalat până ești sigur.",
-          links: [{ label: "Trecerea de la MoldSign", ref: "@moldsign" }],
-        },
-      ],
-    },
-    flow: {
-      title: "Cum arată o semnătură",
-      steps: [
-        { state: "14-token-panel", title: "Conectezi tokenul", text: "Semna îl găsește singură și îți arată titularul, emitentul și câte zile mai are certificatul. De aici schimbi PIN-ul sau îl deblochezi cu PUK.", alt: "Panoul tokenului în Semna, cu numele titularului, data expirării și zilele rămase" },
-        { state: "04-sign-queued", title: "Tragi documentele în fereastră", text: "Fiecare PDF primește propria semnătură, cu un singur PIN pentru toate. În dreapta alegi marca temporală, datele de validare și ștampila.", alt: "Trei PDF-uri pregătite pentru semnare în Semna, cu opțiunile de marcă temporală și ștampilă" },
-        { state: "05-sign-progress", title: "Tokenul semnează", text: "Pentru orice alt fișier, Semna face XAdES sau CAdES. Etapele arată ce se întâmplă: tokenul, PIN-ul, semnătura, marca temporală, salvarea.", alt: "Etapele semnării XAdES afișate în Semna în timp ce tokenul semnează" },
-        { state: "07-verify-valid", title: "Verifici ce ai semnat sau primit", text: "Fișierul este neschimbat, cine a semnat și când, dacă certificatul este pe lista de încredere din Moldova. Exporți un raport PDF.", alt: "Rezultatul verificării în Semna: toate semnăturile sunt valabile, cu semnatarii pe o axă a timpului" },
-      ],
-      cta: "Ghidul de semnare PDF",
+    walk: {
+      title: "Tot ce face Semna, pas cu pas",
+      chapters: "Ce vrei să faci",
+      pause: "Oprește derularea",
+      play: "Pornește derularea",
+      prev: "Pasul anterior",
+      next: "Pasul următor",
     },
     features: {
-      title: "Ce mai face",
+      title: "Ce face Semna",
       indexLabel: "Funcții",
       items: [
         { id: "sign-pdf", name: "Semnare PDF", title: "PDF semnat PAdES, cu ștampilă vizibilă", text: "Adaugi o marcă temporală de încredere și o ștampilă neutră, configurabilă, pe care o așezi cu un clic. Etapele semnării îți arată ce face tokenul, iar pe același document pot sta mai multe semnături." },
@@ -125,7 +91,9 @@ export const ro = {
     },
     tokens: {
       title: "Tokenurile cu care lucrează",
-      lede: "Semna folosește driverul producătorului tokenului, instalat din sursa lui oficială. Semna nu include drivere.",
+      heading: "Tokenul pe care îl ai deja",
+      lede: "Semna găsește singură tokenul și arată titularul, emitentul și câte zile mai are certificatul. De aici schimbi PIN-ul sau îl deblochezi cu PUK. Driverul vine de la producătorul tokenului, din sursa lui oficială.",
+      alt: "Panoul tokenului în Semna: cardul certificatului de test cu titularul, data expirării și zilele rămase, apoi opțiunile PIN și PUK",
       device: "Token",
       eid: "Buletinul electronic (eID) nu este acceptat. Semna este făcută pentru tokenurile USB emise de STISC și acceptă doar chei RSA.",
       cta: "Toate tokenurile",
@@ -141,7 +109,11 @@ export const ro = {
         { what: "Verificarea actualizărilor", where: "semna.md, o dată pe zi", why: "Întreabă doar care este cel mai nou număr de versiune. O poți opri." },
         { what: "Pictogramele site-urilor", where: "Direct de pe fiecare site permis", why: "Descărcate de pe site-ul respectiv și păstrate pe Mac." },
       ],
-      photoAlt: "Pânză de in țesută de mână, cu o bandă de cusături în cruce roșii, negre și aurii, lângă câteva foi albe și un token USB",
+      sitesTitle: "Semnare pe site-uri, cu aprobarea ta",
+      sitesText: "Un site poate cere o semnătură doar dacă l-ai permis. Aprobi fiecare cerere într-o fereastră care arată site-ul și documentul, iar activitatea rămâne pe Mac.",
+      sitesAlt: "Site-urile permise în Semna și activitatea lor: cereri acceptate, trimise, eșuate și anulate, pe site-uri de exemplu",
+      sitesLabel: "Ghiduri",
+      sitesLinks: [{ label: "msign.gov.md", ref: "@guides/msign-mac" }, { label: "MPass", ref: "@guides/mpass-mac" }, { label: "maib business", ref: "@guides/maib-business-mac" }, { label: "e-Factura", ref: "@guides/e-factura-mac" }],
       cta: "Politica de confidențialitate",
       ctaSecurity: "Cum funcționează securitatea",
     },
@@ -161,7 +133,6 @@ export const ro = {
       titleReady: "Descarcă Semna",
       text: "Până atunci, poți compila Semna din sursă. Windows și Linux urmează.",
       textReady: "Gratuită, pentru macOS 15 sau mai nou, pe Mac-uri cu Apple Silicon și Intel. Windows și Linux urmează.",
-      photoAlt: "Un stilou cu peniță de oțel pe o foaie de hârtie crem, lângă un token USB, pe un birou de stejar în lumina după-amiezii",
     },
     platforms: {
       title: "Pentru Mac acum. Windows și Linux urmează.",
