@@ -27,6 +27,10 @@ public enum PKCS11 {
     static let flagUserPinLocked: UInt = 0x0004_0000, flagSOPinCountLow: UInt = 0x0010_0000
     static let flagSOPinFinalTry: UInt = 0x0020_0000, flagSOPinLocked: UInt = 0x0040_0000
     static let rvAlreadyInit: UInt = 0x191, rvUserAlreadyLoggedIn: UInt = 0x100
+    static let rvGeneralError: UInt = 0x05, rvBufferTooSmall: UInt = 0x150
+    /// Largest count or length believed from a driver. Int(_:) traps on a CK_ULONG above Int.max, and a buggy
+    /// driver's huge answer would otherwise become a huge allocation.
+    static let maxCount: CK_ULONG = 1 << 24
 }
 
 /// Fixed-width, space padded PKCS#11 text.
@@ -82,14 +86,21 @@ final class P11Module {
     }
 
     func slots() throws -> [UInt] {
-        var n: CK_ULONG = 0
-        var rv = fn.pointee.C_GetSlotList(0, nil, &n)
-        guard rv == 0 else { throw SemnaError.pkcs11("C_GetSlotList", rv) }
-        guard n > 0 else { return [] }
-        var list = [CK_SLOT_ID](repeating: 0, count: Int(n))
-        rv = fn.pointee.C_GetSlotList(0, &list, &n)
-        guard rv == 0 else { throw SemnaError.pkcs11("C_GetSlotList", rv) }
-        return Array(list.prefix(Int(n)))
+        // A reader plugged in between the two calls makes the second answer CKR_BUFFER_TOO_SMALL with the new count.
+        // That is asked again rather than reported as a failed driver.
+        for _ in 0..<4 {
+            var n: CK_ULONG = 0
+            var rv = fn.pointee.C_GetSlotList(0, nil, &n)
+            guard rv == 0 else { throw SemnaError.pkcs11("C_GetSlotList", rv) }
+            guard n > 0 else { return [] }
+            guard n <= PKCS11.maxCount else { throw SemnaError.pkcs11("C_GetSlotList", PKCS11.rvGeneralError) }
+            var list = [CK_SLOT_ID](repeating: 0, count: Int(n))
+            rv = fn.pointee.C_GetSlotList(0, &list, &n)
+            if rv == PKCS11.rvBufferTooSmall { continue }
+            guard rv == 0 else { throw SemnaError.pkcs11("C_GetSlotList", rv) }
+            return Array(list.prefix(Int(min(n, CK_ULONG(list.count)))))
+        }
+        throw SemnaError.pkcs11("C_GetSlotList", PKCS11.rvBufferTooSmall)
     }
 
     func slotInfo(_ s: UInt) throws -> (description: String, present: Bool) {
@@ -108,10 +119,10 @@ final class P11Module {
 
     func mechanisms(_ s: UInt) -> Set<UInt> {
         var n: CK_ULONG = 0
-        guard fn.pointee.C_GetMechanismList(s, nil, &n) == 0, n > 0 else { return [] }
+        guard fn.pointee.C_GetMechanismList(s, nil, &n) == 0, n > 0, n <= PKCS11.maxCount else { return [] }
         var list = [CK_MECHANISM_TYPE](repeating: 0, count: Int(n))
         guard fn.pointee.C_GetMechanismList(s, &list, &n) == 0 else { return [] }
-        return Set(list.prefix(Int(n)))
+        return Set(list.prefix(Int(min(n, CK_ULONG(list.count)))))
     }
 
     func open(_ s: UInt, readWrite: Bool = false) throws -> P11Session {
@@ -167,7 +178,7 @@ final class P11Session {
                     rv = fn.C_FindObjects(handle, &buf, 16, &count)
                     guard rv == 0 else { throw SemnaError.pkcs11("C_FindObjects", rv) }
                     if count == 0 { break }
-                    out.append(contentsOf: buf.prefix(Int(count)))
+                    out.append(contentsOf: buf.prefix(Int(min(count, CK_ULONG(buf.count)))))
                     if out.count > 256 { break }
                 }
                 return out
@@ -178,13 +189,14 @@ final class P11Session {
     func attribute(_ object: CK_OBJECT_HANDLE, _ type: UInt) -> Data? {
         var attr = CK_ATTRIBUTE(type: type, pValue: nil, ulValueLen: 0)
         guard fn.C_GetAttributeValue(handle, object, &attr, 1) == 0,
-              attr.ulValueLen != CK_ULONG.max, attr.ulValueLen > 0 else { return nil }
+              attr.ulValueLen != CK_ULONG.max, attr.ulValueLen > 0, attr.ulValueLen <= PKCS11.maxCount else { return nil }
         var value = Data(count: Int(attr.ulValueLen))
         let rv = value.withUnsafeMutableBytes { raw -> CK_RV in
             attr.pValue = raw.baseAddress
             return fn.C_GetAttributeValue(handle, object, &attr, 1)
         }
-        return rv == 0 ? value.prefix(Int(attr.ulValueLen)) : nil
+        // The second answer may be shorter, never longer than the buffer it filled.
+        return rv == 0 && attr.ulValueLen != CK_ULONG.max ? value.prefix(Int(min(attr.ulValueLen, CK_ULONG(value.count)))) : nil
     }
 
     /// Signs a message on the token. Handles keys with CKA_ALWAYS_AUTHENTICATE.
@@ -215,10 +227,11 @@ final class P11Session {
         var size: CK_ULONG = 0
         rv = fn.C_Sign(handle, &bytes, CK_ULONG(bytes.count), nil, &size)
         guard rv == 0 else { throw SemnaError.pkcs11("C_Sign", rv) }
+        guard size > 0, size <= PKCS11.maxCount else { throw SemnaError.pkcs11("C_Sign", PKCS11.rvGeneralError) }
         var output = [UInt8](repeating: 0, count: Int(size))
         rv = fn.C_Sign(handle, &bytes, CK_ULONG(bytes.count), &output, &size)
         guard rv == 0 else { throw SemnaError.pkcs11("C_Sign", rv) }
-        return Data(output.prefix(Int(size)))
+        return Data(output.prefix(Int(min(size, CK_ULONG(output.count)))))
     }
 
     func decryptRSA(key: CK_OBJECT_HANDLE, ciphertext: Data, pin: Data) throws -> Data {
@@ -233,7 +246,7 @@ final class P11Session {
         var output = [UInt8](repeating: 0, count: Int(size))
         rv = fn.C_Decrypt(handle, &input, CK_ULONG(input.count), &output, &size)
         guard rv == 0 else { throw SemnaError.pkcs11("C_Decrypt", rv) }
-        return Data(output.prefix(Int(size)))
+        return Data(output.prefix(Int(min(size, CK_ULONG(output.count)))))
     }
 
     func setPIN(old: Data, new: Data) throws {

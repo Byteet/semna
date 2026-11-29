@@ -138,7 +138,9 @@ public final class TokenManager: @unchecked Sendable {
             switch c { case 0x0100000C: "arm64"; case 0x01000007: "x86_64"; case 7: "i386"; default: "other" }
         }
         if be(0) == 0xCAFEBABE {
-            let n = Int(be(4))
+            // Only the slices described in the 4 KB read can be named. A junk count (up to 4 billion) in a file that
+            // merely starts like a fat binary used to spin through every value while the token queue was blocked.
+            let n = min(Int(be(4)), (b.count - 8) / 20)
             return (0..<n).compactMap { i in
                 let o = 8 + i * 20
                 return o + 4 <= b.count ? name(be(o)) : nil

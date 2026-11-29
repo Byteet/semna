@@ -18,6 +18,9 @@
 #define PIN_LOCKED 0xA4UL
 #define NOT_LOGGED_IN 0x101UL
 #define ALREADY_LOGGED_IN 0x100UL
+#define BUFFER_TOO_SMALL 0x150UL
+#define DATA_LEN_RANGE 0x21UL
+#define DEVICE_REMOVED 0x32UL
 #define CERT_HANDLE 1UL
 #define KEY_HANDLE 2UL
 #define EXTRA_CERT_HANDLE 3UL
@@ -63,9 +66,16 @@ static CK_RV init(void *a) {
     return OK;
 }
 static CK_RV fin(void *a) { (void)a; loggedIn = 0; return OK; }
+static int slotRaceFlip;
 static CK_RV slots(CK_BBOOL tp, CK_SLOT_ID *l, CK_ULONG *n) {
     (void)tp;
-    if (l && *n >= 1) l[0] = 7;
+    // MOCK_TOKEN_SLOT_RACE: every other filling call acts as if a reader appeared since the count was asked.
+    if (l && getenv("MOCK_TOKEN_SLOT_RACE")) {
+        slotRaceFlip = !slotRaceFlip;
+        if (slotRaceFlip) { *n = 1; return BUFFER_TOO_SMALL; }
+    }
+    if (l && *n < 1) { *n = 1; return BUFFER_TOO_SMALL; }
+    if (l) l[0] = 7;
     *n = 1;
     return OK;
 }
@@ -147,6 +157,8 @@ static CK_RV getAttr(CK_SESSION_HANDLE h, CK_OBJECT_HANDLE o, CK_ATTRIBUTE *a, C
             default: break;
         }
         if (!v) { a[i].ulValueLen = (CK_ULONG)-1; rv = ATTR_INVALID; continue; }
+        // As the standard requires: never write past the caller's buffer, say how much is needed instead.
+        if (a[i].pValue && a[i].ulValueLen < l) { a[i].ulValueLen = (CK_ULONG)-1; rv = BUFFER_TOO_SMALL; continue; }
         if (a[i].pValue) memcpy(a[i].pValue, v, l);
         a[i].ulValueLen = l;
     }
@@ -191,11 +203,16 @@ static CK_RV mechanisms(CK_SLOT_ID s, CK_MECHANISM_TYPE *l, CK_ULONG *n) {
 }
 static CK_RV sign(CK_SESSION_HANDLE h, CK_BYTE *d, CK_ULONG dl, CK_BYTE *s, CK_ULONG *sl) {
     (void)h;
+    if (!key) return 0x5UL;
     size_t size = SecKeyGetBlockSize(key);
     if (!s) { *sl = size; return OK; }
     if (!opActive) return OP_NOT_INIT;
     signDelay();
-    if (unplugged()) { opActive = 0; return 0x32UL; } // CKR_DEVICE_REMOVED
+    if (unplugged()) { opActive = 0; return DEVICE_REMOVED; }
+    // MOCK_TOKEN_REMOVE_ON_SIGN: the token is pulled out after the PIN check, while the signature is being made.
+    if (getenv("MOCK_TOKEN_REMOVE_ON_SIGN")) { opActive = 0; return DEVICE_REMOVED; }
+    if (*sl < size) { *sl = size; return BUFFER_TOO_SMALL; }
+    if (signMech != 0x0DUL && dl + 11 > size) { opActive = 0; return DATA_LEN_RANGE; }
     if (alwaysAuth() && !ctxAuthed) return 0x114UL; // CKR_USER_NOT_LOGGED_IN style failure
     if (signMech == 0x0DUL) {
         SecKeyAlgorithm alg = pssHash == 0x250UL ? kSecKeyAlgorithmRSASignatureDigestPSSSHA256
@@ -236,6 +253,7 @@ static CK_RV dec(CK_SESSION_HANDLE h, CK_BYTE *d, CK_ULONG dl, CK_BYTE *o, CK_UL
     if (!out) { opActive = 0; return 0x40UL; }
     CK_ULONG n = (CK_ULONG)CFDataGetLength(out);
     if (!o) { *ol = n; CFRelease(out); return OK; }
+    if (*ol < n) { *ol = n; CFRelease(out); return BUFFER_TOO_SMALL; }
     memcpy(o, CFDataGetBytePtr(out), n); *ol = n; CFRelease(out); opActive = 0;
     return OK;
 }
