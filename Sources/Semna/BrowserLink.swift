@@ -70,6 +70,10 @@ final class BrowserLinkController {
     var modelReference: AppModel? { model }
     private var server: BrowserLinkServer?
     private var bridge: BrowserBridge?
+    #if DEBUG
+    /// The running bridge, for the QA driver's website requests.
+    var debugBridge: BrowserBridge? { bridge }
+    #endif
     private var material: LocalIdentity.Material?
 
     var isListening: Bool { status == .on }
@@ -500,9 +504,16 @@ final class BrowserApprovalPresenter {
 
     /// A window that appears over whatever you are doing, including your browser, without taking you out of it.
     static func showPanel<V: View>(_ view: V, size: NSSize, fitsContent: Bool = false, onClose: @escaping () -> Void) -> NSPanel {
-        let host = NSHostingController(rootView: view)
         // Follows the content as it changes, so a warning or an error never pushes the buttons out of the window.
-        if fitsContent { host.sizingOptions = [.preferredContentSize] }
+        // The window is resized after each layout pass that changed the content's size, never during one: letting
+        // the hosting controller drive the window size (sizingOptions .preferredContentSize) could make AppKit and
+        // SwiftUI resize each other within one pass until AppKit gave up and ended the app ("more Update
+        // Constraints in Window passes than there are views in the window"), on the first website request.
+        let fitter = PanelFitter()
+        let host = NSHostingController(rootView: AnyView(fitsContent
+            ? AnyView(view.onGeometryChange(for: CGSize.self, of: { $0.size }) { size in fitter.fit(size) })
+            : AnyView(view)))
+        if fitsContent { host.sizingOptions = [] }
         var style: NSWindow.StyleMask = [.titled, .closable, .nonactivatingPanel]
         if !fitsContent { style.insert(.resizable) }
         // Non-activating: it takes the keyboard for the PIN without pulling the user out of their browser, and
@@ -512,6 +523,7 @@ final class BrowserApprovalPresenter {
         let area = (NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main)?.visibleFrame.size ?? size
         let wanted = fitsContent ? host.view.fittingSize : size
         panel.setContentSize(NSSize(width: min(wanted.width, area.width - 40), height: min(wanted.height, area.height - 40)))
+        if fitsContent { fitter.panel = panel }
         panel.title = "Semna"
         panel.level = .floating
         panel.isFloatingPanel = true
@@ -534,6 +546,29 @@ final class BrowserApprovalPresenter {
         return panel
     }
     private static var closerKey = 0
+}
+
+/// Keeps a content-fitted panel the size of its content, from outside SwiftUI's layout pass.
+@MainActor
+private final class PanelFitter {
+    weak var panel: NSPanel?
+    nonisolated init() {}
+
+    nonisolated func fit(_ size: CGSize) {
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let panel = self?.panel, size.width > 0, size.height > 0 else { return }
+                let area = (panel.screen ?? NSScreen.main)?.visibleFrame.size ?? size
+                let target = NSSize(width: min(ceil(size.width), area.width - 40), height: min(ceil(size.height), area.height - 40))
+                let current = panel.contentRect(forFrameRect: panel.frame).size
+                guard abs(current.width - target.width) > 0.5 || abs(current.height - target.height) > 0.5 else { return }
+                // Grows and shrinks downwards from the title bar, so the window does not jump under the pointer.
+                var frame = panel.frameRect(forContentRect: NSRect(origin: .zero, size: target))
+                frame.origin = NSPoint(x: panel.frame.minX, y: panel.frame.maxY - frame.height)
+                panel.setFrame(frame, display: true)
+            }
+        }
+    }
 }
 
 private final class PanelCloser: NSObject, NSWindowDelegate {
@@ -739,15 +774,19 @@ struct BrowserApprovalView: View {
                     RememberPINToggle(isOn: $remember).disabled(working)
                 }
             }
+            // Its own line: beside Cancel and Sign the three titles do not fit the window and were cut off.
+            if timestampProblem {
+                HStack {
+                    Spacer()
+                    Button(tr("sign.noTimestamp")) { sign(skipTimestamp: true) }.disabled(!canSubmit)
+                }
+            }
             HStack {
                 if working { SigningStepLabel(step: step) }
                 Spacer()
                 Button(tr("common.cancel"), role: .cancel) { onFinish(.failure(SemnaError.refused("The request was cancelled."))) }
                     .keyboardShortcut(.cancelAction)
                     .disabled(working)
-                if timestampProblem {
-                    Button(tr("sign.noTimestamp")) { sign(skipTimestamp: true) }.disabled(!canSubmit)
-                }
                 Button(tr("approve.sign")) { sign() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)

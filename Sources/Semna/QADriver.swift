@@ -120,6 +120,26 @@ enum QADriver {
             let p = w.convertPoint(toScreen: CGPoint(x: Double(a[0]) ?? 0, y: w.frame.height - (Double(a[1]) ?? 0)))
             let urls = a.dropFirst(2).joined(separator: " ").split(separator: ":").map { URL(fileURLWithPath: String($0)) }
             return try drop(urls, on: CGRect(origin: p, size: .zero))
+        case "site":
+            // site <METHOD> <path> <origin> [body file]: a website's request, handed to the running bridge exactly as the
+            // local server hands it over (Host as a browser sends it to the plain port).
+            guard let bridge = BrowserLinkController.shared.debugBridge else { throw Failure(description: "link is off") }
+            var headers = ["host": "127.0.0.1:\(BrowserLinkController.plainPort)", "origin": a[2], "accept": "application/json"]
+            var body = Data()
+            if a.count > 3, a[3] != "&" { body = try Data(contentsOf: URL(fileURLWithPath: a[3])); headers["content-type"] = "application/json" }
+            let path = a[1]
+            let started = Date()
+            let request = LinkRequest(method: a[0], path: path, headers: headers, body: body)
+            let describe: (LinkResponse) -> String = { r in
+                let text = String(data: r.body.prefix(300), encoding: .utf8) ?? "\(r.body.count) bytes"
+                return "\(r.status) in \(Int(Date().timeIntervalSince(started) * 1000)) ms location=\(r.headers["Location"] ?? "-") error=\(r.headers["error"] ?? "-") body=\(text)"
+            }
+            // A request that waits for the approval window runs on its own, so the driver can act on that window.
+            if a.last == "&" {
+                Task { @MainActor in fputs("qa: site \(a[0]) \(path) -> \(describe(await bridge.handle(request)))\n", stderr) }
+                return "started \(a[0]) \(path)"
+            }
+            return describe(await bridge.handle(request))
         case "droptargets":
             var out: [String] = []
             func visit(_ v: NSView, _ d: Int) {
@@ -155,6 +175,14 @@ enum QADriver {
             f.size = size
             w.setFrame(f, display: true, animate: a.contains("animate"))
             return "window \(Int(w.frame.width))x\(Int(w.frame.height))"
+        case "screens":
+            return NSScreen.screens.map { "frame \($0.frame) visible \($0.visibleFrame)" }.joined(separator: "\n") + "\nmouse \(NSEvent.mouseLocation) main \(NSScreen.main?.frame ?? .zero)"
+        case "panels":
+            return NSApp.windows.filter { $0 is NSPanel && $0.isVisible }.map { "\(type(of: $0)) '\($0.title)' \(Int($0.frame.width))x\(Int($0.frame.height))" }.joined(separator: "\n")
+        case "closepanel":
+            // Closes the frontmost website panel with its close button, as a person would.
+            NSApp.windows.last { $0 is NSPanel && $0.isVisible && $0.styleMask.contains(.titled) }?.performClose(nil)
+            return ""
         case "close":
             mainWindow?.performClose(nil)
             return ""
