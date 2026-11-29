@@ -196,4 +196,75 @@ final class HostileInputTests: XCTestCase {
     }
 }
 
+/// A reader that goes away. FileHandle.write raised an Objective-C exception on EPIPE, which aborted semna-cli.
+final class ClosedOutputTests: XCTestCase {
+    override func setUp() {
+        // The test itself writes into a pipe whose reader may be gone, and must not be killed for it.
+        signal(SIGPIPE, SIG_IGN)
+    }
+
+    /// Waits up to `timeout` for the process, killing it if it hangs.
+    private func finish(_ p: Process, timeout: TimeInterval = 30) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while p.isRunning, Date() < deadline { usleep(20_000) }
+        if p.isRunning { p.terminate(); p.waitUntilExit(); return false }
+        return true
+    }
+
+    /// The MCP client closes its end while the server is in the middle of answering a flood of requests.
+    func testMCPServerEndsQuietlyWhenTheClientClosesItsInput() throws {
+        let dir = CLIFixture.folder()
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: CLIFixture.binary)
+        p.arguments = ["mcp", "--root", "w=\(dir.path)"] + CLIFixture.tokenArgs
+        p.environment = ["MOCK_TOKEN_DIR": CLIFixture.pki.dir.path, "PATH": "/usr/bin:/bin"]
+        let input = Pipe(), output = Pipe()
+        p.standardInput = input
+        p.standardOutput = output
+        p.standardError = FileHandle.nullDevice
+        try p.run()
+
+        // Many large replies (tools/list), written from another thread so neither side can stall the other.
+        var requests = #"{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{}}}"# + "\n"
+        for i in 1...3000 { requests += #"{"jsonrpc":"2.0","id":\#(i),"method":"tools/list"}"# + "\n" }
+        let bytes = Array(requests.utf8)
+        let inputFD = input.fileHandleForWriting.fileDescriptor
+        let writer = DispatchGroup()
+        writer.enter()
+        DispatchQueue.global().async {
+            var done = 0
+            while done < bytes.count {
+                let n = bytes.withUnsafeBytes { Darwin.write(inputFD, $0.baseAddress! + done, bytes.count - done) }
+                if n <= 0 { break }
+                done += n
+            }
+            try? input.fileHandleForWriting.close()
+            writer.leave()
+        }
+        // Read the first part of the answer, then hang up mid-response.
+        let first = output.fileHandleForReading.readData(ofLength: 4096)
+        XCTAssertFalse(first.isEmpty, "the server had started answering")
+        try output.fileHandleForReading.close()
+
+        XCTAssertTrue(finish(p), "the server must notice and stop")
+        XCTAssertEqual(p.terminationReason, .exit, "ended by itself, not by a signal or an uncaught exception")
+        XCTAssertEqual(p.terminationStatus, 0)
+        _ = writer.wait(timeout: .now() + 10)
+    }
+
+    /// Plain commands too: `semna capabilities | head -c1` must not abort.
+    func testCommandsSurviveAClosedStdout() throws {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: CLIFixture.binary)
+        p.arguments = ["capabilities", "--json"]
+        let output = Pipe()
+        p.standardOutput = output
+        p.standardError = FileHandle.nullDevice
+        try output.fileHandleForReading.close()
+        try p.run()
+        XCTAssertTrue(finish(p))
+        XCTAssertEqual(p.terminationReason, .exit)
+    }
+}
+
 private final class OutBox: @unchecked Sendable { var value: Data? }
