@@ -6,6 +6,7 @@ import { articles } from "@/lib/content";
 import { abs } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 import { PageHead } from "@/components/PageHead";
+import { Compat } from "@/components/Compat";
 
 /** Troubleshooting and devices hubs: every page as a title and the one line answer under it. */
 export function HubView({ collection, locale }: { collection: Exclude<Collection, "guides">; locale: Locale }) {
@@ -27,6 +28,12 @@ export function HubView({ collection, locale }: { collection: Exclude<Collection
       />
       <PageHead locale={locale} title={hub.title} lede={hub.lede} />
       <div className="wrap hub">
+        {collection === "devices" && (
+          <section aria-label={t.home.tokens.title}>
+            <Compat locale={locale} />
+            <p className="tokens-note">{t.home.tokens.eid}</p>
+          </section>
+        )}
         <ul className="hub-list">
           {list.map((a) => (
             <li key={a.id}>

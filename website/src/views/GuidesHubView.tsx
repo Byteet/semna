@@ -6,6 +6,8 @@ import { findArticle } from "@/lib/content";
 import { abs } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 import { PageHead } from "@/components/PageHead";
+import moldsign from "@/content/pages/moldsign";
+import signature from "@/content/pages/signature";
 
 /**
  * Guides hub. Sections carry the feature ids the README links to (#sign-pdf, #sign-files, #verify,
@@ -73,6 +75,12 @@ export function GuidesHubView({ locale }: { locale: Locale }) {
               ))}
               <li>
                 <Link href={href(locale, "drivers")}><strong>{t.drivers.title}</strong><span>{t.drivers.description}</span></Link>
+              </li>
+              <li>
+                <Link href={href(locale, "moldsign")}><strong>{moldsign[locale].title}</strong><span>{moldsign[locale].description}</span></Link>
+              </li>
+              <li>
+                <Link href={href(locale, "signature")}><strong>{signature[locale].title}</strong><span>{signature[locale].description}</span></Link>
               </li>
             </ul>
           </section>

@@ -156,9 +156,11 @@ Istoricul semnăturilor și jurnalul activității site-urilor rămân pe Mac ș
 
 ## Instalare
 
-1. Descărcați `Semna-<versiune>.dmg` de pe [GitHub Releases](https://github.com/Byteet/semna/releases/latest) sau de pe [semna.md](https://semna.md). Fiecare versiune publică suma SHA-256 a fișierului DMG.
+1. Descărcați `Semna-<versiune>.dmg` de pe [GitHub Releases](https://github.com/Byteet/semna/releases/latest) sau de pe [semna.md](https://semna.md). Fiecare versiune publică suma SHA-256 a fișierului DMG. [Cum verificați descărcarea](https://semna.md/cod-deschis).
 2. Deschideți-l și trageți Semna în Applications. Versiunile sunt semnate cu Developer ID și notarizate de Apple.
 3. Instalați driverul tokenului (mai jos), introduceți tokenul și deschideți Semna.
+
+Veniți de la MoldSign? Tokenul și PIN-ul rămân aceleași: [trecerea de la MoldSign](https://semna.md/trecere-de-la-moldsign).
 
 Necesită macOS 15 sau mai nou, pe un Mac cu Apple Silicon sau Intel (o singură aplicație universală).
 

@@ -6,9 +6,9 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 
 const SEG = {
-  ro: { guides: "ghiduri", troubleshooting: "probleme", devices: "dispozitive", drivers: "drivere", faq: "intrebari", security: "securitate", privacy: "confidentialitate", terms: "termeni", windows: "windows", linux: "linux" },
-  ru: { guides: "instrukcii", troubleshooting: "problemy", devices: "ustrojstva", drivers: "drajvery", faq: "voprosy", security: "bezopasnost", privacy: "konfidencialnost", terms: "usloviya", windows: "windows", linux: "linux" },
-  en: { guides: "guides", troubleshooting: "troubleshooting", devices: "devices", drivers: "drivers", faq: "faq", security: "security", privacy: "privacy", terms: "terms", windows: "windows", linux: "linux" },
+  ro: { guides: "ghiduri", troubleshooting: "probleme", devices: "dispozitive", drivers: "drivere", faq: "intrebari", security: "securitate", privacy: "confidentialitate", terms: "termeni", windows: "windows", linux: "linux", moldsign: "trecere-de-la-moldsign", signature: "semnatura-electronica-calificata", opensource: "cod-deschis" },
+  ru: { guides: "instrukcii", troubleshooting: "problemy", devices: "ustrojstva", drivers: "drajvery", faq: "voprosy", security: "bezopasnost", privacy: "konfidencialnost", terms: "usloviya", windows: "windows", linux: "linux", moldsign: "perehod-s-moldsign", signature: "kvalificirovannaya-podpis", opensource: "otkrytyj-kod" },
+  en: { guides: "guides", troubleshooting: "troubleshooting", devices: "devices", drivers: "drivers", faq: "faq", security: "security", privacy: "privacy", terms: "terms", windows: "windows", linux: "linux", moldsign: "switch-from-moldsign", signature: "qualified-electronic-signature", opensource: "open-source" },
 };
 const COLLECTIONS = ["guides", "troubleshooting", "devices"];
 

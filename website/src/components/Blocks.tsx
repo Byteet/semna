@@ -4,20 +4,12 @@ import { CopyButton } from "./CopyButton";
 import { DriverCard } from "./DriverCard";
 import { Info, TriangleAlert } from "lucide-react";
 import { Inline } from "./Inline";
+import { AppShot } from "./Media";
 
-/** A real app screenshot, light or dark with the reader's system, in the page's interface language where we have it. */
-function AppShot({ state, alt, caption, locale }: { state: string; alt: string; caption?: string; locale: Locale }) {
-  const lang = locale === "ro" ? "ro" : "en";
-  const set = (scheme: string, ext: string) => `/img/app/${state}-${lang}-${scheme}-960.${ext} 960w, /img/app/${state}-${lang}-${scheme}-1600.${ext} 1600w`;
-  const sizes = "(min-width: 1100px) 736px, calc(100vw - 40px)";
+function Shot({ state, alt, caption, locale }: { state: string; alt: string; caption?: string; locale: Locale }) {
   return (
     <figure className="shot">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" type="image/avif" srcSet={set("dark", "avif")} sizes={sizes} />
-        <source media="(prefers-color-scheme: dark)" type="image/webp" srcSet={set("dark", "webp")} sizes={sizes} />
-        <source type="image/avif" srcSet={set("light", "avif")} sizes={sizes} />
-        <img src={`/img/app/${state}-${lang}-light-960.webp`} srcSet={set("light", "webp")} sizes={sizes} alt={alt} width={2240} height={1520} loading="lazy" decoding="async" />
-      </picture>
+      <AppShot state={state} alt={alt} locale={locale} />
       {caption && <figcaption><Inline text={caption} locale={locale} /></figcaption>}
     </figure>
   );
@@ -59,7 +51,7 @@ export function Blocks({ blocks, locale }: { blocks: Block[]; locale: Locale }) 
           case "driver":
             return <DriverCard key={i} device={b.device} locale={locale} />;
           case "shot":
-            return <AppShot key={i} state={b.state} alt={b.alt} caption={b.caption} locale={locale} />;
+            return <Shot key={i} state={b.state} alt={b.alt} caption={b.caption} locale={locale} />;
           default:
             return null;
         }

@@ -14,7 +14,10 @@ export type PageKey =
   | "privacy"
   | "terms"
   | "windows"
-  | "linux";
+  | "linux"
+  | "moldsign"
+  | "signature"
+  | "opensource";
 
 /** Localized, monolingual URL segments. Romanian lives at the root. */
 const SEGMENTS: Record<Locale, Record<PageKey, string>> = {
@@ -30,6 +33,9 @@ const SEGMENTS: Record<Locale, Record<PageKey, string>> = {
     terms: "termeni",
     windows: "windows",
     linux: "linux",
+    moldsign: "trecere-de-la-moldsign",
+    signature: "semnatura-electronica-calificata",
+    opensource: "cod-deschis",
   },
   ru: {
     home: "",
@@ -43,6 +49,9 @@ const SEGMENTS: Record<Locale, Record<PageKey, string>> = {
     terms: "usloviya",
     windows: "windows",
     linux: "linux",
+    moldsign: "perehod-s-moldsign",
+    signature: "kvalificirovannaya-podpis",
+    opensource: "otkrytyj-kod",
   },
   en: {
     home: "",
@@ -56,6 +65,9 @@ const SEGMENTS: Record<Locale, Record<PageKey, string>> = {
     terms: "terms",
     windows: "windows",
     linux: "linux",
+    moldsign: "switch-from-moldsign",
+    signature: "qualified-electronic-signature",
+    opensource: "open-source",
   },
 };
 

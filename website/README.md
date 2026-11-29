@@ -36,7 +36,7 @@ Permissions-Policy, HSTS) and cache rules. Set the project's root directory to `
 | Site and company details | `src/config/site.ts` |
 | Interface copy, home page, privacy and terms | `src/i18n/ro.ts`, `ru.ts`, `en.ts` (same shape) |
 | Guides, troubleshooting, devices | `src/content/articles/<collection>/<id>.ts`, one file per page with all three languages |
-| Security page and FAQ | `src/content/pages/security.ts`, `src/content/faq.ts` |
+| Security, switching from MoldSign, qualified signature, open source pages, FAQ | `src/content/pages/*.ts`, `src/content/faq.ts` |
 | Driver facts | read at build time from `../docs/drivers.json` by `src/data/drivers.ts` |
 | URL segments per language | `src/i18n/routes.ts` and `scripts/gen-routes.mjs` (regenerates `src/app/(ro|ru|en)`) |
 | Brand mark, icon SVGs, stitched divider | `scripts/gen-brand.mjs` (same geometry as the app's `BrandMark.swift`), then `scripts/build-icons.mjs` for favicons and PNGs. Palette and rules: `../docs/brand.md` |
@@ -51,8 +51,13 @@ The guides hub carries the anchors the repository README links to: `#sign-pdf`, 
 
 ## Images
 
-- App screens are HTML and CSS illustrations (`src/components/app`), not screenshots, with sample data only.
-- The two photographs in `public/img` (charcoal linen with a red and gold embroidered band, undyed linen with an
-  embroidered band and a fountain pen) are generated images, with no people, text or logos. The README hero
-  background is `scripts/assets/readme-linen.webp`, generated the same way.
+- App screenshots are real captures in `public/img/app` (cut by `scripts/cut-app-shots.mjs`), with a fictional test
+  certificate only. Pages refer to them by state name (`03-sign-pdf`, `14-token-panel`, ...) through `AppShot` in
+  `src/components/Media.tsx`, so new captures replace them by file name.
+- The four photographs in `public/img/photo` (`desk`, `hands`, `linen`, `pen`) are generated images in one art direction
+  (documentary still life, natural light, worn oak and linen), with no faces, text or logos. Each is used once.
+  `Photo` in `src/components/Media.tsx` serves them in AVIF and WebP at 640, 1080 and 1600 px with a blur placeholder.
+- The embroidery appears in two places only: the stitched band at the top of the footer (and the 404) and the linen
+  photograph in the privacy section of the home page. The red rhombus full stop is used once, on the home headline.
+- The README hero background is `scripts/assets/readme-linen.webp`, generated the same way.
 - The Byteet logo in `public/brand` comes from the Byteet brand assets.

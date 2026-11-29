@@ -4,7 +4,7 @@ import { SITE } from "@/config/site";
 import { getDict } from "@/i18n";
 import { href } from "@/i18n/routes";
 import { LangSwitch, type Alternates } from "./LangSwitch";
-import { Mark, Watermark } from "./Mark";
+import { Mark } from "./Mark";
 
 export function Footer({ locale, alternates }: { locale: Locale; alternates: Alternates }) {
   const t = getDict(locale);
@@ -14,7 +14,8 @@ export function Footer({ locale, alternates }: { locale: Locale; alternates: Alt
       links: [
         { label: t.nav.devices, href: href(locale, "devices") },
         { label: t.nav.drivers, href: href(locale, "drivers") },
-        { label: t.nav.security, href: href(locale, "security") },
+        { label: t.nav.moldsign, href: href(locale, "moldsign") },
+        { label: t.nav.opensource, href: href(locale, "opensource") },
         { label: "Windows", href: href(locale, "windows") },
         { label: "Linux", href: href(locale, "linux") },
       ],
@@ -25,6 +26,7 @@ export function Footer({ locale, alternates }: { locale: Locale; alternates: Alt
         { label: t.nav.guides, href: href(locale, "guides") },
         { label: t.nav.troubleshooting, href: href(locale, "troubleshooting") },
         { label: t.nav.faq, href: href(locale, "faq") },
+        { label: t.nav.signature, href: href(locale, "signature") },
       ],
     },
     {
@@ -32,6 +34,7 @@ export function Footer({ locale, alternates }: { locale: Locale; alternates: Alt
       links: [
         { label: t.privacy.title, href: href(locale, "privacy") },
         { label: t.terms.title, href: href(locale, "terms") },
+        { label: t.nav.security, href: href(locale, "security") },
       ],
     },
     {
@@ -46,7 +49,6 @@ export function Footer({ locale, alternates }: { locale: Locale; alternates: Alt
   return (
     <footer className="site-footer">
       <span className="stitch-band" aria-hidden="true" />
-      <Watermark className="seal" />
       <div className="wrap">
         <div className="footer-top">
           <div className="footer-brand">
@@ -76,7 +78,7 @@ export function Footer({ locale, alternates }: { locale: Locale; alternates: Alt
           </div>
         </div>
         <div className="footer-bottom">
-          <div style={{ display: "grid", gap: 14 }}>
+          <div className="footer-legal">
             <LangSwitch locale={locale} alternates={alternates} label={t.nav.language} />
             <p>{t.independence}</p>
             <p>© 2026 {SITE.org.legalName} {t.footer.rights}</p>

@@ -156,9 +156,11 @@ XAdES-BES, XAdES-T и XAdES-C: отдельной подписью, внутри
 
 ## Установка
 
-1. Скачайте `Semna-<версия>.dmg` на [GitHub Releases](https://github.com/Byteet/semna/releases/latest) или на [semna.md](https://semna.md/ru). Для каждой версии указана сумма SHA-256 файла DMG.
+1. Скачайте `Semna-<версия>.dmg` на [GitHub Releases](https://github.com/Byteet/semna/releases/latest) или на [semna.md](https://semna.md/ru). Для каждой версии указана сумма SHA-256 файла DMG. [Как проверить загрузку](https://semna.md/ru/otkrytyj-kod).
 2. Откройте его и перетащите Semna в «Программы». Версии подписаны Developer ID и нотаризованы Apple.
 3. Установите драйвер своего токена (см. ниже), вставьте токен и откройте Semna.
+
+Переходите с MoldSign? Токен и PIN остаются прежними: [переход с MoldSign](https://semna.md/ru/perehod-s-moldsign).
 
 Нужна macOS 15 или новее, на Mac с Apple Silicon или Intel (одно универсальное приложение).
 

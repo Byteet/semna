@@ -11,7 +11,7 @@ import { abs } from "@/lib/seo";
 export const dynamic = "force-static";
 
 const COLLECTIONS: Collection[] = ["guides", "troubleshooting", "devices"];
-const PAGES: PageKey[] = ["drivers", "faq", "security", "privacy", "terms"];
+const PAGES: PageKey[] = ["moldsign", "signature", "opensource", "drivers", "faq", "security", "privacy", "terms"];
 
 function section(locale: Locale): string {
   const t = getDict(locale);
@@ -26,7 +26,7 @@ function section(locale: Locale): string {
   lines.push("", "### Semna", "");
   for (const p of PAGES) {
     const label =
-      p === "drivers" ? t.drivers.title : p === "faq" ? t.nav.faq : p === "security" ? t.nav.security : p === "privacy" ? t.privacy.title : t.terms.title;
+      p === "moldsign" || p === "signature" || p === "opensource" ? t.nav[p] : p === "drivers" ? t.drivers.title : p === "faq" ? t.nav.faq : p === "security" ? t.nav.security : p === "privacy" ? t.privacy.title : t.terms.title;
     lines.push(`- [${label}](${abs(href(locale, p))})`);
   }
   return lines.join("\n");

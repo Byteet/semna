@@ -6,7 +6,7 @@ import { abs } from "@/lib/seo";
 
 export const dynamic = "force-static";
 
-const PAGES: PageKey[] = ["home", "guides", "troubleshooting", "devices", "drivers", "faq", "security", "privacy", "terms", "windows", "linux"];
+const PAGES: PageKey[] = ["home", "guides", "troubleshooting", "devices", "drivers", "faq", "security", "privacy", "terms", "windows", "linux", "moldsign", "signature", "opensource"];
 const COLLECTIONS: Collection[] = ["guides", "troubleshooting", "devices"];
 const BUILD_DATE = "2026-11-28";
 

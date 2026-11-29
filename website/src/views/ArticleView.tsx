@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ArticleSet, Collection, Locale } from "@/content/types";
 import { SITE } from "@/config/site";
 import { getDict } from "@/i18n";
-import { href } from "@/i18n/routes";
+import { href, type PageKey } from "@/i18n/routes";
+import { release } from "@/config/release";
 import { resolveRoute } from "@/lib/content";
 import { abs } from "@/lib/seo";
 import { Blocks } from "@/components/Blocks";
@@ -11,7 +12,7 @@ import { JsonLd } from "@/components/JsonLd";
 
 const DATE: Record<Locale, string> = { ro: "ro-MD", ru: "ru-RU", en: "en-GB" };
 
-export function ArticleView({ set, locale, collection, path }: { set: ArticleSet; locale: Locale; collection?: Collection; path: string }) {
+export function ArticleView({ set, locale, collection, path, page }: { set: ArticleSet; locale: Locale; collection?: Collection; path: string; page?: PageKey }) {
   const t = getDict(locale);
   const a = set[locale];
   const crumbs = [{ name: t.nav.breadcrumbHome, href: href(locale, "home") }];
@@ -82,6 +83,12 @@ export function ArticleView({ set, locale, collection, path }: { set: ArticleSet
           </nav>
         </aside>
         <article className="prose">
+          {page === "opensource" && release ? (
+            <div className="release-sum">
+              <p>{t.download.available} {release.version}</p>
+              <code>{release.sha256}</code>
+            </div>
+          ) : null}
           {a.sections.map((s) => (
             <section key={s.id} aria-labelledby={s.id}>
               <h2 id={s.id}>{s.h}</h2>

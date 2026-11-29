@@ -40,7 +40,7 @@ export function findBySlug(collection: Collection, locale: Locale, slug: string)
 }
 
 const PAGE_KEYS: PageKey[] = [
-  "home", "guides", "troubleshooting", "devices", "drivers", "faq", "security", "privacy", "terms", "windows", "linux",
+  "home", "guides", "troubleshooting", "devices", "drivers", "faq", "security", "privacy", "terms", "windows", "linux", "moldsign", "signature", "opensource",
 ];
 const COLLECTIONS: Collection[] = ["guides", "troubleshooting", "devices"];
 

@@ -1,185 +1,133 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import Link from "next/link";
-import { Fragment } from "react";
-import { Clock, FingerprintPattern, Globe, HardDriveDownload, Laptop, Link2, Monitor, MousePointerClick, PenLine, PlugZap, RefreshCw, Search, ShieldCheck, SquareTerminal, Terminal, Usb, Workflow } from "lucide-react";
+import { AppClip } from "@/components/AppClip";
 import type { Locale } from "@/content/types";
-import { faq } from "@/content/faq";
 import { release } from "@/config/release";
 import { SITE } from "@/config/site";
 import { getDict } from "@/i18n";
 import { href } from "@/i18n/routes";
 import { resolveRoute } from "@/lib/content";
+import { Compat } from "@/components/Compat";
 import { Download } from "@/components/Download";
-import { FeatureShowcase } from "@/components/FeatureShowcase";
-import { InView } from "@/components/InView";
-import { Inline, nb } from "@/components/Inline";
-import { Watermark } from "@/components/Mark";
-import { SCREENS, SignPdfScreen, type ScreenId } from "@/components/app/screens";
+import { nb } from "@/components/Inline";
+import { AppShot, Photo } from "@/components/Media";
+import { SignFlow } from "@/components/SignFlow";
 
-const TEASER = ["free", "which-tokens", "legal-validity", "data-storage"];
-const MAC_ICONS: Record<string, typeof Laptop> = {
-  finder: MousePointerClick, shortcuts: Workflow, touchid: FingerprintPattern, token: PlugZap,
-  spotlight: Search, link: Link2, update: RefreshCw, terminal: SquareTerminal,
-};
+/**
+ * When a real screen recording of the app is added as public/video/app-nav.webm, app-nav.mp4 and app-nav-poster.webp
+ * (about 1600 x 1086, muted, a few seconds, looping), the hero shows it instead of the still screenshot.
+ */
+const CLIP = ["app-nav.webm", "app-nav.mp4", "app-nav-poster.webp"].every((f) => existsSync(path.join(process.cwd(), "public", "video", f)));
 
 export function HomeView({ locale }: { locale: Locale }) {
   const t = getDict(locale);
   const h = t.home;
-  const stepIcons = [HardDriveDownload, Usb, PenLine];
-  const ledgerIcons = [Clock, ShieldCheck, Laptop, RefreshCw, Globe];
-  const allFaq = faq[locale].groups.flatMap((g) => g.items);
-  const teaser = TEASER.map((id) => allFaq.find((f) => f.id === id)).filter(Boolean) as typeof allFaq;
-  const install = resolveRoute(locale, "@guides/install-mac")?.href ?? href(locale, "guides");
-  const msign = resolveRoute(locale, "@guides/msign-mac")?.href ?? href(locale, "guides");
-
+  const to = (ref: string) => resolveRoute(locale, ref)?.href ?? href(locale, "guides");
+  const guides = href(locale, "guides");
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
         <div className="wrap hero-grid">
           <div className="hero-copy" id="download">
             <h1 id="hero-title">
-              <span className="ink">{nb(h.hero.title)}</span>
+              {nb(h.hero.title)}
               <span className="stop">.</span>
             </h1>
-            <p className="lede">{nb(h.hero.lede)}</p>
-            <div className="hero-actions">
-              <Download locale={locale} />
-            </div>
-            <p className="hero-legal">{nb(t.independence)}</p>
+            <p className="hero-lede">{nb(h.hero.lede)}</p>
+            <Download locale={locale} requirements={false} />
+            <ul className="hero-facts">
+              {h.hero.facts.map((f) => <li key={f}>{f}</li>)}
+            </ul>
           </div>
-          <div className="hero-stage">
-            <div className="hero-slab" aria-hidden="true">
-              <Watermark className="seal" />
-            </div>
-            <div className="hero-window">
-              <SignPdfScreen ui={t.ui} id="hero" />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="band band-paper" aria-labelledby="steps-title">
-        <div className="wrap">
-          <div className="steps-head">
-            <h2 id="steps-title">{nb(h.steps.title)}</h2>
-          </div>
-          <InView as="ol" className="steps">
-            <svg className="steps-stroke" viewBox="0 0 800 80" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M0 40 H800" fill="none" stroke="currentColor" strokeWidth="2" pathLength={1} />
-            </svg>
-            {h.steps.items.map((s, i) => {
-              const Icon = stepIcons[i];
-              return (
-                <li key={s.title}>
-                  <span className="step-icon"><Icon size={26} strokeWidth={1.7} aria-hidden="true" /></span>
-                  <h3>{s.title}<span className="stop">.</span></h3>
-                  <p>{nb(s.text)}</p>
-                </li>
-              );
-            })}
-          </InView>
-          <div className="band-cta steps-cta">
-            <Link className="btn btn-primary" href={install}>{h.steps.cta}<span className="dot" aria-hidden="true" /></Link>
-            <Link className="text-link" href={href(locale, "drivers")}>{h.steps.ctaDrivers}</Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="band band-canvas" aria-labelledby="features-title">
-        <div className="wrap">
-          <h2 id="features-title">{nb(h.features.title)}</h2>
-          <FeatureShowcase
-            label={h.features.indexLabel}
-            items={h.features.items.map((f) => ({ id: f.id, name: f.name }))}
-            panels={h.features.items.map((f) => {
-              const Screen = SCREENS[f.id as ScreenId];
-              return (
-                <Fragment key={f.id}>
-                  <Screen ui={t.ui} id={f.id} />
-                  <div className="feature-copy">
-                    <h3>{nb(f.title)}</h3>
-                    <p>{nb(f.text)}</p>
-                  </div>
-                </Fragment>
-              );
-            })}
-          />
-          <div className="band-cta">
-            {release ? (
-              <Download locale={locale} compact />
+          <figure className="hero-photo">
+            <Photo id="desk" alt={h.hero.photoAlt} sizes="(min-width: 1024px) 42vw, 100vw" eager />
+          </figure>
+          <figure className="hero-shot">
+            {CLIP ? (
+              <picture><AppClip base="/video/app-nav" poster="/video/app-nav-poster.webp" label={h.hero.shotAlt} width={1600} height={1086} /></picture>
             ) : (
-              <Link className="btn btn-quiet" href={install}>{h.features.ctaSoon}<span className="dot" aria-hidden="true" /></Link>
+              <AppShot state="03-sign-pdf" alt={h.hero.shotAlt} locale={locale} sizes="(min-width: 1400px) 1080px, (min-width: 1024px) 78vw, 100vw" />
             )}
-            <Link className="text-link" href={`${href(locale, "guides")}`}>{t.hubs.guides.title}</Link>
+            <figcaption>{h.hero.shotCaption}</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className="sec sec-paper" aria-labelledby="audience-title">
+        <div className="wrap">
+          <h2 id="audience-title" className="sec-title">{nb(h.audience.title)}</h2>
+          <div className="runin">
+            {h.audience.items.map((a) => (
+              <p key={a.who}>
+                <strong>{a.who}.</strong> {nb(a.text)}{" "}
+                <span className="runin-links">
+                  {a.links.map((l) => <Link key={l.ref} className="text-link" href={to(l.ref)}>{l.label}</Link>)}
+                </span>
+              </p>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="band band-paper" aria-labelledby="mac-title">
+      <section className="sec sec-canvas" aria-labelledby="flow-title">
         <div className="wrap">
-          <h2 id="mac-title">{nb(h.mac.title)}</h2>
-          <p className="lede">{nb(h.mac.lede)}</p>
-          <ul className="mac-list">
-            {h.mac.items.map((m) => {
-              const Icon = MAC_ICONS[m.id] ?? Laptop;
-              return (
-                <li key={m.id}>
-                  <span className="ico"><Icon size={22} strokeWidth={1.7} aria-hidden="true" /></span>
-                  <h3>{m.title}</h3>
-                  <p>{nb(m.text)}</p>
-                </li>
-              );
-            })}
+          <h2 id="flow-title" className="sec-title">{h.flow.title}</h2>
+          <SignFlow
+            label={h.flow.title}
+            steps={h.flow.steps.map((s) => ({ title: s.title, text: s.text }))}
+            shots={h.flow.steps.map((s) => (
+              <AppShot key={s.state} state={s.state} alt={s.alt} locale={locale} sizes="(min-width: 1024px) 56vw, 100vw" />
+            ))}
+          />
+          <p className="sec-cta">
+            <Link className="btn btn-quiet" href={to("@guides/sign-pdf-mac")}>{h.flow.cta}</Link>
+            <Link className="text-link" href={to("@guides/install-mac")}>{t.hubs.guides.groups.start}</Link>
+          </p>
+        </div>
+      </section>
+
+      <section className="sec sec-paper" aria-labelledby="features-title">
+        <div className="wrap">
+          <h2 id="features-title" className="sec-title">{h.features.title}</h2>
+          <ul className="index">
+            {h.features.items.map((f) => (
+              <li key={f.id}>
+                <Link href={`${guides}#${f.id}`}>
+                  <span className="index-name">{f.name}</span>
+                  <span className="index-line">{f.title}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
-          <div className="band-cta">
-            <Link className="text-link" href={`${href(locale, "guides")}#developers`}>{h.mac.cta}</Link>
+          <div className="mac-note">
+            <h3>{h.features.macTitle}</h3>
+            <p>{nb(h.features.macText)}</p>
+            <p className="sec-cta">
+              <Link className="text-link" href={`${guides}#developers`}>{h.features.macCta}</Link>
+              <Link className="text-link" href={guides}>{h.features.cta}</Link>
+            </p>
           </div>
         </div>
       </section>
 
-      <section className="band band-ink" aria-labelledby="privacy-title">
-        <div className="bg" aria-hidden="true">
-          <picture>
-            <source type="image/avif" srcSet="/img/ie-charcoal-800.avif 800w, /img/ie-charcoal-1200.avif 1200w, /img/ie-charcoal-2000.avif 2000w" sizes="100vw" />
-            <img src="/img/ie-charcoal-1200.webp" srcSet="/img/ie-charcoal-800.webp 800w, /img/ie-charcoal-1200.webp 1200w, /img/ie-charcoal-2000.webp 2000w" sizes="100vw" alt="" loading="lazy" decoding="async" width={2000} height={1131} />
-          </picture>
-        </div>
-        <div className="wrap">
-          <h2 id="privacy-title">{nb(h.privacy.title)}</h2>
-          <p className="lede">{nb(h.privacy.text)}</p>
-          <ul className="ledger">
-            {h.privacy.rows.map((r, i) => {
-              const Icon = ledgerIcons[i] ?? ShieldCheck;
-              return (
-                <li key={r.what}>
-                  <span className="ico"><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-                  <span className="what">{r.what}</span>
-                  <span className="where">{nb(r.where)}</span>
-                  <span className="why">{nb(r.why)}</span>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="band-cta">
-            <Link className="text-link" href={href(locale, "privacy")}>{h.privacy.cta}</Link>
-            <Link className="text-link" href={href(locale, "security")}>{h.privacy.ctaSecurity}</Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="band band-canvas" aria-labelledby="compare-title">
-        <div className="wrap">
-          <h2 id="compare-title">{nb(h.compare.title)}</h2>
-          <p className="lede">{nb(h.compare.lede)}</p>
+      <section className="sec sec-ink switch" aria-labelledby="switch-title">
+        <figure className="switch-photo">
+          <Photo id="hands" alt="" sizes="100vw" />
+        </figure>
+        <div className="wrap switch-body">
+          <h2 id="switch-title" className="sec-title">{nb(h.switch.title)}</h2>
+          <p className="sec-lede">{nb(h.switch.lede)}</p>
           <table className="compare">
             <thead>
               <tr>
                 <td />
-                <th scope="col">{h.compare.cols[1]}</th>
-                <th scope="col" className="semna">{h.compare.cols[2]}</th>
+                <th scope="col">{h.switch.cols[1]}</th>
+                <th scope="col" className="semna">{h.switch.cols[2]}</th>
               </tr>
             </thead>
             <tbody>
-              {h.compare.rows.map((r) => (
+              {h.switch.rows.map((r) => (
                 <tr key={r[0]}>
                   <th scope="row">{r[0]}</th>
                   <td>{r[1]}</td>
@@ -188,71 +136,88 @@ export function HomeView({ locale }: { locale: Locale }) {
               ))}
             </tbody>
           </table>
-          <p className="compare-note">{nb(h.compare.note)} {nb(t.independence)}</p>
-          <div className="band-cta">
-            <Link className="text-link" href={msign}>{h.compare.cta}</Link>
+          <p className="switch-note">{nb(h.switch.note)} {nb(t.independence)}</p>
+          <p className="sec-cta">
+            <Link className="btn btn-light" href={href(locale, "moldsign")}>{h.switch.cta}</Link>
+          </p>
+        </div>
+      </section>
+
+      <section className="sec sec-canvas" aria-labelledby="tokens-title">
+        <div className="wrap tokens">
+          <div className="tokens-head">
+            <h2 id="tokens-title" className="sec-title">{h.tokens.title}</h2>
+            <p className="sec-lede">{nb(h.tokens.lede)}</p>
+          </div>
+          <Compat locale={locale} />
+          <p className="tokens-note">{nb(h.tokens.eid)}</p>
+          <p className="sec-cta">
+            <Link className="text-link" href={href(locale, "devices")}>{h.tokens.cta}</Link>
+            <Link className="text-link" href={href(locale, "drivers")}>{h.tokens.ctaDrivers}</Link>
+          </p>
+        </div>
+      </section>
+
+      <section className="sec sec-paper" aria-labelledby="privacy-title">
+        <div className="wrap privacy">
+          <figure className="privacy-photo">
+            <Photo id="linen" alt={h.privacy.photoAlt} sizes="(min-width: 1024px) 34vw, 100vw" />
+          </figure>
+          <div className="privacy-body">
+            <h2 id="privacy-title" className="sec-title">{nb(h.privacy.title)}</h2>
+            <p className="sec-lede">{nb(h.privacy.text)}</p>
+            <dl className="ledger">
+              {h.privacy.rows.map((r) => (
+                <div key={r.what}>
+                  <dt>{r.what}</dt>
+                  <dd><span>{nb(r.where)}</span> {nb(r.why)}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="sec-cta">
+              <Link className="text-link" href={href(locale, "privacy")}>{h.privacy.cta}</Link>
+              <Link className="text-link" href={href(locale, "security")}>{h.privacy.ctaSecurity}</Link>
+            </p>
           </div>
         </div>
       </section>
 
-      <section className="band band-photo" aria-labelledby="platforms-title">
-        <div className="bg" aria-hidden="true">
-          <picture>
-            <source type="image/avif" srcSet="/img/ie-linen-800.avif 800w, /img/ie-linen-1200.avif 1200w, /img/ie-linen-2000.avif 2000w" sizes="100vw" />
-            <img src="/img/ie-linen-1200.webp" srcSet="/img/ie-linen-800.webp 800w, /img/ie-linen-1200.webp 1200w, /img/ie-linen-2000.webp 2000w" sizes="100vw" alt="" loading="lazy" decoding="async" width={2000} height={1131} />
-          </picture>
-        </div>
-        <div className="wrap">
-          <h2 id="platforms-title">{nb(h.platforms.title)}</h2>
-          <ul className="platforms">
-            <li>
-              <a className="platform" href={release ? release.dmgUrl : SITE.releases} rel="noopener">
-                <span className="ico"><Laptop size={22} strokeWidth={1.7} aria-hidden="true" /></span>
-                <span className="name">{h.platforms.mac.name}</span>
-                <span className="desc">{nb(h.platforms.mac.text)}</span>
-                <span className="state">{release ? h.platforms.available : h.platforms.inPrep}</span>
-              </a>
-            </li>
-            <li>
-              <Link className="platform later" href={href(locale, "windows")}>
-                <span className="ico"><Monitor size={22} strokeWidth={1.7} aria-hidden="true" /></span>
-                <span className="name">{h.platforms.windows.name}</span>
-                <span className="desc">{h.platforms.windows.text}</span>
-                <span className="state">{h.platforms.soon}</span>
-              </Link>
-            </li>
-            <li>
-              <Link className="platform later" href={href(locale, "linux")}>
-                <span className="ico"><Terminal size={22} strokeWidth={1.7} aria-hidden="true" /></span>
-                <span className="name">{h.platforms.linux.name}</span>
-                <span className="desc">{h.platforms.linux.text}</span>
-                <span className="state">{h.platforms.soon}</span>
-              </Link>
-            </li>
-          </ul>
-          <div className="band-cta">
-            <a className="text-link" href={SITE.repo} rel="noopener">{h.platforms.cta}</a>
+      <section className="sec sec-canvas" aria-label={`${h.legal.title}. ${h.open.title}`}>
+        <div className="wrap spread">
+          <div>
+            <h2 className="spread-title">{nb(h.legal.title)}</h2>
+            <p>{nb(h.legal.text)}</p>
+            <p className="sec-cta"><Link className="text-link" href={href(locale, "signature")}>{h.legal.cta}</Link></p>
+          </div>
+          <div>
+            <h2 className="spread-title">{nb(h.open.title)}</h2>
+            <p>{nb(h.open.text)}</p>
+            <pre className="cmd"><code>shasum -a 256 Semna.dmg</code></pre>
+            <p className="sec-cta">
+              <Link className="text-link" href={href(locale, "opensource")}>{h.open.cta}</Link>
+              <a className="text-link" href={SITE.repo} rel="noopener">{h.open.ctaRepo}</a>
+            </p>
           </div>
         </div>
       </section>
 
-      <section className="band band-paper" aria-labelledby="faq-title">
-        <div className="wrap">
-          <h2 id="faq-title">{h.faq.title}</h2>
-          <div className="faq-teaser">
-            {teaser.map((f) => (
-              <div key={f.id}>
-                <h3>{f.q}</h3>
-                <p><Inline text={f.a} locale={locale} /></p>
-              </div>
-            ))}
-          </div>
-          <div className="band-cta">
-            <Link className="btn btn-quiet" href={href(locale, "faq")}>{h.faq.cta}<span className="dot" aria-hidden="true" /></Link>
+      <section className="sec sec-paper closing" aria-labelledby="closing-title">
+        <div className="wrap closing-grid">
+          <figure className="closing-photo">
+            <Photo id="pen" alt={h.closing.photoAlt} sizes="(min-width: 1024px) 50vw, 100vw" />
+          </figure>
+          <div className="closing-body">
+            <h2 id="closing-title" className="sec-title">{release ? h.closing.titleReady : h.closing.title}</h2>
+            <p>{release ? h.closing.textReady : h.closing.text}</p>
+            <Download locale={locale} compact />
+            <p className="closing-links">
+              <Link className="text-link" href={href(locale, "windows")}>Windows</Link>
+              <Link className="text-link" href={href(locale, "linux")}>Linux</Link>
+              <a className="text-link" href={SITE.releases} rel="noopener">{t.download.releases}</a>
+            </p>
           </div>
         </div>
       </section>
     </>
   );
 }
-

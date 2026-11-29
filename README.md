@@ -156,9 +156,11 @@ The signing history and the website activity log stay on your Mac and hold no do
 
 ## Install
 
-1. Download `Semna-<version>.dmg` from [GitHub Releases](https://github.com/Byteet/semna/releases/latest) or [semna.md](https://semna.md/en). Each release lists the DMG's SHA-256.
+1. Download `Semna-<version>.dmg` from [GitHub Releases](https://github.com/Byteet/semna/releases/latest) or [semna.md](https://semna.md/en). Each release lists the DMG's SHA-256. [How to check the download](https://semna.md/en/open-source).
 2. Open it and drag Semna to Applications. Releases are signed with a Developer ID and notarized by Apple.
 3. Install the driver for your token (below), plug the token in, and open Semna.
+
+Coming from MoldSign? Your token and PIN stay the same: [switching from MoldSign](https://semna.md/en/switch-from-moldsign).
 
 Requires macOS 15 or later, on a Mac with Apple Silicon or Intel (one universal app).
 

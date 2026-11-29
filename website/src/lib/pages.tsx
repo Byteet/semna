@@ -3,6 +3,11 @@ import { notFound } from "next/navigation";
 import type { Collection, Locale } from "@/content/types";
 import { faq } from "@/content/faq";
 import security from "@/content/pages/security";
+import moldsign from "@/content/pages/moldsign";
+import signature from "@/content/pages/signature";
+import opensource from "@/content/pages/opensource";
+
+const PAGE_SETS = { security, moldsign, signature, opensource } as const;
 import { release } from "@/config/release";
 import { SITE } from "@/config/site";
 import { getDict } from "@/i18n";
@@ -32,7 +37,7 @@ function titleFor(locale: Locale, key: StaticKey): { title: string; description:
     case "guides": case "troubleshooting": case "devices": return { title: t.hubs[key].metaTitle, description: t.hubs[key].description };
     case "drivers": return { title: t.drivers.metaTitle, description: t.drivers.description };
     case "faq": return { title: faq[locale].metaTitle, description: faq[locale].description };
-    case "security": return { title: security[locale].metaTitle, description: security[locale].description };
+    case "security": case "moldsign": case "signature": case "opensource": return { title: PAGE_SETS[key][locale].metaTitle, description: PAGE_SETS[key][locale].description };
     case "privacy": case "terms": return { title: t[key].metaTitle, description: t[key].description };
     case "windows": case "linux": return { title: t[key].metaTitle, description: t[key].description };
   }
@@ -95,7 +100,7 @@ export function staticPage(locale: Locale, key: StaticKey) {
         case "troubleshooting": case "devices": body = <HubView collection={key} locale={locale} />; break;
         case "drivers": body = <DriversView locale={locale} />; break;
         case "faq": body = <FaqView locale={locale} />; break;
-        case "security": body = <ArticleView set={security} locale={locale} path={href(locale, "security")} />; break;
+        case "security": case "moldsign": case "signature": case "opensource": body = <ArticleView set={PAGE_SETS[key]} locale={locale} path={href(locale, key)} page={key} />; break;
         case "privacy": case "terms": body = <LegalView locale={locale} doc={key} />; break;
         case "windows": case "linux": body = <SoonView locale={locale} os={key} />; break;
       }

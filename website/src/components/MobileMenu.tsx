@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/content/types";
 import { GithubIcon, MenuIcon, XIcon } from "./icons";
 import { LangSwitch, type Alternates } from "./LangSwitch";
-import { Mark, Watermark } from "./Mark";
+import { Mark } from "./Mark";
 
 type Item = { key: string; href: string; label: string; current: boolean };
 
@@ -43,7 +43,6 @@ export function MobileMenu({
         {labels.menu}
       </button>
       <div id="menu-panel" className="menu-panel" data-open={open} role="dialog" aria-modal="true" aria-label={labels.menu} inert={!open}>
-        <Watermark className="menu-seal" />
         <div className="bar">
           <Link className="brand" href={homeHref} aria-label={labels.home} onClick={() => setOpen(false)}>
             <Mark className="brand-mark" />

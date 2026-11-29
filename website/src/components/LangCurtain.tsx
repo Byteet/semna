@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 
 /**
- * Language switch transition: the indigo seal curtain covers the page, then the other language loads
+ * Language switch transition: the charcoal curtain covers the page while the thread signs, then the other language loads
  * and the curtain lifts (the pre-paint script in RootLayout sets data-arrive from the referrer, so no
  * storage is used). Skipped for reduced motion and for modified clicks.
  */
@@ -17,7 +17,7 @@ export function LangCurtain() {
       e.preventDefault();
       html.removeAttribute("data-arrive");
       html.setAttribute("data-leave", "");
-      window.setTimeout(() => window.location.assign(a.href), 560);
+      window.setTimeout(() => window.location.assign(a.href), 820);
     };
     const onShow = (e: PageTransitionEvent) => {
       if (e.persisted) html.removeAttribute("data-leave");

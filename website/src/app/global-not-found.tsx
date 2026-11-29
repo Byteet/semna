@@ -21,7 +21,7 @@ export default function GlobalNotFound() {
             <h1>{ro.title}<span className="stop">.</span></h1>
             <p>{ro.text}</p>
             <p style={{ marginTop: 32, display: "flex", gap: 20, justifyContent: "center", flexWrap: "wrap" }}>
-              <a className="btn btn-primary" href="/">{ro.cta}<span className="dot" aria-hidden="true" /></a>
+              <a className="btn btn-primary" href="/">{ro.cta}</a>
               <a className="text-link" href="/ru" lang="ru">{ru.cta}</a>
               <a className="text-link" href="/en" lang="en">{en.cta}</a>
             </p>

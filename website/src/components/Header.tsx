@@ -8,7 +8,7 @@ import { LangSwitch, type Alternates } from "./LangSwitch";
 import { Mark } from "./Mark";
 import { MobileMenu } from "./MobileMenu";
 
-export const NAV_KEYS: PageKey[] = ["guides", "devices", "drivers", "troubleshooting", "faq"];
+export const NAV_KEYS: PageKey[] = ["guides", "devices", "moldsign", "security", "faq"];
 
 export function Header({ locale, alternates, current }: { locale: Locale; alternates: Alternates; current?: PageKey }) {
   const t = getDict(locale);
@@ -38,7 +38,6 @@ export function Header({ locale, alternates, current }: { locale: Locale; altern
           </a>
           <Link className="btn btn-primary header-cta" href={href(locale, "home") === "/" ? "/#download" : `${href(locale, "home")}#download`}>
             {t.download.short}
-            <span className="dot" aria-hidden="true" />
           </Link>
           <MobileMenu
             items={items.map((i) => ({ ...i, current: current === i.key }))}
