@@ -263,13 +263,15 @@ struct VerifyView: View {
         guard let target = Panels.save(suggested: suggested, directory: file.deletingLastPathComponent()), target != file else { return }
         do {
             try XAdES.removeSignature(try Data(contentsOf: file), index: index).write(to: target, options: .atomic)
-            open(target)
+            open(target, provided: extra)
         } catch { self.error = error.message }
     }
 
-    private func open(_ url: URL) {
+    /// `provided`: originals the person already added for this signature, kept when the file opened is a new
+    /// version of it (after a counter-signature or a removal), so they are not asked for again.
+    private func open(_ url: URL, provided: [String: Data] = [:]) {
         reports = []
-        extra = [:]
+        extra = provided
         error = nil
         carriesContent = false
         file = url
@@ -282,6 +284,7 @@ struct VerifyView: View {
         guard let target = Panels.save(suggested: suggested, directory: file.deletingLastPathComponent()), target != file else { return }
         let store = model.trustStore
         let log = model.makeLogger()
+        let provided = extra
         let algorithm = SignatureAlgorithm.available(pss: chosen.token.supportsPSS).contains(model.preferredAlgorithm) ? model.preferredAlgorithm : .standard
         let work: (TokenSigner, String?) throws -> Void = { signer, tsa in
             var stamper: ((Data) throws -> Data)?
@@ -289,7 +292,7 @@ struct VerifyView: View {
             let output = try XAdES.counterSign(try Data(contentsOf: file), target: index, signer: signer, algorithm: algorithm, timestamp: stamper)
             try output.write(to: target, options: .atomic)
             log(SignatureRecord(documentName: file.lastPathComponent, output: target, outputData: output, format: tsa == nil ? "XAdES counter-signature" : "XAdES-T counter-signature", algorithm: algorithm.name, timestamped: tsa != nil, certificate: signer.certificate))
-            Task { @MainActor in open(target) }
+            Task { @MainActor in open(target, provided: provided) }
         }
         let server = UserDefaults.standard.timestampServer
         model.pinRequest = PINRequest(token: chosen.token, certificate: chosen.certificate, action: { try work($0, server) }, withoutTimestamp: { try work($0, nil) })
