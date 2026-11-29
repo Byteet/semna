@@ -156,6 +156,9 @@ enum Formatters {
 
 enum Panels {
     @MainActor static func open(multiple: Bool = false, directories: Bool = false, message: String? = nil, directory: URL? = nil) -> [URL] {
+        #if DEBUG
+        if let answer = QADriver.takePanelAnswer() { return multiple ? answer : Array(answer.prefix(1)) }
+        #endif
         let p = NSOpenPanel()
         p.message = message
         p.directoryURL = directory
@@ -166,6 +169,13 @@ enum Panels {
         return p.runModal() == .OK ? p.urls : []
     }
     @MainActor static func save(suggested: String, directory: URL?) -> URL? {
+        #if DEBUG
+        if let answer = QADriver.takePanelAnswer() {
+            // A folder stands for the folder the person picked, with the suggested name kept.
+            guard let url = answer.first else { return nil }
+            return url.hasDirectoryPath || (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true ? url.appendingPathComponent(suggested) : url
+        }
+        #endif
         let p = NSSavePanel()
         p.nameFieldStringValue = suggested
         p.directoryURL = directory

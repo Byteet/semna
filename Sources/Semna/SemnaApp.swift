@@ -152,6 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         #if DEBUG
+        QADriver.start()
         // Measures quitting: asks the app to quit after a delay, as Command-Q would.
         if let delay = ProcessInfo.processInfo.environment["SEMNA_QUIT_AFTER"].flatMap(Double.init) {
             Task { @MainActor in
