@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "../CPKCS11/include/cpkcs11.h"
 
 #define OK 0x0UL
@@ -33,6 +34,10 @@ static int userTries = 3, soTries = 3, loggedIn, ctxAuthed, findPos;
 static CK_ATTRIBUTE_TYPE findClass;
 static int present = 1;
 static int alwaysAuth(void) { return getenv("MOCK_TOKEN_ALWAYS_AUTH") != NULL; }
+// MOCK_TOKEN_PRESENCE_FILE: the token is plugged in only while this file exists, so a test can unplug it at any time.
+static int unplugged(void) { const char *f = getenv("MOCK_TOKEN_PRESENCE_FILE"); return f && access(f, F_OK) != 0; }
+// MOCK_TOKEN_SIGN_DELAY_MS: each signature takes this long, so a test can act while signing is in progress.
+static void signDelay(void) { const char *d = getenv("MOCK_TOKEN_SIGN_DELAY_MS"); if (d) usleep((useconds_t)atoi(d) * 1000); }
 int mocktoken_linked(void) { return 1; }
 
 static CK_RV init(void *a) {
@@ -66,12 +71,14 @@ static CK_RV slots(CK_BBOOL tp, CK_SLOT_ID *l, CK_ULONG *n) {
 }
 static CK_RV slotInfo(CK_SLOT_ID s, CK_SLOT_INFO *i) {
     (void)s; memset(i, ' ', sizeof *i);
-    memcpy(i->slotDescription, "Mock Reader", 11); i->flags = present ? 1 : 0;
+    memcpy(i->slotDescription, "Mock Reader", 11); i->flags = present && !unplugged() ? 1 : 0;
     i->hardwareVersion = (CK_VERSION){1, 0}; i->firmwareVersion = (CK_VERSION){1, 0};
     return OK;
 }
 static CK_RV tokenInfo(CK_SLOT_ID s, CK_TOKEN_INFO *t) {
-    (void)s; memset(t, ' ', sizeof *t);
+    (void)s;
+    if (unplugged()) return 0xE0UL; // CKR_TOKEN_NOT_PRESENT
+    memset(t, ' ', sizeof *t);
     memcpy(t->label, "Mock Token", 10); memcpy(t->manufacturerID, "Semna Tests", 11);
     memcpy(t->model, "MK1", 3); memcpy(t->serialNumber, "0001", 4);
     t->flags = 0x00000400UL; // CKF_TOKEN_INITIALIZED
@@ -90,6 +97,7 @@ static CK_RV closeS(CK_SESSION_HANDLE h) { (void)h; return OK; }
 static int eq(const char *want, CK_BYTE *got, CK_ULONG n) { return strlen(want) == n && memcmp(want, got, n) == 0; }
 static CK_RV login(CK_SESSION_HANDLE h, CK_USER_TYPE t, CK_BYTE *p, CK_ULONG n) {
     (void)h;
+    if (unplugged()) return 0x32UL; // CKR_DEVICE_REMOVED
     if (t == 0) { // SO
         if (soTries == 0) return PIN_LOCKED;
         if (!eq(soPin, p, n)) { soTries--; return soTries ? PIN_INCORRECT : PIN_LOCKED; }
@@ -186,6 +194,8 @@ static CK_RV sign(CK_SESSION_HANDLE h, CK_BYTE *d, CK_ULONG dl, CK_BYTE *s, CK_U
     size_t size = SecKeyGetBlockSize(key);
     if (!s) { *sl = size; return OK; }
     if (!opActive) return OP_NOT_INIT;
+    signDelay();
+    if (unplugged()) { opActive = 0; return 0x32UL; } // CKR_DEVICE_REMOVED
     if (alwaysAuth() && !ctxAuthed) return 0x114UL; // CKR_USER_NOT_LOGGED_IN style failure
     if (signMech == 0x0DUL) {
         SecKeyAlgorithm alg = pssHash == 0x250UL ? kSecKeyAlgorithmRSASignatureDigestPSSSHA256
