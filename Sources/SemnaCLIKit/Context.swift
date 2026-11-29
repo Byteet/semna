@@ -156,7 +156,9 @@ public enum CertificateFile {
     /// DER or PEM.
     public static func read(_ url: URL) throws -> Certificate {
         let data: Data
-        do { data = try Data(contentsOf: url) } catch { throw CLIError.usage("Cannot read certificate \(url.path).") }
+        // A regular file of sane size only. Data(contentsOf:) on --trust-anchor /dev/zero read forever and filled
+        // memory, and on a FIFO it waited forever.
+        do { data = try Files.readRegular(url.path, limit: 1 << 20) } catch { throw CLIError.usage("Cannot read certificate \(url.path).") }
         do { return try parse(data) } catch { throw CLIError.usage("Not a certificate: \(url.path)") }
     }
 

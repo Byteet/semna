@@ -8,7 +8,9 @@ public enum Files {
 
     /// Reads a regular file. Directories, devices and FIFOs are refused.
     public static func readRegular(_ path: String, limit: Int = defaultLimit) throws -> Data {
-        let fd = open(path, O_RDONLY | O_CLOEXEC)
+        // O_NONBLOCK: opening a FIFO for reading otherwise waits for a writer forever, before the regular-file
+        // check below could refuse it. It changes nothing for regular files.
+        let fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
         guard fd >= 0 else { throw CLIError.usage("Cannot open \(path): \(String(cString: strerror(errno)))") }
         defer { close(fd) }
         return try readOpen(fd, name: path, limit: limit)
