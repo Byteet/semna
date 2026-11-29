@@ -21,14 +21,53 @@ public enum DocumentVerifier {
             // A detached .p7s usually sits beside the file it covers, under the same name.
             let name = file.deletingPathExtension().lastPathComponent
             var content = provided[name]
-            if detached, content == nil { content = try? Data(contentsOf: file.deletingPathExtension()) }
+            if detached, content == nil { content = readSibling(file.deletingPathExtension()) }
             return Outcome(reports: try CAdES.verify(data, detachedContent: content, contentName: name, trust: store, checkRevocation: checkRevocation), carriesContent: !detached)
         }
         var files = provided
         for name in (try? XAdES.externalFiles(in: data)) ?? [] where files[name] == nil {
             let sibling = file.deletingLastPathComponent().appendingPathComponent(name)
-            if let d = try? Data(contentsOf: sibling) { files[name] = d }
+            if let d = readSibling(sibling) { files[name] = d }
         }
         return Outcome(reports: try XAdES.verify(data, files: files, trust: store, checkRevocation: checkRevocation), carriesContent: false)
+    }
+
+    /// Largest file read from beside a signature: the same ceiling the command-line tool uses for inputs.
+    public static let maxSiblingSize = 512 << 20
+
+    /// A file beside the signature, only when it is safe to read: a regular file of sane size that stays in the
+    /// signature's folder. The name comes from the signature, so it is untrusted. Data(contentsOf:) followed a link
+    /// to any file on the Mac and read a file of any size into memory whole. FIFOs, devices and sockets are refused
+    /// before reading, and opened non-blocking, so none of them can stall the Verify screen. Anything refused counts
+    /// as not found, so the signature is reported incomplete.
+    static func readSibling(_ url: URL, limit: Int = maxSiblingSize) -> Data? {
+        let folder = url.deletingLastPathComponent().path
+        guard let realFolder = realPath(folder), let real = realPath(url.path),
+              (real as NSString).deletingLastPathComponent == realFolder else { return nil }
+        // O_NONBLOCK so that a FIFO swapped in after the check cannot block the open; O_NOFOLLOW for a link
+        // swapped in after realpath.
+        let fd = open(real, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { return nil }
+        defer { close(fd) }
+        var st = stat()
+        guard fstat(fd, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG, st.st_size >= 0, st.st_size <= off_t(limit) else { return nil }
+        var data = Data(count: Int(st.st_size))
+        var done = 0
+        let ok = data.withUnsafeMutableBytes { raw -> Bool in
+            while done < raw.count {
+                let n = read(fd, raw.baseAddress! + done, raw.count - done)
+                if n < 0, errno == EINTR { continue }
+                if n <= 0 { return false }
+                done += n
+            }
+            return true
+        }
+        return ok ? data : nil
+    }
+
+    private static func realPath(_ p: String) -> String? {
+        guard let c = realpath(p, nil) else { return nil }
+        defer { free(c) }
+        return String(cString: c)
     }
 }
