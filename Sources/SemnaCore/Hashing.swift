@@ -162,6 +162,9 @@ public enum AES {
     /// wrong password "succeed" with garbage. With no authentication tag in these formats, a wrong key still passes
     /// this check about once in 256 tries (a final byte of 0x01), so callers must not treat success as proof.
     public static func cbc(encrypt: Bool, key: Data, iv: Data, input: Data) -> Data? {
+        // CommonCrypto reads a full block of IV from the pointer it is given. The IV of a certificate-encrypted file
+        // comes from the file, and a short one made it read past the buffer.
+        guard iv.count == blockSize else { return nil }
         if encrypt { return crypt(kCCEncrypt, options: CCOptions(kCCOptionPKCS7Padding), key: key, iv: iv, input: input) }
         guard !input.isEmpty, input.count % blockSize == 0,
               var plain = crypt(kCCDecrypt, options: 0, key: key, iv: iv, input: input) else { return nil }

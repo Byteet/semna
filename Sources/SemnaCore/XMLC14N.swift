@@ -12,11 +12,19 @@ final class XMLDoc {
         if data.prefix(4096).range(of: Data("<!DOCTYPE".utf8)) != nil {
             throw SemnaError.signatureMalformed("DOCTYPE is not allowed")
         }
+        // libxml2 takes an Int32 length, and Int32(_:) traps beyond 2 GB.
+        guard data.count < Int(Int32.max) else { throw SemnaError.signatureMalformed("the file is too large") }
         let options = Int32(XML_PARSE_NONET.rawValue | XML_PARSE_NOERROR.rawValue | XML_PARSE_NOWARNING.rawValue)
         let parsed = data.withUnsafeBytes { raw -> xmlDocPtr? in
             xmlReadMemory(raw.bindMemory(to: CChar.self).baseAddress, Int32(raw.count), "signature.xml", nil, options)
         }
         guard let parsed else { throw SemnaError.signatureMalformed("not valid XML") }
+        // The byte check above only sees an ASCII DOCTYPE in the first 4 KB. One after a long comment, or in a UTF-16
+        // file, used to get through, with its entities and ID attribute declarations. The parsed tree tells for sure.
+        guard parsed.pointee.intSubset == nil, parsed.pointee.extSubset == nil else {
+            xmlFreeDoc(parsed)
+            throw SemnaError.signatureMalformed("DOCTYPE is not allowed")
+        }
         doc = parsed
     }
 

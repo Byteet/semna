@@ -10,6 +10,9 @@ enum LegacyCipher {
     static let rc2 = "1.2.840.113549.3.2"
 
     static func decrypt(algorithm: CCAlgorithm, key: Data, iv: Data, input: Data) -> Data? {
+        // DES, 3DES and RC2 all use 8 byte blocks, and CommonCrypto reads a whole block of IV. The IV comes from the
+        // file, so a shorter one made it read past the buffer.
+        guard iv.count == 8 else { return nil }
         var out = Data(count: input.count + 16)
         var moved = 0
         let capacity = out.count
