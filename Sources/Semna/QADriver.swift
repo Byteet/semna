@@ -120,12 +120,21 @@ enum QADriver {
             let p = w.convertPoint(toScreen: CGPoint(x: Double(a[0]) ?? 0, y: w.frame.height - (Double(a[1]) ?? 0)))
             let urls = a.dropFirst(2).joined(separator: " ").split(separator: ":").map { URL(fileURLWithPath: String($0)) }
             return try drop(urls, on: CGRect(origin: p, size: .zero))
+        case "droptargets":
+            var out: [String] = []
+            func visit(_ v: NSView, _ d: Int) {
+                if !v.registeredDraggedTypes.isEmpty { out.append("\(String(repeating: " ", count: d))\(type(of: v)) \(v.registeredDraggedTypes.count) types \(v.frame)") }
+                v.subviews.forEach { visit($0, d + 1) }
+            }
+            if let w = mainWindow, let root = w.contentView?.superview { visit(root, 0) }
+            return out.joined(separator: "\n")
         case "wait":
             try await Task.sleep(for: .milliseconds(Int(a[0]) ?? 100))
             return ""
         case "activate":
-            NSApp.activate()
+            NSApp.activate(ignoringOtherApps: true)
             mainWindow?.makeKeyAndOrderFront(nil)
+            mainWindow?.makeKey()
             return "key window: \(NSApp.keyWindow?.title ?? "none")"
         case "state":
             return state()
@@ -204,6 +213,7 @@ enum QADriver {
         case "step": return m.signStep?.rawValue ?? "none"
         case "history": return "\(m.history.records.count)"
         case "link": return "\(BrowserLinkController.shared.status)"
+        case "stamp": return "page \(m.signSession.stampPage) rect \(m.signSession.stampRect) visible \(m.signSession.visible)"
         default: return "?"
         }
     }
@@ -310,9 +320,17 @@ enum QADriver {
             throw Failure(description: "no window under \(point)")
         }
         let p = w.convertPoint(fromScreen: point)
-        var view = content.hitTest(content.superview?.convert(p, from: nil) ?? p)
-        while let v = view, v.registeredDraggedTypes.isEmpty { view = v.superview }
-        guard let target = view else { throw Failure(description: "no drop target under \(p)") }
+        // SwiftUI puts its drop destinations in views of their own beside the content, so the target is the smallest
+        // view registered for dragged types that lies under the point, as AppKit picks it during a drag.
+        var targets: [NSView] = []
+        func visit(_ v: NSView) {
+            if !v.isHiddenOrHasHiddenAncestor, !v.registeredDraggedTypes.isEmpty, v.convert(v.bounds, to: nil).contains(p) { targets.append(v) }
+            v.subviews.forEach(visit)
+        }
+        visit(content)
+        guard let target = targets.min(by: { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }) else {
+            throw Failure(description: "no drop target under \(p)")
+        }
         let pb = NSPasteboard(name: NSPasteboard.Name("semna.qa.drag.\(UUID().uuidString)"))
         pb.clearContents()
         pb.writeObjects(urls as [NSURL])

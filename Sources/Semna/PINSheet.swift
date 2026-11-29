@@ -11,6 +11,8 @@ struct PINSheet: View {
     @State private var working = false
     @State private var hint: AttemptsHint = .unknown
     @State private var timestampProblem = false
+    /// The token said the PIN is locked, so the attempts warnings (from the token as it was when the sheet opened) no longer apply.
+    @State private var locked = false
     /// Off unless the person ticks it, every time the sheet opens.
     @State private var remember = false
     @State private var hasSaved = false
@@ -18,6 +20,7 @@ struct PINSheet: View {
     @FocusState private var focused: Bool
 
     private var warning: String? {
+        if locked { return nil }
         if hint == .finalTry || request.token.pinFinalTry { return tr("pin.final") }
         if hint == .low || request.token.pinCountLow { return tr("pin.low") }
         return nil
@@ -157,13 +160,15 @@ struct PINSheet: View {
                 SavedPIN.store.delete(SavedPIN.key(token, certificate))
                 hasSaved = false
                 if case SemnaError.wrongPIN(let left) = e { hint = left }
-                if case SemnaError.pinLocked = e { error = e.message } else { error = tr("pin.savedWrong") }
+                if case SemnaError.pinLocked = e { locked = true; error = e.message } else { error = tr("pin.savedWrong") }
                 focused = true
             case .failure(SemnaError.wrongPIN(let left)):
                 hint = left
                 error = tr("pin.wrong")
                 focused = true
             case .failure(let e):
+                // "Last attempt" no longer applies once the PIN is locked.
+                if case SemnaError.pinLocked = e { hint = .unknown; locked = true }
                 if case SemnaError.timestampFailed = e, request.withoutTimestamp != nil {
                     timestampProblem = true
                     focused = true
@@ -191,7 +196,7 @@ struct PINChangeSheet: View {
 
     private var problem: String? {
         guard !new.isEmpty, !confirm.isEmpty else { return nil }
-        if new != confirm { return tr("pin.mismatch") }
+        if new != confirm { return (mode == .changePUK ? tr("puk.mismatch") : tr("pin.mismatch")) }
         // Only limits the token really reported. The token itself makes the final decision.
         if token.minPin > 0, token.maxPin > 0, new.count < token.minPin || new.count > token.maxPin { return tr("pin.length", token.minPin, token.maxPin) }
         return nil
@@ -209,8 +214,9 @@ struct PINChangeSheet: View {
             .formStyle(.columns)
             .disabled(working)
             Text(mode == .changePUK ? tr("puk.rule") : tr("pin.rule")).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if hint == .finalTry { Notice(tone: .caution, text: tr("pin.final")) }
-            if hint == .low { Notice(tone: .caution, text: tr("pin.low")) }
+            // Unblocking and changing the PUK check the PUK, so its attempts are the ones running out.
+            if hint == .finalTry { Notice(tone: .caution, text: (mode == .change ? tr("pin.final") : tr("puk.final"))) }
+            if hint == .low { Notice(tone: .caution, text: (mode == .change ? tr("pin.low") : tr("puk.low"))) }
             if let problem { Notice(tone: .caution, text: problem) }
             if let error { Notice(tone: .danger, text: error) }
             HStack {
@@ -251,8 +257,8 @@ struct PINChangeSheet: View {
                 if m != .changePUK { SavedPIN.store.delete(serial: t.serial) }
                 onSuccess()
                 dismiss()
-            case .failure(SemnaError.wrongPIN(let left)): hint = left; error = tr("pin.wrong")
-            case .failure(let e): error = e.message
+            case .failure(SemnaError.wrongPIN(let left)): hint = left; error = (m == .change ? tr("pin.wrong") : tr("puk.wrong"))
+            case .failure(let e): hint = .unknown; error = e.message
             }
             await model.refresh()
         }
