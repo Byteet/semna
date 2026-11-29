@@ -67,7 +67,7 @@ struct HistoryView: View {
         } footer: {
             footer
         }
-        .searchable(text: $search, placement: .toolbar, prompt: Text(tr("history.search")))
+        .searchable(text: $search, placement: .toolbarPrincipal, prompt: Text(tr("history.search")))
         .task(id: model.historyRevision) { await reload() }
         .onChange(of: HistoryFocus.shared.entry) { applyFocus() }
         .confirmationDialog(tr("history.clear.title"), isPresented: $confirmingClear, titleVisibility: .visible) {
@@ -128,10 +128,10 @@ struct HistoryView: View {
             .width(min: 140, ideal: 190)
             TableColumn(tr("verify.signer"), value: \.signerName) { r in Text(r.signerName).lineLimit(1) }
                 .width(min: 90, ideal: 120)
-            TableColumn(tr("verify.format"), value: \.format) { r in Text(r.format).lineLimit(1) }
+            TableColumn(tr("verify.format"), value: \.format) { r in Text(r.format).lineLimit(1).help(r.format) }
                 .width(min: 64, ideal: 80)
             TableColumn(tr("history.date"), value: \.date) { r in Text(Formatters.compactDate(r.date)).lineLimit(1).monospacedDigit() }
-                .width(min: 100, ideal: 118)
+                .width(min: dateColumnWidth, ideal: dateColumnWidth)
             TableColumn(tr("history.status"), value: \.statusOrder) { r in
                 if let origin = r.record.origin {
                     Label(URL(string: origin)?.host ?? origin, systemImage: "globe").foregroundStyle(Color.wool).help(tr("history.sentToSite"))
@@ -160,6 +160,16 @@ struct HistoryView: View {
         } primaryAction: { ids in
             if let r = record(ids), r.origin == nil, statuses[r.id] != .missing { model.verify(r.outputURL) }
         }
+    }
+
+    /// Wide enough for the longest date and time the current language writes ("12/28/2026, 10:58 PM" in English,
+    /// "28.12.2026, 22:58" in Romanian), so the time is never cut off.
+    private var dateColumnWidth: CGFloat {
+        let widest = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 28, hour: 22, minute: 58)) ?? Date()
+        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        let text = (Formatters.compactDate(widest) as NSString).size(withAttributes: [.font: font]).width
+        // The cell's own padding on both sides, and room for the sort indicator in the header.
+        return ceil(text) + 18
     }
 
     // MARK: Inspector
