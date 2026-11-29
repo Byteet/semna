@@ -73,9 +73,9 @@ const SLAB = (left) =>
   `<div style="position:absolute;top:0;bottom:0;left:${left};right:0;background:radial-gradient(120% 90% at 20% 0%,#353030 0%,transparent 60%),linear-gradient(160deg,#262222,#121010)">` +
   `<div style="position:absolute;left:0;right:0;top:28px;height:26px;background:url(/brand/stitch.svg) repeat-x left center/auto 26px;opacity:.9"></div></div>`;
 /** README features that use the real app (public/img/app, English, light). */
-const REAL = { "sign-pdf": "03-sign-pdf", batch: "04-sign-queued", "sign-files": "05-sign-progress", verify: "07-verify-valid", token: "14-token-panel", protect: "12-encrypt", history: "10-history" };
-const SHOT = (state, style) =>
-  `<img src="/img/app/${state}-en-light-1600.webp" style="position:absolute;${style};height:auto;border-radius:14px;box-shadow:0 0 0 1px rgba(29,27,27,.12),0 40px 90px -30px rgba(12,10,10,.55),0 10px 26px -10px rgba(12,10,10,.3)">`;
+const REAL = { websites: "11-websites", "sign-pdf": "03-sign-pdf", batch: "04-sign-queued", "sign-files": "05-sign-progress", verify: "07-verify-valid", token: "14-token-panel", protect: "12-encrypt", history: "10-history" };
+const SHOT = (state, style, lang = "en") =>
+  `<img src="/img/app/${state}-${lang}-light-1600.webp" style="position:absolute;${style};height:auto;border-radius:14px;box-shadow:0 0 0 1px rgba(29,27,27,.12),0 40px 90px -30px rgba(12,10,10,.55),0 10px 26px -10px rgba(12,10,10,.3)">`;
 const ROMB = (size) => `<span style="display:inline-block;width:${size}px;height:${size}px;background:#A3262A;transform:rotate(45deg);margin-left:${Math.round(size * 0.55)}px;vertical-align:${Math.round(size * 0.5)}px"></span>`;
 
 // ---------- README and social: English ----------
@@ -132,16 +132,16 @@ const ROMB = (size) => `<span style="display:inline-block;width:${size}px;height
 for (const [locale, path] of [["ro", "/"], ["ru", "/ru"], ["en", "/en"]]) {
   const page = await ctx.newPage();
   await page.goto(base + path, { waitUntil: "networkidle" });
-  const title = await page.evaluate(() => document.querySelector("#hero-title .ink")?.textContent || "Semna");
+  const title = await page.evaluate(() => (document.querySelector("h1")?.textContent || "Semna").replace(/\.\s*$/, ""));
   const loc = await stage(page, {
-    w: 1200, h: 630, cloneSelector: `[data-shot="hero"]`, cloneWidth: 760,
+    w: 1200, h: 630,
     html: `<div style="position:absolute;inset:0;background:#F3EEE4"></div>${SLAB("62%")}
       <div style="position:absolute;left:72px;top:64px;width:530px;font-family:var(--font-sans);color:#1D1B1B">
         <div style="display:flex;align-items:center;gap:14px"><img src="/favicon.svg" width="52" height="52"><span style="font-family:var(--font-display);font-size:40px;font-weight:500">Semna</span></div>
         <div style="font-family:var(--font-display);font-size:56px;line-height:1.05;font-weight:450;letter-spacing:-.02em;margin-top:48px">${title}${ROMB(10)}</div>
         <div style="font-size:24px;color:#A3262A;margin-top:28px;font-weight:600">semna.md</div>
       </div>
-      <div data-slot style="position:absolute;left:640px;top:120px"></div>`,
+      ${SHOT("03-sign-pdf", "left:640px;top:120px;width:760px", locale === "ro" ? "ro" : "en")}`,
   });
   await page.waitForFunction(() => [...document.querySelectorAll("#__stage img")].every((i) => i.complete));
   await save(loc, `public/og/og-${locale}.png`, 1200, 630);

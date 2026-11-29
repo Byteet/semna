@@ -11,7 +11,7 @@ import path from "node:path";
 
 const src = process.argv[2];
 if (!src) throw new Error("pass the screenshot folder");
-export const STATES = ["02-sign-notoken", "03-sign-pdf", "04-sign-queued", "05-sign-progress", "07-verify-valid", "10-history", "12-encrypt", "14-token-panel"];
+export const STATES = ["02-sign-notoken", "03-sign-pdf", "04-sign-queued", "05-sign-progress", "07-verify-valid", "10-history", "11-websites", "12-encrypt", "14-token-panel"];
 const out = "public/img/app";
 mkdirSync(out, { recursive: true });
 for (const lang of ["ro", "en"]) {
