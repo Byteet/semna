@@ -3,13 +3,16 @@ import SwiftUI
 
 struct ShredView: View {
     @Environment(AppModel.self) private var model
-    @State private var file: URL?
-    @State private var algorithm: ShredAlgorithm = .dod3
-    @State private var passes = 3
+    /// What this screen is working on. Kept by the model, so it survives switching to another screen and back,
+    /// and work that finishes meanwhile (a signature, a check) still lands here.
+    @Bindable private var session = AppModel.shared.shredSession
+    private var file: URL? { get { session.file } nonmutating set { session.file = newValue } }
+    private var algorithm: ShredAlgorithm { get { session.algorithm } nonmutating set { session.algorithm = newValue } }
+    private var passes: Int { get { session.passes } nonmutating set { session.passes = newValue } }
+    private var progress: Double? { get { session.progress } nonmutating set { session.progress = newValue } }
+    private var error: String? { get { session.error } nonmutating set { session.error = newValue } }
+    private var deleted: String? { get { session.deleted } nonmutating set { session.deleted = newValue } }
     @State private var confirming = false
-    @State private var progress: Double?
-    @State private var error: String?
-    @State private var deleted: String?
 
     var body: some View {
         Workbench {
@@ -55,13 +58,13 @@ struct ShredView: View {
     @ViewBuilder
     private var inspector: some View {
         InspectorSection(title: tr("shred.method")) {
-            Picker(tr("shred.method"), selection: $algorithm) {
+            Picker(tr("shred.method"), selection: $session.algorithm) {
                 ForEach(ShredAlgorithm.allCases) { Text(tr("shred.\($0.rawValue)")).tag($0) }
             }
             .pickerStyle(.menu)
             .labelsHidden()
             if algorithm == .random {
-                Stepper(tr("shred.passes", passes), value: $passes, in: 1...35)
+                Stepper(tr("shred.passes", passes), value: $session.passes, in: 1...35)
             }
         }
         InspectorSection(divider: error != nil) {

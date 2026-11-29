@@ -6,16 +6,19 @@ struct ProtectView: View {
     enum Method: Hashable { case password, certificate }
 
     @Environment(AppModel.self) private var model
-    @State private var mode: Mode = .encrypt
-    @State private var method: Method = .password
-    @State private var file: URL?
+    /// What this screen is working on. Kept by the model, so it survives switching to another screen and back,
+    /// and work that finishes meanwhile (a signature, a check) still lands here.
+    @Bindable private var session = AppModel.shared.protectSession
+    private var mode: ProtectView.Mode { get { session.mode } nonmutating set { session.mode = newValue } }
+    private var method: ProtectView.Method { get { session.method } nonmutating set { session.method = newValue } }
+    private var file: URL? { get { session.file } nonmutating set { session.file = newValue } }
+    private var recipientFile: Certificate? { get { session.recipientFile } nonmutating set { session.recipientFile = newValue } }
+    private var selected: Data? { get { session.selected } nonmutating set { session.selected = newValue } }
+    private var error: String? { get { session.error } nonmutating set { session.error = newValue } }
+    private var working: Bool { get { session.working } nonmutating set { session.working = newValue } }
+    private var result: URL? { get { session.result } nonmutating set { session.result = newValue } }
     @State private var password = ""
     @State private var confirm = ""
-    @State private var recipientFile: Certificate?
-    @State private var selected: Data?
-    @State private var error: String?
-    @State private var working = false
-    @State private var result: URL?
 
     private var tokenChoice: (token: TokenSnapshot, certificate: TokenCertificate)? {
         let all = model.decryptionCertificates
@@ -49,7 +52,7 @@ struct ProtectView: View {
     private var canvas: some View {
         VStack(alignment: .leading, spacing: 18) {
             CanvasHeading(title: tr("protect.title"), subtitle: tr("protect.subtitle")) {
-                Picker(tr("protect.title"), selection: $mode) {
+                Picker(tr("protect.title"), selection: $session.mode) {
                     Text(tr("protect.encrypt")).tag(Mode.encrypt)
                     Text(tr("protect.decrypt")).tag(Mode.decrypt)
                 }
@@ -89,7 +92,7 @@ struct ProtectView: View {
             }
         } else {
             InspectorSection(title: tr("layout.protect.method")) {
-                Picker(tr("layout.protect.method"), selection: $method) {
+                Picker(tr("layout.protect.method"), selection: $session.method) {
                     Text(tr("protect.password")).tag(Method.password)
                     Text(tr("protect.certificate")).tag(Method.certificate)
                 }

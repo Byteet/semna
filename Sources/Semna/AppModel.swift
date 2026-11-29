@@ -65,6 +65,11 @@ final class AppModel {
         }
     }
 
+    let signSession = SignSession()
+    let verifySession = VerifySession()
+    let protectSession = ProtectSession()
+    let shredSession = ShredSession()
+
     /// Files handed to the app, waiting for the current screen to pick them up.
     var pendingFiles: [URL] = []
     /// Share of a batch finished, shown in the PIN sheet while it runs.

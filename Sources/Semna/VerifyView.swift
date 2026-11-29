@@ -5,16 +5,19 @@ import SwiftUI
 /// (counter-signatures nested under the one they sign). The inspector shows the selected signature and its actions.
 struct VerifyView: View {
     @Environment(AppModel.self) private var model
-    @State private var file: URL?
-    @State private var reports: [SignatureReport] = []
-    @State private var extra: [String: Data] = [:]
-    @State private var error: String?
-    @State private var checking = false
-    @State private var carriesContent = false
+    /// What this screen is working on. Kept by the model, so it survives switching to another screen and back,
+    /// and work that finishes meanwhile (a signature, a check) still lands here.
+    @Bindable private var session = AppModel.shared.verifySession
+    private var file: URL? { get { session.file } nonmutating set { session.file = newValue } }
+    private var reports: [SignatureReport] { get { session.reports } nonmutating set { session.reports = newValue } }
+    private var extra: [String: Data] { get { session.extra } nonmutating set { session.extra = newValue } }
+    private var error: String? { get { session.error } nonmutating set { session.error = newValue } }
+    private var checking: Bool { get { session.checking } nonmutating set { session.checking = newValue } }
+    private var carriesContent: Bool { get { session.carriesContent } nonmutating set { session.carriesContent = newValue } }
+    private var selected: Int? { get { session.selected } nonmutating set { session.selected = newValue } }
+    private var checkedAt: Date { get { session.checkedAt } nonmutating set { session.checkedAt = newValue } }
     @State private var pendingRemoval: SignatureReport?
     @State private var viewing: Certificate?
-    @State private var selected: Int?
-    @State private var checkedAt = Date()
 
     private var current: SignatureReport? {
         guard let selected, reports.indices.contains(selected) else { return reports.first }
@@ -31,6 +34,7 @@ struct VerifyView: View {
         }
         .onAppear(perform: consumePending)
         .onChange(of: model.pendingFiles) { consumePending() }
+        .onChange(of: model.pinRequest == nil) { consumePending() }
         .sheet(item: $viewing) { CertificateSheet(certificate: $0) }
         .confirmationDialog(tr("verify.remove.title"), isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }), titleVisibility: .visible) {
             Button(tr("verify.remove"), role: .destructive) {
@@ -292,12 +296,12 @@ struct VerifyView: View {
     }
 
     private func consumePending() {
-        guard let f = model.takePendingFiles().first else { return }
+        guard model.pinRequest == nil, let f = model.takePendingFiles().first else { return }
         reset()
         open(f)
     }
 
-    private func reset() { file = nil; reports = []; extra = [:]; error = nil; carriesContent = false; selected = nil }
+    private func reset() { file = nil; reports = []; extra = [:]; error = nil; carriesContent = false; selected = nil; checking = false; session.check = nil }
 
     private func addFile() {
         for url in Panels.open(multiple: true) {
@@ -313,10 +317,14 @@ struct VerifyView: View {
         let store = model.trustStore
         let revocation = UserDefaults.standard.checkRevocation
         let provided = extra
+        let run = UUID()
+        session.check = run
         Task {
             let outcome = await Task.detached(priority: .userInitiated) {
                 Result { try DocumentVerifier.verify(file: file, provided: provided, trust: store, checkRevocation: revocation) }
             }.value
+            // Another file was opened, or this one closed, while it was being checked: its result no longer applies.
+            guard session.check == run else { return }
             checking = false
             checkedAt = Date()
             selected = nil

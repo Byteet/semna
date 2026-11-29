@@ -9,34 +9,34 @@ struct SignView: View {
     enum FileFormat: Hashable { case pades, xades, cades }
 
     @Environment(AppModel.self) private var model
-    @State private var files: [URL] = []
-    @State private var document: PDFDocument?
-    @State private var result: URL?
-    @State private var batchResults: [PDFBatch.Result]?
-    @State private var batchNote: String?
-    @State private var error: String?
+    /// What this screen is working on. Kept by the model, so it survives switching to another screen and back,
+    /// and work that finishes meanwhile (a signature, a check) still lands here.
+    @Bindable private var session = AppModel.shared.signSession
+    private var files: [URL] { get { session.files } nonmutating set { session.files = newValue } }
+    private var document: PDFDocument? { get { session.document } nonmutating set { session.document = newValue } }
+    private var result: URL? { get { session.result } nonmutating set { session.result = newValue } }
+    private var batchResults: [PDFBatch.Result]? { get { session.batchResults } nonmutating set { session.batchResults = newValue } }
+    private var batchNote: String? { get { session.batchNote } nonmutating set { session.batchNote = newValue } }
+    private var error: String? { get { session.error } nonmutating set { session.error = newValue } }
+    private var selectedCert: Data? { get { session.selectedCert } nonmutating set { session.selectedCert = newValue } }
+    private var algorithm: SignatureAlgorithm? { get { session.algorithm } nonmutating set { session.algorithm = newValue } }
+    private var useTimestamp: Bool { get { session.useTimestamp } nonmutating set { session.useTimestamp = newValue } }
+    private var longTerm: Bool { get { session.longTerm } nonmutating set { session.longTerm = newValue } }
+    private var completeReferences: Bool { get { session.completeReferences } nonmutating set { session.completeReferences = newValue } }
+    private var resultNote: String? { get { session.resultNote } nonmutating set { session.resultNote = newValue } }
+    private var visible: Bool { get { session.visible } nonmutating set { session.visible = newValue } }
+    private var reason: String { get { session.reason } nonmutating set { session.reason = newValue } }
+    private var location: String { get { session.location } nonmutating set { session.location = newValue } }
+    private var fileFormat: SignView.FileFormat { get { session.fileFormat } nonmutating set { session.fileFormat = newValue } }
+    private var pdfFormat: SignView.FileFormat { get { session.pdfFormat } nonmutating set { session.pdfFormat = newValue } }
+    private var combineBatch: Bool { get { session.combineBatch } nonmutating set { session.combineBatch = newValue } }
+    private var packaging: XAdES.Packaging { get { session.packaging } nonmutating set { session.packaging = newValue } }
+    private var cadesPackaging: CAdES.Packaging { get { session.cadesPackaging } nonmutating set { session.cadesPackaging = newValue } }
+    private var existingSignature: URL? { get { session.existingSignature } nonmutating set { session.existingSignature = newValue } }
+    private var stampPage: Int { get { session.stampPage } nonmutating set { session.stampPage = newValue } }
+    private var stampRect: CGRect { get { session.stampRect } nonmutating set { session.stampRect = newValue } }
+    private var existingSigners: [Certificate] { get { session.existingSigners } nonmutating set { session.existingSigners = newValue } }
 
-    @State private var selectedCert: Data?
-    @State private var algorithm: SignatureAlgorithm?
-    @State private var useTimestamp = true
-    /// Keeps a PDF signature checkable after the certificate services are gone. MoldSign always adds this.
-    @State private var longTerm = true
-    @State private var completeReferences = false
-    @State private var resultNote: String?
-    @State private var visible = true
-    @State private var reason = UserDefaults.standard.string(forKey: "defaultReason") ?? tr("stamp.reason.default")
-    @State private var location = UserDefaults.standard.string(forKey: "defaultLocation") ?? "Moldova"
-    @State private var fileFormat: FileFormat = .xades
-    /// A PDF defaults to a signature inside the PDF, and can use a separate signature file instead.
-    @State private var pdfFormat: FileFormat = .pades
-    @State private var combineBatch = false
-    @State private var packaging: XAdES.Packaging = .detached
-    @State private var cadesPackaging: CAdES.Packaging = .detached
-    @State private var existingSignature: URL?
-    @State private var stampPage = 0
-    @State private var stampRect: CGRect = .zero
-    /// Certificates that have already signed the open PDF.
-    @State private var existingSigners: [Certificate] = []
     @State private var dropTargeted = false
 
     private var allPDF: Bool { !files.isEmpty && files.allSatisfy { $0.pathExtension.lowercased() == "pdf" } }
@@ -59,8 +59,17 @@ struct SignView: View {
         } footer: {
             footer
         }
-        .onAppear(perform: consumePending)
+        .onAppear {
+            // Nothing on the canvas yet: the defaults from Settings may have changed since this screen was last open.
+            if files.isEmpty {
+                reason = UserDefaults.standard.string(forKey: "defaultReason") ?? tr("stamp.reason.default")
+                location = UserDefaults.standard.string(forKey: "defaultLocation") ?? "Moldova"
+            }
+            consumePending()
+        }
         .onChange(of: model.pendingFiles) { consumePending() }
+        // Files that arrived while a signature was running wait for it, so they never replace the work it reports to.
+        .onChange(of: model.pinRequest == nil) { consumePending() }
         .onChange(of: Lang.current) {
             // The built-in reason follows the language. Anything the user typed is left alone.
             if Strings.table["stamp.reason.default"]?.contains(reason) == true { reason = tr("stamp.reason.default") }
@@ -71,6 +80,7 @@ struct SignView: View {
     }
 
     private func consumePending() {
+        guard model.pinRequest == nil else { return }
         let urls = model.takePendingFiles()
         if !urls.isEmpty { reset(); load(urls) }
         #if DEBUG
@@ -205,7 +215,7 @@ struct SignView: View {
             // The page at its own proportions, left-aligned like a sheet on the table, with the file's own sheet
             // beside it. Further pages scroll up underneath.
             HStack(alignment: .top, spacing: 20) {
-                StampPlacementView(document: document, content: stampContent, showStamp: visible, page: $stampPage, rect: $stampRect)
+                StampPlacementView(document: document, content: stampContent, showStamp: visible, page: $session.stampPage, rect: $session.stampRect)
                     .aspectRatio(pageAspect(document), contentMode: .fit)
                     .overlay(Rectangle().strokeBorder(Color.hairline))
                     .shadow(color: Brand.cardShadow.opacity(0.12), radius: 3, y: 2)
@@ -329,7 +339,7 @@ struct SignView: View {
         } else {
             InspectorSection(title: tr("sign.format")) {
                 if allPDF && files.count > 1 {
-                    Picker(tr("layout.sign.batchMode"), selection: $combineBatch) {
+                    Picker(tr("layout.sign.batchMode"), selection: $session.combineBatch) {
                         Text(tr("sign.batch.separate")).tag(false)
                         Text(tr("sign.batch.combined")).tag(true)
                     }
@@ -341,19 +351,19 @@ struct SignView: View {
                 if mode == .batch { Hint(tr("layout.sign.batchHint")) }
             }
             InspectorSection(title: tr("layout.section.time")) {
-                OptionToggle(title: tr("sign.timestamp"), hint: tr("sign.timestamp.hint"), isOn: $useTimestamp)
+                OptionToggle(title: tr("sign.timestamp"), hint: tr("sign.timestamp.hint"), isOn: $session.useTimestamp)
                 if useTimestamp, mode != .files {
-                    OptionToggle(title: tr("sign.longTerm"), hint: tr("sign.longTerm.hint"), isOn: $longTerm)
+                    OptionToggle(title: tr("sign.longTerm"), hint: tr("sign.longTerm.hint"), isOn: $session.longTerm)
                 }
                 if useTimestamp, mode == .files, activeFormat == .xades {
-                    OptionToggle(title: tr("sign.complete"), hint: tr("sign.complete.hint"), isOn: $completeReferences)
+                    OptionToggle(title: tr("sign.complete"), hint: tr("sign.complete.hint"), isOn: $session.completeReferences)
                 }
             }
             if mode != .files {
                 InspectorSection(title: tr("layout.section.stamp")) {
-                    OptionToggle(title: tr("sign.visible"), hint: mode == .batch ? tr("sign.batch.stampHint") : tr("sign.visible.hint"), isOn: $visible)
-                    LabeledField(label: tr("sign.reason"), text: $reason)
-                    LabeledField(label: tr("sign.location"), text: $location)
+                    OptionToggle(title: tr("sign.visible"), hint: mode == .batch ? tr("sign.batch.stampHint") : tr("sign.visible.hint"), isOn: $session.visible)
+                    LabeledField(label: tr("sign.reason"), text: $session.reason)
+                    LabeledField(label: tr("sign.location"), text: $session.location)
                 }
             }
             InspectorSection(title: tr("sign.algorithm"), divider: error != nil || alreadySigned) { algorithmPicker }
@@ -418,7 +428,7 @@ struct SignView: View {
 
     private var pdfFormatPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Picker(tr("sign.format"), selection: $pdfFormat) {
+            Picker(tr("sign.format"), selection: $session.pdfFormat) {
                 Text("PAdES").tag(FileFormat.pades)
                 Text("XAdES").tag(FileFormat.xades)
                 Text("CAdES").tag(FileFormat.cades)
@@ -479,7 +489,7 @@ struct SignView: View {
             }
             Text(tr("sign.packaging")).font(.callout.weight(.medium)).foregroundStyle(Color.ink).padding(.top, 4)
             if activeFormat == .cades {
-                Picker(tr("sign.packaging"), selection: $cadesPackaging) {
+                Picker(tr("sign.packaging"), selection: $session.cadesPackaging) {
                     Text(tr("sign.detached")).tag(CAdES.Packaging.detached)
                     Text(tr("sign.embedded")).tag(CAdES.Packaging.attached)
                 }
@@ -487,7 +497,7 @@ struct SignView: View {
                 .labelsHidden()
                 Hint(cadesPackaging == .detached ? tr("sign.detached.hint") : tr("sign.embedded.hint"))
             } else {
-                Picker(tr("sign.packaging"), selection: $packaging) {
+                Picker(tr("sign.packaging"), selection: $session.packaging) {
                     Text(tr("sign.detached")).tag(XAdES.Packaging.detached)
                     Text(tr("sign.embedded")).tag(XAdES.Packaging.embedded)
                 }
@@ -719,6 +729,14 @@ final class PlacementPDFView: PDFView {
 
     func syncStamp(content: StampContent?, page index: Int, rect: CGRect) {
         guard let document, let page = document.page(at: index) else { return }
+        if stamp == nil {
+            // The document outlives this view (it is kept while another screen is shown), and so does a stamp an
+            // earlier view put on its pages. Only this view's stamp may be on the document.
+            for i in 0..<document.pageCount {
+                guard let p = document.page(at: i) else { continue }
+                for case let old as StampAnnotation in p.annotations { p.removeAnnotation(old) }
+            }
+        }
         guard let content else {
             if let stamp { stamp.page?.removeAnnotation(stamp); self.stamp = nil }
             return
