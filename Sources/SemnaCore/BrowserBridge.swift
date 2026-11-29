@@ -202,6 +202,13 @@ public final class BrowserBridge: @unchecked Sendable {
         ]
     }
 
+    /// Whether a request with these headers would get past the Host and Origin checks. Lets the server refuse
+    /// before reading a body. `route` still makes the real decision.
+    func admits(headers: [String: String]) -> Bool {
+        guard let host = headers["host"]?.lowercased(), expectedHosts.contains(host) else { return false }
+        return allowed().contains(headers["origin"] ?? "")
+    }
+
     public func handle(_ request: LinkRequest) async -> LinkResponse {
         let origin = request.headers["origin"] ?? ""
         let response = await route(request, origin: origin)
@@ -412,6 +419,15 @@ final class SignXMLReader: NSObject, XMLParserDelegate {
         return reader.root
     }
 
+    // The byte check in `parse` misses a DOCTYPE written in UTF-16, which the parser still reads. Any declaration
+    // stops the parse here, before an entity could be defined, let alone expanded.
+    func parser(_ p: XMLParser, foundInternalEntityDeclarationWithName name: String, value: String?) { p.abortParsing() }
+    func parser(_ p: XMLParser, foundExternalEntityDeclarationWithName name: String, publicID: String?, systemID: String?) { p.abortParsing() }
+    func parser(_ p: XMLParser, foundUnparsedEntityDeclarationWithName name: String, publicID: String?, systemID: String?, notationName: String?) { p.abortParsing() }
+    func parser(_ p: XMLParser, foundElementDeclarationWithName elementName: String, model: String) { p.abortParsing() }
+    func parser(_ p: XMLParser, foundNotationDeclarationWithName name: String, publicID: String?, systemID: String?) { p.abortParsing() }
+    func parser(_ p: XMLParser, foundAttributeDeclarationWithName attributeName: String, forElement elementName: String, type: String?, defaultValue: String?) { p.abortParsing() }
+
     func parser(_ p: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?, attributes: [String: String]) {
         stack.append(name)
         text = ""
@@ -497,6 +513,16 @@ public final class BrowserLinkServer: @unchecked Sendable {
                         let response = await self.bridge.handle(request)
                         self.send(response, on: connection)
                     }
+                } else if let head = try Self.parseHead(next), !self.bridge.admits(headers: head.headers) {
+                    // A site that is not allowed (or a rebound host name) is answered as soon as its headers are in,
+                    // without waiting for and holding up to 64 MB of body it has no business sending. The bridge
+                    // refuses and records it exactly as it would with the body.
+                    self.answering.insert(ObjectIdentifier(connection))
+                    let refused = LinkRequest(method: head.method, path: String(head.target.prefix { $0 != "?" }), headers: head.headers)
+                    Task {
+                        let response = await self.bridge.handle(refused)
+                        self.send(response, on: connection)
+                    }
                 } else if complete || error != nil {
                     connection.cancel()
                 } else {
@@ -528,8 +554,17 @@ public final class BrowserLinkServer: @unchecked Sendable {
 
     struct TooLarge: Error {}
 
-    /// Returns a request once it has fully arrived, nil while more is needed. Oversized input throws.
-    static func parse(_ d: Data) throws -> LinkRequest? {
+    /// The request line and headers, once they have arrived. The body may still be on its way.
+    struct Head {
+        let method: String
+        let target: String
+        let headers: [String: String]
+        let bodyStart: Data.Index
+        let length: Int
+    }
+
+    /// Returns the head once the blank line has arrived, nil while more is needed. Oversized or unusable input throws.
+    static func parseHead(_ d: Data) throws -> Head? {
         guard let end = d.range(of: Data("\r\n\r\n".utf8)) else {
             if d.count > maxHeader { throw TooLarge() }
             return nil
@@ -547,17 +582,26 @@ public final class BrowserLinkServer: @unchecked Sendable {
         if headers["transfer-encoding"] != nil { throw TooLarge() }
         let length = Int(headers["content-length"] ?? "0") ?? -1
         guard length >= 0, length <= BrowserBridge.maxBody else { throw TooLarge() }
-        guard d.distance(from: end.upperBound, to: d.endIndex) >= length else { return nil }
-        let target = String(first[1])
-        let pieces = target.split(separator: "?", maxSplits: 1).map(String.init)
+        return Head(method: String(first[0]), target: String(first[1]), headers: headers, bodyStart: end.upperBound, length: length)
+    }
+
+    /// Returns a request once it has fully arrived, nil while more is needed. Oversized input throws.
+    static func parse(_ d: Data) throws -> LinkRequest? {
+        guard let head = try parseHead(d), d.distance(from: head.bodyStart, to: d.endIndex) >= head.length else { return nil }
+        let pieces = head.target.split(separator: "?", maxSplits: 1).map(String.init)
         var query: [String: String] = [:]
         if pieces.count > 1 {
             for pair in pieces[1].split(separator: "&") {
-                let kv = pair.split(separator: "=", maxSplits: 1).map(String.init)
-                query[kv[0]] = kv.count > 1 ? kv[1].removingPercentEncoding ?? kv[1] : ""
+                // A pair such as "=" or "=x" has no name. Splitting it used to give an empty array, and indexing that
+                // crashed the app: any web page could do it with fetch("https://127.0.0.1:<port>/?="), because this
+                // runs before the origin is checked. Such pairs are now skipped.
+                let kv = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+                guard let name = kv.first, !name.isEmpty else { continue }
+                query[name] = kv.count > 1 ? kv[1].removingPercentEncoding ?? kv[1] : ""
             }
         }
-        return LinkRequest(method: String(first[0]), path: pieces.first ?? "/", query: query, headers: headers, body: Data(d[end.upperBound...].prefix(length)))
+        return LinkRequest(method: head.method, path: pieces.first ?? "/", query: query, headers: head.headers,
+                           body: Data(d[head.bodyStart...].prefix(head.length)))
     }
 }
 

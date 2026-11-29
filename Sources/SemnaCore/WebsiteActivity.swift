@@ -109,6 +109,9 @@ public final class WebsiteActivity: @unchecked Sendable {
         lock.lock()
         let recent = lastBlocked[origin].map { now.timeIntervalSince($0) < 60 } ?? false
         if !recent { lastBlocked[origin] = now }
+        // Any local program can send a new made-up Origin with each request, so entries older than the minute they
+        // matter for are dropped instead of piling up for as long as the app runs.
+        if lastBlocked.count > 1000 { lastBlocked = lastBlocked.filter { now.timeIntervalSince($0.value) < 60 } }
         lock.unlock()
         if !recent {
             var e = WebsiteEvent(origin: String(origin.prefix(200)), outcome: .blocked)
