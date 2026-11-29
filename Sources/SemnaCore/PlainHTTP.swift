@@ -20,7 +20,11 @@ enum PlainHTTP {
         let isLoopback = targetHost == "127.0.0.1" || targetHost == "localhost"
         let via = isLoopback ? nil : proxy
         let host = via?.host ?? targetHost
-        guard let port = NWEndpoint.Port(rawValue: UInt16(via?.port ?? url.port ?? 80)) else { throw Failure.protocolError("bad port") }
+        // Addresses come from certificates (CRL and OCSP links) and settings. UInt16(_:) traps on a port such as
+        // 99999 or -1; UInt16(exactly:) refuses it.
+        guard let number = UInt16(exactly: via?.port ?? url.port ?? 80), let port = NWEndpoint.Port(rawValue: number) else {
+            throw Failure.protocolError("bad port")
+        }
         var path = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? "/"
         if path.isEmpty { path = "/" }
         if let query = url.query(percentEncoded: true) { path += "?\(query)" }
@@ -54,11 +58,15 @@ enum PlainHTTP {
 
         func receive() {
             connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, isComplete, error in
-                if let data {
-                    state.buffer.append(data)
-                    if state.buffer.count > limit { return state.finish(.protocolError("reply is too large")) }
-                }
-                if isComplete || Self.isComplete(state.buffer) { return state.finish() }
+                // The buffer is read by the waiting thread once `done` is signalled, which a state change can do
+                // while a receive is still running here, so it is only touched under the lock.
+                state.lock.lock()
+                if let data { state.buffer.append(data) }
+                let tooLarge = state.buffer.count > limit
+                let arrived = !tooLarge && Self.isComplete(state.buffer)
+                state.lock.unlock()
+                if tooLarge { return state.finish(.protocolError("reply is too large")) }
+                if isComplete || arrived { return state.finish() }
                 if let error { return state.finish(.connection("\(error)")) }
                 receive()
             }
@@ -80,8 +88,11 @@ enum PlainHTTP {
         let timedOut = state.done.wait(timeout: .now() + timeout) == .timedOut
         connection.cancel()
         if timedOut { throw Failure.connection("timed out") }
-        if let f = state.failure { throw f }
-        return try parse(state.buffer)
+        state.lock.lock()
+        let failure = state.failure, buffer = state.buffer
+        state.lock.unlock()
+        if let f = failure { throw f }
+        return try parse(buffer)
     }
 
     private static func headerEnd(_ d: Data) -> Range<Data.Index>? { d.range(of: Data("\r\n\r\n".utf8)) }
@@ -116,6 +127,8 @@ enum PlainHTTP {
         if head.headers["transfer-encoding"]?.lowercased().contains("chunked") == true {
             body = try dechunk(body)
         } else if let length = head.headers["content-length"].flatMap({ Int($0) }) {
+            // A negative length used to reach prefix(_:), which traps.
+            guard length >= 0 else { throw Failure.protocolError("bad Content-Length") }
             guard body.count >= length else { throw Failure.protocolError("reply was cut short") }
             body = body.prefix(length)
         }
@@ -132,7 +145,9 @@ enum PlainHTTP {
             guard let size = Int(sizeText.trimmingCharacters(in: .whitespaces), radix: 16), size >= 0 else { throw Failure.protocolError("bad chunk size") }
             if size == 0 { return out }
             let start = lineEnd.upperBound
-            guard input.distance(from: start, to: input.endIndex) >= size + 2 else { throw Failure.protocolError("chunked reply was cut short") }
+            // Compared without computing size + 2, which a chunk size near Int.max (a hostile server or a
+            // tampering network, as this is plain http) would overflow.
+            guard input.distance(from: start, to: input.endIndex) - size >= 2 else { throw Failure.protocolError("chunked reply was cut short") }
             out.append(input[start..<(start + size)])
             pos = start + size + 2
         }
