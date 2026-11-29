@@ -1,4 +1,25 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { Locale } from "@/content/types";
+
+/**
+ * `/img/...?v=<content hash>`: images are cached for a week, and new captures keep their file names, so the
+ * hash makes browsers fetch a picture again as soon as it changes. Runs at build time (static export).
+ */
+const versions = new Map<string, string>();
+function v(url: string): string {
+  let h = versions.get(url);
+  if (h === undefined) {
+    try {
+      h = createHash("sha256").update(readFileSync(path.join(process.cwd(), "public", url))).digest("hex").slice(0, 10);
+    } catch {
+      h = "";
+    }
+    versions.set(url, h);
+  }
+  return h ? `${url}?v=${h}` : url;
+}
 
 /**
  * A real app screenshot from public/img/app (scripts/cut-app-shots.mjs). Romanian pages show the Romanian
@@ -16,7 +37,7 @@ export function AppShot({
   className?: string;
 }) {
   const lang = locale === "ro" ? "ro" : "en";
-  const set = (scheme: string, ext: string) => `/img/app/${state}-${lang}-${scheme}-960.${ext} 960w, /img/app/${state}-${lang}-${scheme}-1600.${ext} 1600w`;
+  const set = (scheme: string, ext: string) => `${v(`/img/app/${state}-${lang}-${scheme}-960.${ext}`)} 960w, ${v(`/img/app/${state}-${lang}-${scheme}-1600.${ext}`)} 1600w`;
   return (
     <picture className={className}>
       <source media="(prefers-color-scheme: dark)" type="image/avif" srcSet={set("dark", "avif")} sizes={sizes} />
@@ -24,7 +45,7 @@ export function AppShot({
       <source type="image/avif" srcSet={set("light", "avif")} sizes={sizes} />
       <img
         className="app-img"
-        src={`/img/app/${state}-${lang}-light-960.webp`}
+        src={v(`/img/app/${state}-${lang}-light-960.webp`)}
         srcSet={set("light", "webp")}
         sizes={sizes}
         alt={alt}
@@ -49,12 +70,12 @@ export type PhotoId = keyof typeof PHOTOS;
 
 export function Photo({ id, alt, sizes, eager = false, className }: { id: PhotoId; alt: string; sizes: string; eager?: boolean; className?: string }) {
   const p = PHOTOS[id];
-  const set = (ext: string) => [640, 1080, 1600].map((w) => `/img/photo/${id}-${w}.${ext} ${w}w`).join(", ");
+  const set = (ext: string) => [640, 1080, 1600].map((w) => `${v(`/img/photo/${id}-${w}.${ext}`)} ${w}w`).join(", ");
   return (
     <picture className={className}>
       <source type="image/avif" srcSet={set("avif")} sizes={sizes} />
       <img
-        src={`/img/photo/${id}-1080.webp`}
+        src={v(`/img/photo/${id}-1080.webp`)}
         srcSet={set("webp")}
         sizes={sizes}
         alt={alt}
