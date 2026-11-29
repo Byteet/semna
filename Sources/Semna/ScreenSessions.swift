@@ -35,6 +35,8 @@ final class SignSession {
     var existingSignature: URL?
     var stampPage: Int = 0
     var stampRect: CGRect = .zero
+    /// False when PDFKit and Semna's own reader see different pages in the open PDF, so no stamp is offered.
+    var pagesAgree: Bool = true
     /// Certificates that have already signed the open PDF.
     var existingSigners: [Certificate] = []
 }

@@ -96,6 +96,8 @@ struct SignView: View {
     }
 
     private func reset() {
+        // A stamp turned off only because the last PDF could not be read reliably comes back for the next one.
+        if !session.pagesAgree { session.pagesAgree = true; visible = true }
         files = []; document = nil; result = nil; resultNote = nil; batchResults = nil; batchNote = nil; error = nil; existingSignature = nil; combineBatch = false; pdfFormat = .pades
     }
 
@@ -112,7 +114,11 @@ struct SignView: View {
             }
             document = d
             stampPage = 0
-            existingSigners = (try? Data(contentsOf: urls[0])).map(PDFVerifier.existingSigners) ?? []
+            let data = try? Data(contentsOf: urls[0])
+            existingSigners = data.map(PDFVerifier.existingSigners) ?? []
+            // The stamp is shown with PDFKit and placed with Semna's own reader. Where they disagree, none is offered.
+            session.pagesAgree = data.map { WebsiteStampPlacement.pagesAgree($0, d) } ?? false
+            if !session.pagesAgree { visible = false }
             if let page = d.page(at: 0) {
                 let b = page.bounds(for: .mediaBox)
                 stampRect = CGRect(x: b.maxX - PDFSigner.stampSize.width - 36, y: b.minY + 36, width: PDFSigner.stampSize.width, height: PDFSigner.stampSize.height)
@@ -362,6 +368,8 @@ struct SignView: View {
             if mode != .files {
                 InspectorSection(title: tr("layout.section.stamp")) {
                     OptionToggle(title: tr("sign.visible"), hint: mode == .batch ? tr("sign.batch.stampHint") : tr("sign.visible.hint"), isOn: $session.visible)
+                        .disabled(mode == .pdf && !session.pagesAgree)
+                    if mode == .pdf, !session.pagesAgree { Notice(tone: .info, text: tr("stamp.pagesDiffer")) }
                     LabeledField(label: tr("sign.reason"), text: $session.reason)
                     LabeledField(label: tr("sign.location"), text: $session.location)
                 }

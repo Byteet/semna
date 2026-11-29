@@ -572,7 +572,9 @@ struct BrowserApprovalView: View {
     private var choice: (token: TokenSnapshot, certificate: TokenCertificate)? {
         model.signingCertificates.first { $0.certificate.certificate.der == request.certificateDER }
     }
-    private var stampAllowed: Bool { request.isPDF && document != nil && WebsiteStampPlacement.isEnabled }
+    /// False when the preview and the signer disagree on the PDF's pages (see WebsiteStampPlacement.pagesAgree).
+    @State private var pagesAgree = true
+    private var stampAllowed: Bool { request.isPDF && document != nil && WebsiteStampPlacement.isEnabled && pagesAgree }
     private var stampContent: StampContent {
         StampContent.make(certificate: choice?.certificate.certificate, reason: tr("stamp.reason.default"), location: "")
     }
@@ -608,7 +610,8 @@ struct BrowserApprovalView: View {
         focused = true
         if request.isPDF, document == nil, let d = PDFDocument(data: request.data) {
             document = d
-            if WebsiteStampPlacement.isEnabled {
+            if WebsiteStampPlacement.isEnabled { pagesAgree = WebsiteStampPlacement.pagesAgree(request.data, d) }
+            if WebsiteStampPlacement.isEnabled, pagesAgree {
                 stampOn = true
                 (stampPage, stampRect) = WebsiteStampPlacement.initial(for: request.origin, in: d)
             }
@@ -678,6 +681,9 @@ struct BrowserApprovalView: View {
                 ApprovalRow(label: tr("approve.size"), value: ByteCountFormatter.string(fromByteCount: Int64(request.data.count), countStyle: .file))
                 if let c = choice { ApprovalRow(label: tr("common.certificate"), value: c.certificate.certificate.displayName) }
                 ApprovalRow(label: tr("approve.fingerprint"), value: HashAlgorithm.sha256.hash(request.data).hex.prefix(16) + "…", mono: true)
+            }
+            if request.isPDF, document != nil, WebsiteStampPlacement.isEnabled, !pagesAgree {
+                Notice(tone: .info, text: tr("stamp.pagesDiffer"))
             }
             if stampAllowed {
                 VStack(alignment: .leading, spacing: 3) {
