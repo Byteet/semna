@@ -57,14 +57,16 @@ struct MakeIcon {
     static func layers(_ dir: URL) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let spec = BrandMark.full
+        // The same placement on the plate as the flat icon and the in-app tile.
+        var fit = BrandMark.plateFit(detail: true)
         let thread = BrandMark.threadPath(detail: true)
-            .copy(strokingWithWidth: spec.width, lineCap: .round, lineJoin: .round, miterLimit: 10)
-        let needle = BrandMark.needlePath(detail: true)
+            .copy(strokingWithWidth: spec.width, lineCap: .round, lineJoin: .round, miterLimit: 10).copy(using: &fit)!
+        let needle = BrandMark.needlePath(detail: true).copy(using: &fit)!
         let b = needle.boundingBox
         let (cx, cy, s) = spec.knot
         let stitches = BrandMark.stitches(BrandMark.motifs["knot"]!, origin: CGPoint(x: cx - 2.5 * s, y: cy - 2.5 * s), cell: s)
         func stitch(_ key: Character) -> String {
-            svgPath(stitches[key]!.copy(strokingWithWidth: s * 0.36, lineCap: .round, lineJoin: .round, miterLimit: 10))
+            svgPath(stitches[key]!.copy(strokingWithWidth: s * 0.36, lineCap: .round, lineJoin: .round, miterLimit: 10).copy(using: &fit)!)
         }
         let P = BrandMark.Palette.self
         let files: [(String, String)] = [

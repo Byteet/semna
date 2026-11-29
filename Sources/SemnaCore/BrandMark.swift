@@ -75,6 +75,16 @@ public enum BrandMark {
 
     public static let plateRect = CGRect(x: 100, y: 100, width: 824, height: 824)
 
+    /// Places the mark on the plate: its ink (thread with its width, needle, knot) is scaled into a box centred on the
+    /// plate, 600 units wide for the full mark and 650 for the small one (which has to read at 16 px), so it keeps a
+    /// clear margin from the rounded corners. Without it the needle ran into the corner. The numbers come from the
+    /// ink bounds (full 166.5…919 × 196…752.8, small 136…918 × 168…750) and are mirrored in
+    /// website/scripts/gen-brand.mjs (PLATE_FIT). The glyph style is cropped to the drawing and doesn't use it.
+    public static func plateFit(detail: Bool) -> CGAffineTransform {
+        detail ? CGAffineTransform(a: 0.7973, b: 0, c: 0, d: 0.7973, tx: 79.25, ty: 133.73)
+            : CGAffineTransform(a: 0.8312, b: 0, c: 0, d: 0.8312, tx: 73.95, ty: 130.48)
+    }
+
     /// The plate: a superellipse (n = 5), Apple's continuous corner shape.
     public static func platePath() -> CGPath {
         let p = CGMutablePath()
@@ -180,7 +190,10 @@ public enum BrandMark {
             ctx.setShadow(offset: CGSize(width: 0, height: -(fine ? 6 : 5) * scale), blur: (fine ? 10 : 8) * scale, color: rgb(0x3A1A0A, alpha: 0.26))
             ctx.beginTransparencyLayer(auxiliaryInfo: nil)
         }
+        ctx.saveGState()
+        if style != .glyph { ctx.concatenate(plateFit(detail: fine)) }
         drawMark(ctx, spec: spec, fine: fine, highlight: style == .icon && fine)
+        ctx.restoreGState()
         if style == .icon {
             ctx.endTransparencyLayer()
             ctx.setShadow(offset: .zero, blur: 0, color: nil)

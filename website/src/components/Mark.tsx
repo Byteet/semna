@@ -41,6 +41,8 @@ export function Mark({ tone = "tile", className, animated, title, detail = false
       )}
       {/* The hairline is thicker in the small variant so the linen plate keeps its edge on a linen page. */}
       {tone === "tile" && <path d={MARK.plate} fill="#FAF7F1" stroke="#1D1B1B" strokeOpacity={detail ? 0.14 : 0.2} strokeWidth={detail ? 12 : 30} />}
+      {/* On the plate the mark is scaled into the safe area (gen-brand.mjs PLATE_FIT), clear of the corners. */}
+      <g transform={tone === "tile" ? g.fit : undefined}>
       <path
         className={animated ? "sig" : undefined}
         d={g.thread}
@@ -63,6 +65,7 @@ export function Mark({ tone = "tile", className, animated, title, detail = false
           <path d={knot.gold} fill={mono ? "currentColor" : GOLD} />
         </>
       )}
+      </g>
     </svg>
   );
 }

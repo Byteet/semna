@@ -106,6 +106,12 @@ function knotPaths({ cx, cy, cell: s }, detail) {
   return { redStitches: out.R, goldStitches: out.G, stitch: r(s * 0.36) };
 }
 
+/**
+ * The mark's place on the plate, mirrored from BrandMark.plateFit: the ink is scaled into a box centred on the
+ * plate (600 units wide for full, 650 for small), so it keeps a clear margin from the rounded corners.
+ */
+export const PLATE_FIT = { full: "translate(79.25 133.73) scale(0.7973)", small: "translate(73.95 130.48) scale(0.8312)" };
+
 function variant(name) {
   const v = SPEC[name], detail = name === "full";
   return { thread: v.thread, width: v.width, ...needlePaths(v.needle), knot: knotPaths(v.knot, detail), detail };
@@ -141,7 +147,7 @@ function iconSvg(name) {
   <g filter="url(#drop)"><path d="${plate}" fill="url(#plate)"/></g>
   <g clip-path="url(#pc)">
     ${small ? "" : `<rect x="100" y="100" width="824" height="824" fill="url(#weave)"/>`}
-    <g filter="url(#lift)">${markMarkup(m)}</g>
+    <g filter="url(#lift)"><g transform="${PLATE_FIT[name]}">${markMarkup(m)}</g></g>
     <path d="${plate}" fill="none" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="4"/>
   </g>
 </svg>
@@ -152,7 +158,7 @@ function iconSvg(name) {
 function tileSvg(name) {
   const m = variant(name);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824"><defs>${goldGradient("gold")}</defs>` +
-    `<path d="${squircle()}" fill="#FAF7F1" stroke="${C.charcoal}" stroke-opacity="${m.detail ? ".14" : ".2"}" stroke-width="${m.detail ? 12 : 30}"/>${markMarkup(m, { highlight: false })}</svg>\n`;
+    `<path d="${squircle()}" fill="#FAF7F1" stroke="${C.charcoal}" stroke-opacity="${m.detail ? ".14" : ".2"}" stroke-width="${m.detail ? 12 : 30}"/><g transform="${PLATE_FIT[name]}">${markMarkup(m, { highlight: false })}</g></svg>\n`;
 }
 
 /** Thread and needle alone, cropped to the drawing. */
@@ -224,7 +230,7 @@ writeFileSync("public/favicon.svg", tileSvg("small"));
 mkdirSync("src/components/brand", { recursive: true });
 const pick = (name) => {
   const m = variant(name);
-  return { thread: m.thread, width: m.width, needle: m.body, eye: m.eye, knot: m.knot, glyph: GLYPH_BOX[name] };
+  return { thread: m.thread, width: m.width, needle: m.body, eye: m.eye, knot: m.knot, glyph: GLYPH_BOX[name], fit: PLATE_FIT[name] };
 };
 writeFileSync(
   "src/components/brand/geometry.ts",
