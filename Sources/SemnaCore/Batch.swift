@@ -21,14 +21,15 @@ public enum PDFBatch {
 
     /// Next free name beside the destination. Existing files are never replaced.
     public static func uniqueOutput(for input: URL, in folder: URL) -> URL {
+        var n = 1
+        while FileManager.default.fileExists(atPath: folder.appendingPathComponent(outputName(for: input, number: n)).path) { n += 1 }
+        return folder.appendingPathComponent(outputName(for: input, number: n))
+    }
+
+    /// "report-signed.pdf" for 1, then "report-signed-2.pdf" and so on.
+    static func outputName(for input: URL, number n: Int) -> String {
         let base = input.deletingPathExtension().lastPathComponent
-        var candidate = folder.appendingPathComponent("\(base)-signed.pdf")
-        var n = 2
-        while FileManager.default.fileExists(atPath: candidate.path) {
-            candidate = folder.appendingPathComponent("\(base)-signed-\(n).pdf")
-            n += 1
-        }
-        return candidate
+        return n <= 1 ? "\(base)-signed.pdf" : "\(base)-signed-\(n).pdf"
     }
 
     /// Token and PIN problems affect every remaining file, so the batch stops rather than repeating them.
@@ -45,6 +46,14 @@ public enum PDFBatch {
         inputs: [URL], folder: URL, signer: TokenSigner, chain: [Certificate], options: PDFSignOptions,
         timestamp: ((Data) throws -> Data)? = nil, progress: ((Int, Int) -> Void)? = nil
     ) throws -> [Result] {
+        try sign(inputs: inputs, folder: folder, signer: signer, chain: chain, options: options, timestamp: timestamp, progress: progress, beforeRename: nil)
+    }
+
+    /// `beforeRename` lets tests create a file where another writer could, between choosing a name and saving.
+    static func sign(
+        inputs: [URL], folder: URL, signer: TokenSigner, chain: [Certificate], options: PDFSignOptions,
+        timestamp: ((Data) throws -> Data)?, progress: ((Int, Int) -> Void)?, beforeRename: ((URL) -> Void)?
+    ) throws -> [Result] {
         var results: [Result] = []
         for (index, input) in inputs.enumerated() {
             progress?(index, inputs.count)
@@ -60,9 +69,9 @@ public enum PDFBatch {
                     o.rect = CGRect(x: max(box[2] - size.width - 36, box[0]), y: box[1] + 36, width: size.width, height: size.height)
                 }
                 let signed = try PDFSigner.sign(data, signer: signer, chain: chain, options: o, timestamp: timestamp)
-                let output = uniqueOutput(for: input, in: folder)
                 options.progress?(.saving)
-                try signed.write(to: output, options: .atomic)
+                // Not uniqueOutput then an .atomic write: a file appearing between the two would be replaced.
+                let output = try NewFile.write(signed, in: folder, name: { outputName(for: input, number: $0) }, beforeRename: beforeRename)
                 results.append(Result(input: input, output: output, outputData: signed, error: nil))
             } catch {
                 if stopsBatch(error) {
