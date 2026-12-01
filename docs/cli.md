@@ -22,6 +22,16 @@ Building from source: `swift build -c release --product semna-cli`, then copy `.
 folder on your `PATH` as `semna`. (The build product is called `semna-cli` so it does not clash with the
 app's `Semna` binary on a case-insensitive disk.)
 
+To skip `sudo`, add an alias instead. Run this in the `semna` folder after building:
+
+```sh
+echo "alias semna='$PWD/.build/release/semna-cli'" >> ~/.zshrc
+source ~/.zshrc
+semna --version
+```
+
+The alias only exists in your interactive shell, so give MCP clients the full path to `semna-cli`.
+
 ## Quick start
 
 ```sh

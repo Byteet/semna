@@ -65,6 +65,14 @@ const article: ArticleSet = {
             t: "code",
             text: "git clone https://github.com/Byteet/semna.git\ncd semna\nswift build -c release --product semna-cli\nsudo install -m 755 .build/release/semna-cli /usr/local/bin/semna\nsemna --version",
           },
+          {
+            t: "p",
+            text: "Fără `sudo`, poți folosi un alias. Rulează comenzile de mai jos în dosarul `semna`: comanda `semna` va porni `semna-cli` din dosarul unde ai compilat. Aliasul funcționează doar în Terminal, așa că pentru serverul MCP folosește calea completă a fișierului.",
+          },
+          {
+            t: "code",
+            text: "echo \"alias semna='$PWD/.build/release/semna-cli'\" >> ~/.zshrc\nsource ~/.zshrc\nsemna --version",
+          },
         ],
       },
       {
@@ -277,6 +285,14 @@ const article: ArticleSet = {
             t: "code",
             text: "git clone https://github.com/Byteet/semna.git\ncd semna\nswift build -c release --product semna-cli\nsudo install -m 755 .build/release/semna-cli /usr/local/bin/semna\nsemna --version",
           },
+          {
+            t: "p",
+            text: "Без `sudo` можно обойтись алиасом. Выполните команды ниже в папке `semna`: команда `semna` будет запускать `semna-cli` из папки сборки. Алиас работает только в Терминале, поэтому для сервера MCP указывайте полный путь к файлу.",
+          },
+          {
+            t: "code",
+            text: "echo \"alias semna='$PWD/.build/release/semna-cli'\" >> ~/.zshrc\nsource ~/.zshrc\nsemna --version",
+          },
         ],
       },
       {
@@ -488,6 +504,14 @@ const article: ArticleSet = {
           {
             t: "code",
             text: "git clone https://github.com/Byteet/semna.git\ncd semna\nswift build -c release --product semna-cli\nsudo install -m 755 .build/release/semna-cli /usr/local/bin/semna\nsemna --version",
+          },
+          {
+            t: "p",
+            text: "To skip `sudo`, use an alias instead. Run the commands below in the `semna` folder: the `semna` command then runs `semna-cli` from the folder you built it in. The alias only works in Terminal, so give the MCP server the full path to the file.",
+          },
+          {
+            t: "code",
+            text: "echo \"alias semna='$PWD/.build/release/semna-cli'\" >> ~/.zshrc\nsource ~/.zshrc\nsemna --version",
           },
         ],
       },

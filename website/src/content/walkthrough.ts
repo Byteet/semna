@@ -516,6 +516,14 @@ export const WALKTHROUGH: WalkChapter[] = [
           en: ["MCP server for AI agents", "AI assistants check documents and prepare them for you to sign, with no access to your PIN."],
         },
       },
+      {
+        term: ["echo \"alias semna='$PWD/.build/release/semna-cli'\" >> ~/.zshrc", "source ~/.zshrc && semna --version"],
+        t: {
+          ro: ["Alias pentru comanda semna", "Compilată din sursă, comanda se numește semna-cli. Rulează asta în dosarul semna: un alias în ~/.zshrc o face disponibilă ca semna în orice fereastră de Terminal."],
+          ru: ["Алиас для команды semna", "После сборки из исходников команда называется semna-cli. Выполните это в папке semna: алиас в ~/.zshrc делает её доступной как semna в любом окне Терминала."],
+          en: ["An alias for the semna command", "Built from source, the command is called semna-cli. Run this in the semna folder: an alias in ~/.zshrc makes it semna in every Terminal window."],
+        },
+      },
     ],
   },
 ];
