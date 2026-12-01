@@ -19,7 +19,7 @@ export const STATES = [
 export const WINDOWS = ["30-website-consent", "31-website-pin", "35-settings"];
 
 /**
- * Captures that show the wrong screen (the Romanian dark run caught Verify instead of these two). They are not
- * published, so pages show the light capture in dark mode until a new capture with the right screen is cut.
+ * Captures that show the wrong screen. They are not published, so pages show the light capture in dark mode until a
+ * new capture with the right screen is cut.
  */
-export const BROKEN = ["ro-dark-02-sign-notoken", "ro-dark-11-websites"];
+export const BROKEN = [];
