@@ -422,7 +422,7 @@ enum DebugSnapshot {
                     main.setFrame(frame, display: true)
                 }
                 main.makeKeyAndOrderFront(nil)
-                NSApp.activate()
+                DebugSnapshot.bringForward()
             }
             if env["SEMNA_SECTION"] == "token" {
                 try? await Task.sleep(for: .seconds(1))
@@ -453,6 +453,10 @@ enum DebugSnapshot {
             // Liquid Glass in the content is only drawn into captures taken from outside the app, so a script can
             // ask for the window number and take the picture itself, then remove the file to let the app quit.
             if let handoff = env["SEMNA_SNAPSHOT_HANDOFF"] {
+                // Taken while another app is in front, the window would be drawn inactive (grey controls).
+                main.makeKeyAndOrderFront(nil)
+                bringForward()
+                try? await Task.sleep(for: .milliseconds(500))
                 let r = main.frame, top = (main.screen?.frame.maxY ?? r.maxY) - r.maxY
                 try? "\(main.windowNumber) \(Int(r.minX)),\(Int(top)),\(Int(r.width)),\(Int(r.height))".write(toFile: handoff, atomically: true, encoding: .utf8)
                 for _ in 0..<100 where FileManager.default.fileExists(atPath: handoff) { try? await Task.sleep(for: .milliseconds(100)) }
@@ -477,6 +481,9 @@ enum DebugSnapshot {
             exit(0)
         }
     }
+
+    /// A plain activate() is only a request that macOS turns down while someone works in another app.
+    @MainActor static func bringForward() { NSApp.activate(ignoringOtherApps: true) }
 
     /// Scrolls the canvas's scroll view (the largest one in the left part of the window) step by step.
     @MainActor private static func scrollCanvas(by distance: Double, over seconds: Double) async {
